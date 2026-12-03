@@ -37,23 +37,26 @@ void main() {
     now = now.add(const Duration(seconds: 8));
     await tester.pump(const Duration(seconds: 1));
 
-    await tester.tap(
-      find.byKey(const ValueKey<String>('active-focus-add-note')),
+    final addNoteButton = find.byKey(
+      const ValueKey<String>('active-focus-add-note'),
     );
+    await tester.ensureVisible(addNoteButton);
+    await tester.tap(addNoteButton);
     await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.byType(TextField).last,
-      'Reviewed the key formula.',
-    );
+    final noteInput = find.byType(TextField).last;
+    await tester.ensureVisible(noteInput);
+    await tester.enterText(noteInput, 'Reviewed the key formula.');
     await tester.tap(find.text('Save note'));
     await tester.pumpAndSettle();
 
     expect(find.text('Reviewed the key formula.'), findsOneWidget);
 
-    await tester.tap(
-      find.byKey(const ValueKey<String>('active-focus-end-session')),
+    final endSessionButton = find.byKey(
+      const ValueKey<String>('active-focus-end-session'),
     );
+    await tester.ensureVisible(endSessionButton);
+    await tester.tap(endSessionButton);
     await tester.pumpAndSettle();
     await tester.tap(find.text('End session'));
     await tester.pumpAndSettle();
@@ -283,6 +286,7 @@ void main() {
     final startButton = find.byKey(
       const ValueKey<String>('active-focus-pause-resume'),
     );
+    await tester.ensureVisible(startButton);
     await tester.tap(startButton);
     now = now.add(const Duration(seconds: 2));
     await tester.pump(const Duration(seconds: 1));

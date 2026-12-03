@@ -417,7 +417,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       clearCountdownEndsAtUtc: true,
     );
     state = completed;
-    await _persistCompletedSession(completed);
+    await _persistCompletedSession(completed, endedEarly: true);
   }
 
   Future<void> finishStopwatch() async {
@@ -533,7 +533,10 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     }
   }
 
-  Future<void> _persistCompletedSession(FocusSessionState completed) async {
+  Future<void> _persistCompletedSession(
+    FocusSessionState completed, {
+    bool endedEarly = false,
+  }) async {
     if (_completionWriteInProgress ||
         completed.sessionStartedAtUtc == null ||
         !completed.isComplete) {
@@ -547,9 +550,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       startedAtUtc: completed.sessionStartedAtUtc!,
       completedAtUtc: now,
       durationSeconds: completed.mode.isCountdown
-          ? (completed.remainingSeconds <= 0
-              ? completed.durationSeconds
-              : completed.elapsedSeconds)
+          ? (endedEarly ? completed.elapsedSeconds : completed.durationSeconds)
           : completed.elapsedSeconds,
       targetDurationSeconds:
           completed.mode.isCountdown ? completed.durationSeconds : 0,
