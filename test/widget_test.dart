@@ -20,6 +20,49 @@ void main() {
     expect(find.text('CHOOSE YOUR MODE'), findsOneWidget);
   });
 
+  testWidgets('custom duration can be entered without a disposal error',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Custom timer'));
+    await tester.pumpAndSettle();
+    expect(find.text('45:00'), findsOneWidget);
+
+    final customChip = find.widgetWithText(ChoiceChip, 'Custom');
+    await tester.ensureVisible(customChip);
+    await tester.tap(customChip);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '60');
+    await tester.tap(find.text('Set timer'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('60:00'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cancelling custom duration leaves the default unchanged',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Custom timer'));
+    await tester.pumpAndSettle();
+
+    final customChip = find.widgetWithText(ChoiceChip, 'Custom');
+    await tester.ensureVisible(customChip);
+    await tester.tap(customChip);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('45:00'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('stopwatch starts and can be paused', (WidgetTester tester) async {
     var now = DateTime.utc(2026, 12, 3);
     await tester.pumpWidget(

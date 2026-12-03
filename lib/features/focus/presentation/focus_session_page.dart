@@ -35,44 +35,10 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
   }
 
   Future<void> _chooseCustomDuration() async {
-    final inputController = TextEditingController(text: '45');
     final minutes = await showDialog<int>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Custom focus duration'),
-        content: TextField(
-          controller: inputController,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'Minutes',
-            helperText: 'Choose between 1 and 180 minutes.',
-          ),
-          onSubmitted: (value) {
-            final parsed = int.tryParse(value);
-            if (parsed != null && parsed >= 1 && parsed <= 180) {
-              Navigator.of(dialogContext).pop(parsed);
-            }
-          },
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final parsed = int.tryParse(inputController.text.trim());
-              if (parsed != null && parsed >= 1 && parsed <= 180) {
-                Navigator.of(dialogContext).pop(parsed);
-              }
-            },
-            child: const Text('Set timer'),
-          ),
-        ],
-      ),
+      builder: (_) => const _CustomDurationDialog(),
     );
-    inputController.dispose();
 
     if (!mounted || minutes == null) return;
     ref.read(focusSessionProvider.notifier).setCustomDuration(minutes);
@@ -242,6 +208,79 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
       label: Text(mode.label),
       selected: session.mode == mode,
       onSelected: session.isRunning ? null : (_) => _selectMode(mode),
+    );
+  }
+}
+
+
+class _CustomDurationDialog extends StatefulWidget {
+  const _CustomDurationDialog({super.key});
+
+  @override
+  State<_CustomDurationDialog> createState() => _CustomDurationDialogState();
+}
+
+class _CustomDurationDialogState extends State<_CustomDurationDialog> {
+  late final TextEditingController _inputController;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _inputController = TextEditingController(text: '45');
+  }
+
+  void _submit() {
+    final minutes = int.tryParse(_inputController.text.trim());
+    if (minutes == null || minutes < 1 || minutes > 180) {
+      setState(() {
+        _errorText = 'Enter a whole number from 1 to 180.';
+      });
+      return;
+    }
+
+    Navigator.of(context).pop(minutes);
+  }
+
+  @override
+  void dispose() {
+    _inputController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Custom focus duration'),
+      content: TextField(
+        controller: _inputController,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _submit(),
+        onChanged: (_) {
+          if (_errorText != null) {
+            setState(() => _errorText = null);
+          }
+        },
+        decoration: InputDecoration(
+          labelText: 'Minutes',
+          helperText: _errorText == null
+              ? 'Choose between 1 and 180 minutes.'
+              : null,
+          errorText: _errorText,
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('Set timer'),
+        ),
+      ],
     );
   }
 }
