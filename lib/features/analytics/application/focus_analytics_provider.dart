@@ -5,6 +5,9 @@ import '../domain/focus_analytics.dart';
 
 final focusAnalyticsProvider =
     FutureProvider.autoDispose<FocusAnalyticsSummary>((ref) async {
+  // Completion invalidates this lightweight dependency, refreshing the full-history query.
+  ref.watch(recentFocusSessionsProvider);
+
   final now = DateTime.now();
   final tomorrow = DateTime(now.year, now.month, now.day + 1);
   final repository = ref.watch(focusSessionRepositoryProvider);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/focusora_colors.dart';
+import '../../../core/widgets/focusora_bottom_navigation.dart';
 import '../domain/focus_session_models.dart';
 import '../domain/focus_session_repository.dart';
 
@@ -78,6 +79,7 @@ class FocusHistoryPage extends ConsumerWidget {
           ),
         ),
       ),
+      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 1),
     );
   }
 }

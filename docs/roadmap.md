@@ -38,7 +38,22 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 - [x] Manual device check: history, analytics and XP display after a completed test session
 - [ ] Verify streak boundary behavior around local midnight and timezone changes
 
-## 4. Initial release security and Google Play readiness — not started
+## 4. Reference UI and personal planning — in progress
+
+- [x] Integrate the exact logo lockup extracted from the supplied reference image
+- [x] Apply the reference's near-black/violet brand palette
+- [x] Add first-run welcome screen with local completion preference
+- [x] Add SQLite v1-to-v2 migration for persistent daily tasks
+- [x] Add editable daily focus goal and task create/edit/complete/delete flows
+- [x] Add initial bottom navigation for Home, Sessions and Analytics
+- [ ] Verify task/goal persistence on a physical Android device
+- [ ] Complete screenshot-matched Home Dashboard layout review
+- [ ] Implement Pomodoro Short Break and Long Break modes
+- [ ] Add task association and notes to completed focus sessions with a safe SQLite migration
+- [ ] Complete reference-matched Active Focus screen
+- [ ] Build weekly/monthly charts and category analytics from real saved data
+
+## 5. Initial release security and Google Play readiness — not started
 
 - [x] Remove app-blocking code, AccessibilityService and installed-app discovery from the initial release branch
 - [x] Remove the blocker MethodChannel, routes, screens, tests and Play Store-only Android source set
@@ -58,7 +73,7 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 
 A CI sideload APK is only a development preview. It is not a production-signed AAB and cannot establish that Google Play will approve the app. Google Play approval and Play Protect outcomes cannot be guaranteed in advance.
 
-## 5. Post-launch features — deferred
+## 6. Post-launch features — deferred
 
 - [ ] Reassess Android app blocking as a separate feature, with fresh implementation and current policy review
 - [ ] Consider website blocking and YouTube Study Mode only after feasibility and privacy review

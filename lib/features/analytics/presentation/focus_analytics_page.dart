@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/focusora_colors.dart';
+import '../../../core/widgets/focusora_bottom_navigation.dart';
 import '../../focus/application/focus_session_controller.dart';
 import '../../focus/domain/focus_session_repository.dart';
 import '../application/focus_analytics_provider.dart';
@@ -149,6 +150,7 @@ class FocusAnalyticsPage extends ConsumerWidget {
           ),
         ),
       ),
+      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 2),
     );
   }
 }

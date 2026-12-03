@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../tasks/domain/focus_task.dart';
+import '../../tasks/domain/focus_task_repository.dart';
 import 'focus_session_models.dart';
 
 abstract interface class FocusSessionRepository {
   Future<FocusSessionSnapshot?> getActiveSnapshot();
-
   Future<void> saveActiveSnapshot(FocusSessionSnapshot snapshot);
-
   Future<void> clearActiveSnapshot();
 
   /// Saves the completed record and removes the active snapshot atomically.
@@ -21,10 +21,13 @@ abstract interface class FocusSessionRepository {
   });
 }
 
-class InMemoryFocusSessionRepository implements FocusSessionRepository {
+class InMemoryFocusSessionRepository
+    implements FocusSessionRepository, FocusTaskRepository {
   FocusSessionSnapshot? _activeSnapshot;
   final List<FocusSessionRecord> _records = <FocusSessionRecord>[];
+  final List<FocusTask> _tasks = <FocusTask>[];
   int _nextId = 1;
+  int _nextTaskId = 1;
 
   @override
   Future<FocusSessionSnapshot?> getActiveSnapshot() async => _activeSnapshot;
@@ -72,6 +75,43 @@ class InMemoryFocusSessionRepository implements FocusSessionRepository {
     }).toList()
       ..sort((a, b) => a.completedAtUtc.compareTo(b.completedAtUtc));
     return matching;
+  }
+
+  @override
+  Future<List<FocusTask>> getTasksForDay(DateTime localDay) async {
+    final key = FocusTask.dayKeyFor(localDay);
+    final tasks = _tasks.where((task) => task.dayKey == key).toList()
+      ..sort((a, b) {
+        if (a.isCompleted != b.isCompleted) {
+          return a.isCompleted ? 1 : -1;
+        }
+        final aTime = a.plannedAtUtc;
+        final bTime = b.plannedAtUtc;
+        if (aTime != null && bTime != null) return aTime.compareTo(bTime);
+        if (aTime != null) return -1;
+        if (bTime != null) return 1;
+        return (a.createdAtUtc ?? DateTime.utc(0))
+            .compareTo(b.createdAtUtc ?? DateTime.utc(0));
+      });
+    return tasks;
+  }
+
+  @override
+  Future<int> createTask(FocusTask task) async {
+    final id = _nextTaskId++;
+    _tasks.add(task.copyWith(id: id));
+    return id;
+  }
+
+  @override
+  Future<void> updateTask(FocusTask task) async {
+    final index = _tasks.indexWhere((item) => item.id == task.id);
+    if (index >= 0) _tasks[index] = task;
+  }
+
+  @override
+  Future<void> deleteTask(int id) async {
+    _tasks.removeWhere((task) => task.id == id);
   }
 }
 

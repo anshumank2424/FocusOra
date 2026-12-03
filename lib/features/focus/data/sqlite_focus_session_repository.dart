@@ -1,10 +1,13 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../../tasks/domain/focus_task.dart';
+import '../../tasks/domain/focus_task_repository.dart';
 import '../domain/focus_session_models.dart';
 import '../domain/focus_session_repository.dart';
 
-class SqliteFocusSessionRepository implements FocusSessionRepository {
+class SqliteFocusSessionRepository
+    implements FocusSessionRepository, FocusTaskRepository {
   SqliteFocusSessionRepository._(this._database);
 
   final Database _database;
@@ -15,7 +18,7 @@ class SqliteFocusSessionRepository implements FocusSessionRepository {
 
     final database = await openDatabase(
       databasePath,
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE completed_focus_sessions (
@@ -46,10 +49,37 @@ class SqliteFocusSessionRepository implements FocusSessionRepository {
             countdown_ends_at_ms INTEGER
           )
         ''');
+
+        await _createTasksTable(db);
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await _createTasksTable(db);
+        }
       },
     );
 
     return SqliteFocusSessionRepository._(database);
+  }
+
+  static Future<void> _createTasksTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE focus_tasks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        category TEXT NOT NULL,
+        estimated_minutes INTEGER NOT NULL CHECK(estimated_minutes BETWEEN 1 AND 600),
+        day_key TEXT NOT NULL,
+        is_completed INTEGER NOT NULL DEFAULT 0,
+        planned_at_ms INTEGER,
+        created_at_ms INTEGER NOT NULL,
+        updated_at_ms INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX focus_tasks_day_key
+      ON focus_tasks(day_key, is_completed, planned_at_ms, created_at_ms)
+    ''');
   }
 
   @override
@@ -119,6 +149,52 @@ class SqliteFocusSessionRepository implements FocusSessionRepository {
     return rows
         .map(FocusSessionRecord.fromDatabaseMap)
         .toList(growable: false);
+  }
+
+  @override
+  Future<List<FocusTask>> getTasksForDay(DateTime localDay) async {
+    final rows = await _database.query(
+      'focus_tasks',
+      where: 'day_key = ?',
+      whereArgs: <Object?>[FocusTask.dayKeyFor(localDay)],
+      orderBy: 'is_completed ASC, planned_at_ms IS NULL ASC, planned_at_ms ASC, created_at_ms ASC',
+    );
+    return rows.map(FocusTask.fromDatabaseMap).toList(growable: false);
+  }
+
+  @override
+  Future<int> createTask(FocusTask task) async {
+    final now = DateTime.now().toUtc();
+    return _database.insert(
+      'focus_tasks',
+      <String, Object?>{
+        ...task.toDatabaseMap(),
+        'created_at_ms': now.millisecondsSinceEpoch,
+        'updated_at_ms': now.millisecondsSinceEpoch,
+      }..remove('id'),
+    );
+  }
+
+  @override
+  Future<void> updateTask(FocusTask task) async {
+    final id = task.id;
+    if (id == null) return;
+    final updated = task.copyWith(updatedAtUtc: DateTime.now().toUtc());
+    await _database.update(
+      'focus_tasks',
+      updated.toDatabaseMap()..remove('id'),
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
+  }
+
+  @override
+  Future<void> deleteTask(int id) async {
+    await _database.delete(
+      'focus_tasks',
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
   }
 
   Future<void> close() => _database.close();

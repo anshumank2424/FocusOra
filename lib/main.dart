@@ -7,6 +7,7 @@ import 'features/focus/application/focus_session_controller.dart';
 import 'features/focus/data/sqlite_focus_session_repository.dart';
 import 'features/focus/domain/focus_session_models.dart';
 import 'features/focus/domain/focus_session_repository.dart';
+import 'features/tasks/domain/focus_task_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,7 +22,9 @@ Future<void> main() async {
     debugPrintStack(stackTrace: stackTrace);
   }
 
-  FocusSessionRepository repository = InMemoryFocusSessionRepository();
+  final memoryRepository = InMemoryFocusSessionRepository();
+  FocusSessionRepository repository = memoryRepository;
+  FocusTaskRepository taskRepository = memoryRepository;
   FocusSessionSnapshot? activeSnapshot;
   String? storageWarning;
   SqliteFocusSessionRepository? sqliteRepository;
@@ -29,6 +32,7 @@ Future<void> main() async {
   try {
     sqliteRepository = await SqliteFocusSessionRepository.open();
     repository = sqliteRepository;
+    taskRepository = sqliteRepository;
     activeSnapshot = await repository.getActiveSnapshot();
   } catch (error, stackTrace) {
     debugPrint('FocusOra local database could not be opened: $error');
@@ -38,7 +42,8 @@ Future<void> main() async {
     } catch (_) {
       // The database may not have finished opening.
     }
-    repository = InMemoryFocusSessionRepository();
+    repository = memoryRepository;
+    taskRepository = memoryRepository;
     activeSnapshot = null;
     storageWarning =
         'Local session storage is unavailable. Session history will not be saved until storage works again.';
@@ -48,6 +53,7 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         focusSessionRepositoryProvider.overrideWithValue(repository),
+        focusTaskRepositoryProvider.overrideWithValue(taskRepository),
         initialFocusSessionSnapshotProvider.overrideWithValue(activeSnapshot),
         storageWarningProvider.overrideWithValue(storageWarning),
       ],
