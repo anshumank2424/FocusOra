@@ -214,7 +214,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
 
 
 class _CustomDurationDialog extends StatefulWidget {
-  const _CustomDurationDialog({super.key});
+  const _CustomDurationDialog();
 
   @override
   State<_CustomDurationDialog> createState() => _CustomDurationDialogState();
