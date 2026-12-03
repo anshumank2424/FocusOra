@@ -53,12 +53,31 @@ jobs:
       - name: Run widget tests
         run: flutter test
 
-      - name: Build debug APK
-        run: flutter build apk --debug
+      # This is a development signing key, not the production Play Store key.
+      # Persist it across CI runs so APK updates keep the same signature.
+      - name: Restore stable development signing key
+        if: github.event_name != 'pull_request'
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: focusora-dev-signing-key-v1
 
-      - name: Upload debug APK
+      - name: Build small ARM release APKs
+        if: github.event_name != 'pull_request'
+        run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+
+      - name: Upload ARM64 release APK
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: focusora-debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: focusora-arm64-v8a-release-apk
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          retention-days: 7
+
+      - name: Upload ARMv7 release APK
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: focusora-armeabi-v7a-release-apk
+          path: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
           retention-days: 7
