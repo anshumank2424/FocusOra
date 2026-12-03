@@ -235,6 +235,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                       border: Border.all(color: Colors.white.withAlpha(19)),
                     ),
                     child: DropdownButtonFormField<int?>(
+                      key: ValueKey<String>('active-focus-task-dropdown-${session.taskId ?? 'none'}'),
                       initialValue: session.taskId,
                       isExpanded: true,
                       decoration: const InputDecoration(
