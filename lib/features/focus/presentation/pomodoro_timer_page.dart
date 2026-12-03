@@ -1,0 +1,414 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/theme/focusora_colors.dart';
+import '../../../core/widgets/focusora_bottom_navigation.dart';
+import '../../analytics/application/focus_analytics_provider.dart';
+import '../../focus/application/focus_session_controller.dart';
+import '../../tasks/domain/focus_task_repository.dart';
+
+class PomodoroTimerPage extends ConsumerStatefulWidget {
+  const PomodoroTimerPage({
+    super.key,
+    this.initialMode = FocusMode.pomodoro,
+  });
+
+  final FocusMode initialMode;
+
+  @override
+  ConsumerState<PomodoroTimerPage> createState() => _PomodoroTimerPageState();
+}
+
+class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
+  static const _cycleModes = <FocusMode>[
+    FocusMode.pomodoro,
+    FocusMode.shortBreak,
+    FocusMode.longBreak,
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        ref.read(focusSessionProvider.notifier).selectMode(widget.initialMode),
+      );
+    });
+  }
+
+  String _formatTime(int seconds) {
+    final minutes = seconds ~/ 60;
+    final remainder = seconds % 60;
+    return '${minutes.toString().padLeft(2, '0')}:${remainder.toString().padLeft(2, '0')}';
+  }
+
+  String _formatFocusTime(int seconds) {
+    final hours = seconds ~/ 3600;
+    final minutes = (seconds % 3600) ~/ 60;
+    if (hours > 0) return '${hours}h ${minutes.toString().padLeft(2, '0')}m';
+    return '${minutes}m';
+  }
+
+  String _timerLabel(FocusMode mode) => switch (mode) {
+        FocusMode.pomodoro => 'Focus',
+        FocusMode.shortBreak => 'Short Break',
+        FocusMode.longBreak => 'Long Break',
+        _ => mode.label,
+      };
+
+  String _statusMessage(FocusMode mode, bool complete, bool running) {
+    if (complete) {
+      return mode.isBreak
+          ? 'Break complete. Return to focus when ready.'
+          : 'Focus block complete. Take a short reset.';
+    }
+    return running ? 'Stay with one task.' : 'Let’s focus!';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = ref.watch(focusSessionProvider);
+    final analytics = ref.watch(focusAnalyticsProvider).valueOrNull;
+    final tasks = ref.watch(todayFocusTasksProvider).valueOrNull ?? const [];
+    final completedTasks = tasks.where((task) => task.isCompleted).length;
+    final cycleMode = _cycleModes.contains(session.mode);
+    final selectedMode = cycleMode ? session.mode : widget.initialMode;
+
+    final progress = session.durationSeconds <= 0
+        ? 0.0
+        : (session.elapsedSeconds / session.durationSeconds)
+            .clamp(0.0, 1.0)
+            .toDouble();
+
+    return Scaffold(
+      backgroundColor: FocusOraColors.background,
+      appBar: AppBar(
+        centerTitle: true,
+        title: const Text(
+          'Pomodoro',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+              child: Column(
+                children: <Widget>[
+                  SegmentedButton<FocusMode>(
+                    key: const ValueKey<String>('pomodoro-cycle-selector'),
+                    showSelectedIcon: false,
+                    segments: const <ButtonSegment<FocusMode>>[
+                      ButtonSegment<FocusMode>(
+                        value: FocusMode.pomodoro,
+                        label: Text('Focus'),
+                      ),
+                      ButtonSegment<FocusMode>(
+                        value: FocusMode.shortBreak,
+                        label: Text('Short Break'),
+                      ),
+                      ButtonSegment<FocusMode>(
+                        value: FocusMode.longBreak,
+                        label: Text('Long Break'),
+                      ),
+                    ],
+                    selected: <FocusMode>{selectedMode},
+                    onSelectionChanged: session.isRunning || !cycleMode
+                        ? null
+                        : (selection) => unawaited(
+                              ref
+                                  .read(focusSessionProvider.notifier)
+                                  .selectMode(selection.first),
+                            ),
+                  ),
+                  if (!cycleMode) ...<Widget>[
+                    const SizedBox(height: 15),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: FocusOraColors.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white.withAlpha(20)),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          const Icon(
+                            Icons.info_outline_rounded,
+                            color: FocusOraColors.secondary,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Text(
+                              'A ${session.mode.label} timer is already selected.',
+                              style: const TextStyle(
+                                color: FocusOraColors.textSecondary,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => context.push('/focus'),
+                            child: const Text('Open'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 30),
+                  SizedBox(
+                    width: 282,
+                    height: 282,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: <Widget>[
+                        SizedBox.expand(
+                          child: CircularProgressIndicator(
+                            value: progress,
+                            strokeWidth: 8,
+                            strokeCap: StrokeCap.round,
+                            backgroundColor: FocusOraColors.surfaceHighest,
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              FocusOraColors.primary,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          width: 250,
+                          height: 250,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: <Color>[
+                                FocusOraColors.primary.withAlpha(18),
+                                FocusOraColors.background.withAlpha(0),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(
+                              _timerLabel(session.mode),
+                              style: const TextStyle(
+                                color: FocusOraColors.textPrimary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              _formatTime(session.remainingSeconds),
+                              key: const ValueKey<String>('pomodoro-countdown'),
+                              style: const TextStyle(
+                                fontSize: 43,
+                                height: 1,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -1.7,
+                                fontFeatures: <FontFeature>[
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              _statusMessage(
+                                session.mode,
+                                session.isComplete,
+                                session.isRunning,
+                              ),
+                              style: const TextStyle(
+                                color: FocusOraColors.textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 23),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      SizedBox(
+                        width: 68,
+                        height: 68,
+                        child: FilledButton(
+                          key: const ValueKey<String>('pomodoro-play-pause'),
+                          onPressed: !cycleMode
+                              ? () => context.push('/focus')
+                              : () {
+                                  final controller =
+                                      ref.read(focusSessionProvider.notifier);
+                                  if (session.isRunning) {
+                                    unawaited(controller.pause());
+                                  } else {
+                                    unawaited(controller.start());
+                                  }
+                                },
+                          style: FilledButton.styleFrom(
+                            shape: const CircleBorder(),
+                            padding: EdgeInsets.zero,
+                            backgroundColor: FocusOraColors.primary,
+                          ),
+                          child: Icon(
+                            session.isRunning
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
+                            size: 34,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 21),
+                      IconButton(
+                        key: const ValueKey<String>('pomodoro-reset'),
+                        tooltip: 'Reset timer',
+                        onPressed: cycleMode && !session.isRunning
+                            ? () => unawaited(
+                                  ref
+                                      .read(focusSessionProvider.notifier)
+                                      .reset(),
+                                )
+                            : null,
+                        icon: const Icon(Icons.replay_rounded),
+                        iconSize: 26,
+                        color: FocusOraColors.textPrimary,
+                      ),
+                    ],
+                  ),
+                  if (session.persistenceError != null) ...<Widget>[
+                    const SizedBox(height: 11),
+                    Text(
+                      session.persistenceError!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: FocusOraColors.accent,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 28),
+                  _TodaySummaryCard(
+                    sessions: analytics?.todaySessions ?? 0,
+                    focusTime: _formatFocusTime(
+                      analytics?.todayFocusSeconds ?? 0,
+                    ),
+                    completedTasks: completedTasks,
+                    totalTasks: tasks.length,
+                  ),
+                  const SizedBox(height: 17),
+                  TextButton.icon(
+                    onPressed: () => context.push('/history'),
+                    icon: const Icon(Icons.history_rounded, size: 17),
+                    label: const Text('View session history'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 0),
+    );
+  }
+}
+
+class _TodaySummaryCard extends StatelessWidget {
+  const _TodaySummaryCard({
+    required this.sessions,
+    required this.focusTime,
+    required this.completedTasks,
+    required this.totalTasks,
+  });
+
+  final int sessions;
+  final String focusTime;
+  final int completedTasks;
+  final int totalTasks;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey<String>('pomodoro-today-summary'),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
+      decoration: BoxDecoration(
+        color: FocusOraColors.surface,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: Colors.white.withAlpha(18)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const Text(
+            'Today',
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _SummaryValue(
+                  label: 'Sessions',
+                  value: sessions.toString(),
+                ),
+              ),
+              Expanded(
+                child: _SummaryValue(
+                  label: 'Focus Time',
+                  value: focusTime,
+                ),
+              ),
+              Expanded(
+                child: _SummaryValue(
+                  label: 'Tasks',
+                  value: '$completedTasks/$totalTasks',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryValue extends StatelessWidget {
+  const _SummaryValue({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          label,
+          style: const TextStyle(
+            color: FocusOraColors.textSecondary,
+            fontSize: 10,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.4,
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
 
-enum FocusMode { pomodoro, deepFocus, custom, stopwatch }
+enum FocusMode { pomodoro, shortBreak, longBreak, deepFocus, custom, stopwatch }
 
 extension FocusModeLabel on FocusMode {
   String get label => switch (this) {
         FocusMode.pomodoro => 'Pomodoro',
+        FocusMode.shortBreak => 'Short Break',
+        FocusMode.longBreak => 'Long Break',
         FocusMode.deepFocus => 'Deep Focus',
         FocusMode.custom => 'Custom',
         FocusMode.stopwatch => 'Stopwatch',
@@ -12,10 +14,14 @@ extension FocusModeLabel on FocusMode {
 
   int get defaultDurationSeconds => switch (this) {
         FocusMode.pomodoro => 25 * 60,
+        FocusMode.shortBreak => 5 * 60,
+        FocusMode.longBreak => 15 * 60,
         FocusMode.deepFocus => 50 * 60,
         FocusMode.custom => 45 * 60,
         FocusMode.stopwatch => 0,
       };
+
+  bool get isBreak => this == FocusMode.shortBreak || this == FocusMode.longBreak;
 
   bool get isCountdown => this != FocusMode.stopwatch;
 }

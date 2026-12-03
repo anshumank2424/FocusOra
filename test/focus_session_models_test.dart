@@ -2,6 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:focusora/features/focus/domain/focus_session_models.dart';
 
 void main() {
+  test('Pomodoro cycle uses the reference default durations', () {
+    expect(FocusMode.pomodoro.defaultDurationSeconds, 25 * 60);
+    expect(FocusMode.shortBreak.defaultDurationSeconds, 5 * 60);
+    expect(FocusMode.longBreak.defaultDurationSeconds, 15 * 60);
+    expect(FocusMode.pomodoro.isBreak, isFalse);
+    expect(FocusMode.shortBreak.isBreak, isTrue);
+    expect(FocusMode.longBreak.isBreak, isTrue);
+  });
+
   test('active snapshot round-trips through its database map', () {
     final startedAt = DateTime.utc(2026, 12, 3, 10);
     final runStartedAt = DateTime.utc(2026, 12, 3, 10, 5);

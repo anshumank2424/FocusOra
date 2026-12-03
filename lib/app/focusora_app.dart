@@ -8,6 +8,7 @@ import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/focus/application/focus_session_controller.dart';
 import '../features/focus/presentation/focus_history_page.dart';
 import '../features/focus/presentation/focus_session_page.dart';
+import '../features/focus/presentation/pomodoro_timer_page.dart';
 
 FocusMode? _modeFromQuery(String? value) {
   for (final mode in FocusMode.values) {
@@ -43,6 +44,14 @@ class _FocusOraAppState extends State<FocusOraApp> {
           path: '/home',
           name: 'home',
           builder: (context, state) => const DashboardPage(),
+        ),
+        GoRoute(
+          path: '/pomodoro',
+          name: 'pomodoro',
+          builder: (context, state) => PomodoroTimerPage(
+            initialMode: _modeFromQuery(state.uri.queryParameters['mode']) ??
+                FocusMode.pomodoro,
+          ),
         ),
         GoRoute(
           path: '/focus',

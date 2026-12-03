@@ -124,6 +124,10 @@ abstract final class FocusAnalyticsCalculator {
     var totalSeconds = 0;
 
     for (final record in records) {
+      // Break timers are saved in history, but never counted as study focus,
+      // daily-goal progress, XP, achievements or streak time.
+      if (record.mode.isBreak) continue;
+
       final completedLocal = record.completedAtUtc.toLocal();
       final completedDay = _localDate(completedLocal);
       final seconds = record.durationSeconds;

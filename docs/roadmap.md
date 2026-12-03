@@ -48,7 +48,9 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 - [x] Add initial bottom navigation for Home, Sessions and Analytics
 - [ ] Verify task/goal persistence on a physical Android device
 - [ ] Complete screenshot-matched Home Dashboard layout review
-- [ ] Implement Pomodoro Short Break and Long Break modes
+- [x] Add dedicated Pomodoro screen with Focus, Short Break and Long Break modes
+- [x] Exclude break records from focus totals, XP and streak calculations
+- [ ] Verify focus/break switching and timer recovery on the Android 10 device
 - [ ] Add task association and notes to completed focus sessions with a safe SQLite migration
 - [ ] Complete reference-matched Active Focus screen
 - [ ] Build weekly/monthly charts and category analytics from real saved data

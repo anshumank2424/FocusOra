@@ -207,7 +207,7 @@ class DashboardPage extends ConsumerWidget {
                                   subtitle: '25 min focus',
                                   iconBackground: const Color(0xFF512333),
                                   iconColor: const Color(0xFFFF657D),
-                                  onTap: () => context.push('/focus?mode=pomodoro'),
+                                  onTap: () => context.push('/pomodoro?mode=pomodoro'),
                                 ),
                                 _QuickModeCard(
                                   width: cardWidth,

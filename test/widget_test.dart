@@ -84,10 +84,29 @@ void main() {
     await tester.tap(pomodoroCard);
     await tester.pumpAndSettle();
 
-    expect(find.text('Focus session'), findsOneWidget);
+    expect(find.text('Pomodoro'), findsOneWidget);
     expect(find.text('25:00'), findsOneWidget);
-    expect(find.text('Start session'), findsOneWidget);
-    expect(find.text('CHOOSE YOUR MODE'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('pomodoro-cycle-selector')),
+        matching: find.text('Focus'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Short Break'), findsOneWidget);
+    expect(find.text('Long Break'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('pomodoro-today-summary')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Short Break'));
+    await tester.pumpAndSettle();
+    expect(find.text('05:00'), findsOneWidget);
+
+    await tester.tap(find.text('Long Break'));
+    await tester.pumpAndSettle();
+    expect(find.text('15:00'), findsOneWidget);
   });
 
   testWidgets('bottom navigation opens analytics and session history',
@@ -194,20 +213,9 @@ void main() {
         overrides: [
           focusClockProvider.overrideWith((ref) => () => now),
         ],
-        child: const FocusOraApp(),
+        child: const FocusOraApp(initialLocation: '/focus?mode=stopwatch'),
       ),
     );
-    await tester.pumpAndSettle();
-
-    final pomodoroCard = find.byKey(
-      const ValueKey<String>('quick-start-pomodoro'),
-    );
-    await tester.scrollUntilVisible(
-      pomodoroCard,
-      180,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(pomodoroCard);
     await tester.pumpAndSettle();
 
     final stopwatchChip = find.widgetWithText(ChoiceChip, 'Stopwatch');

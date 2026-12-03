@@ -9,6 +9,7 @@ The first release is intentionally small and focused on a reliable offline study
 - Dark Material 3 theme using the FocusOra palette
 - Riverpod state management and app-scoped GoRouter navigation
 - Dashboard with Pomodoro, Deep Focus, custom timer and stopwatch entry points
+- Dedicated Pomodoro timer with Focus (25m), Short Break (5m) and Long Break (15m) segments
 - Focus Horizon progress artwork
 - Custom timer input with validation and safe dialog/controller lifecycle
 - Foreground countdown and stopwatch controls
@@ -24,6 +25,7 @@ The first release is intentionally small and focused on a reliable offline study
 - A saved stopwatch is restored from its elapsed base and start timestamp.
 - A session history screen displays recent completed sessions.
 - Daily/weekly analytics and focus-mode breakdowns are calculated from saved records.
+- Short and Long Break timers are recorded in session history but excluded from study-focus totals, daily goals, XP and streaks.
 - XP is earned at 1 point per cumulative completed focus minute.
 - A streak day requires at least 25 completed focus minutes in the device's local calendar day.
 - Current and best streaks are calculated from qualifying local-calendar days.

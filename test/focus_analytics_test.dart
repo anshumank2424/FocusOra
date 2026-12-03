@@ -3,6 +3,48 @@ import 'package:focusora/features/analytics/domain/focus_analytics.dart';
 import 'package:focusora/features/focus/domain/focus_session_models.dart';
 
 void main() {
+
+  test('excludes short and long breaks from focus totals and XP', () {
+    final now = DateTime.utc(2026, 12, 3, 18);
+    final records = <FocusSessionRecord>[
+      FocusSessionRecord(
+        mode: FocusMode.pomodoro,
+        startedAtUtc: now.subtract(const Duration(minutes: 25)),
+        completedAtUtc: now.subtract(const Duration(minutes: 25)),
+        durationSeconds: 25 * 60,
+        targetDurationSeconds: 25 * 60,
+      ),
+      FocusSessionRecord(
+        mode: FocusMode.shortBreak,
+        startedAtUtc: now.subtract(const Duration(minutes: 6)),
+        completedAtUtc: now.subtract(const Duration(minutes: 6)),
+        durationSeconds: 5 * 60,
+        targetDurationSeconds: 5 * 60,
+      ),
+      FocusSessionRecord(
+        mode: FocusMode.longBreak,
+        startedAtUtc: now.subtract(const Duration(minutes: 16)),
+        completedAtUtc: now.subtract(const Duration(minutes: 16)),
+        durationSeconds: 15 * 60,
+        targetDurationSeconds: 15 * 60,
+      ),
+    ];
+
+    final summary = FocusAnalyticsCalculator.calculate(records, now: now);
+
+    expect(summary.todayFocusSeconds, 25 * 60);
+    expect(summary.todaySessions, 1);
+    expect(summary.totalFocusSeconds, 25 * 60);
+    expect(summary.totalSessions, 1);
+    expect(summary.totalXp, 25);
+    expect(
+      summary.modeBreakdown
+          .where((mode) => mode.mode.isBreak)
+          .every((mode) => mode.focusSeconds == 0 && mode.completedSessions == 0),
+      isTrue,
+    );
+  });
+
   group('FocusAnalyticsCalculator', () {
     test('calculates today, week, day and mode totals from completed sessions', () {
       final now = DateTime(2026, 12, 3, 17);
