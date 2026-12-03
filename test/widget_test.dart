@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focusora/app/focusora_app.dart';
+import 'package:focusora/features/focus/application/focus_session_controller.dart';
 
 void main() {
   testWidgets('dashboard opens the focus session', (WidgetTester tester) async {
@@ -20,7 +21,15 @@ void main() {
   });
 
   testWidgets('stopwatch starts and can be paused', (WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
+    var now = DateTime.utc(2026, 12, 3);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          focusClockProvider.overrideWith((ref) => () => now),
+        ],
+        child: const FocusOraApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Stopwatch').first);
@@ -30,8 +39,8 @@ void main() {
     final startButton = find.text('Start session');
     await tester.ensureVisible(startButton);
     await tester.tap(startButton);
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 2));
+    now = now.add(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('00:02'), findsOneWidget);
     await tester.tap(find.text('Pause session'));

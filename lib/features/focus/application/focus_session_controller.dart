@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+final focusClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
 enum FocusMode { pomodoro, deepFocus, custom, stopwatch }
 
 extension FocusModeLabel on FocusMode {
@@ -120,11 +122,11 @@ class FocusSessionController extends Notifier<FocusSessionState> {
           isComplete: false,
         );
       }
-      _countdownEndsAt = DateTime.now().add(
+      _countdownEndsAt = _now().add(
         Duration(seconds: state.remainingSeconds),
       );
     } else {
-      _stopwatchStartedAt = DateTime.now().subtract(
+      _stopwatchStartedAt = _now().subtract(
         Duration(seconds: state.elapsedSeconds),
       );
     }
@@ -153,20 +155,22 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     );
   }
 
+  DateTime _now() => ref.read(focusClockProvider)();
+
   void _tick() {
     if (!state.isRunning) return;
     if (!state.mode.isCountdown) {
       final startedAt = _stopwatchStartedAt;
       if (startedAt == null) return;
       state = state.copyWith(
-        elapsedSeconds: DateTime.now().difference(startedAt).inSeconds,
+        elapsedSeconds: _now().difference(startedAt).inSeconds,
       );
       return;
     }
 
     final endAt = _countdownEndsAt;
     if (endAt == null) return;
-    final remaining = endAt.difference(DateTime.now()).inSeconds;
+    final remaining = endAt.difference(_now()).inSeconds;
     if (remaining <= 0) {
       _cancelTicker();
       _countdownEndsAt = null;
