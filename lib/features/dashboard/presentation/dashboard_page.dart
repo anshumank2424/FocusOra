@@ -140,7 +140,7 @@ class DashboardPage extends ConsumerWidget {
     final todaySeconds =
         analytics.maybeWhen(data: (summary) => summary.todayFocusSeconds, orElse: () => 0);
     final completedMinutes = todaySeconds ~/ 60;
-    final goalProgress = (completedMinutes / goalMinutes).clamp(0.0, 1.0);
+    final goalProgress = (completedMinutes / goalMinutes).clamp(0.0, 1.0).toDouble();
     final percentage = (completedMinutes * 100 / goalMinutes).round();
 
     return Scaffold(
@@ -695,7 +695,7 @@ class _TaskRow extends StatelessWidget {
     final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
     final minute = local.minute.toString().padLeft(2, '0');
     final period = local.hour < 12 ? 'AM' : 'PM';
-    return '$hour:$minute $period';
+    return '${task.estimatedMinutes}m · $hour:$minute $period';
   }
 
   @override

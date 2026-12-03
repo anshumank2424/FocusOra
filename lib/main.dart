@@ -46,7 +46,7 @@ Future<void> main() async {
     taskRepository = memoryRepository;
     activeSnapshot = null;
     storageWarning =
-        'Local session storage is unavailable. Session history will not be saved until storage works again.';
+        'Local storage is unavailable. Session history and task plans will only remain until the app closes.';
   }
 
   runApp(

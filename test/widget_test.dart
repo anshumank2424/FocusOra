@@ -110,7 +110,7 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
     await tester.pumpAndSettle();
 
-    final customTimerCard = find.text('Custom timer');
+    final customTimerCard = find.byKey(const ValueKey<String>('quick-start-custom'));
     await tester.ensureVisible(customTimerCard);
     await tester.tap(customTimerCard);
     await tester.pumpAndSettle();

@@ -5,8 +5,12 @@ const int defaultDailyFocusGoalMinutes = 360;
 const String _dailyGoalKey = 'focusora_daily_goal_minutes_v1';
 
 final dailyFocusGoalMinutesProvider = FutureProvider<int>((ref) async {
-  final preferences = await SharedPreferences.getInstance();
-  return preferences.getInt(_dailyGoalKey) ?? defaultDailyFocusGoalMinutes;
+  try {
+    final preferences = await SharedPreferences.getInstance();
+    return preferences.getInt(_dailyGoalKey) ?? defaultDailyFocusGoalMinutes;
+  } catch (_) {
+    return defaultDailyFocusGoalMinutes;
+  }
 });
 
 Future<void> saveDailyFocusGoalMinutes(WidgetRef ref, int minutes) async {
