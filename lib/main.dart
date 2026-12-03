@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/focusora_app.dart';
 import 'features/focus/application/focus_session_controller.dart';
@@ -9,6 +10,16 @@ import 'features/focus/domain/focus_session_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  var onboardingComplete = false;
+  try {
+    final preferences = await SharedPreferences.getInstance();
+    onboardingComplete =
+        preferences.getBool('focusora_onboarding_complete_v1') ?? false;
+  } catch (error, stackTrace) {
+    debugPrint('FocusOra onboarding preference could not be read: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
 
   FocusSessionRepository repository = InMemoryFocusSessionRepository();
   FocusSessionSnapshot? activeSnapshot;
@@ -40,7 +51,9 @@ Future<void> main() async {
         initialFocusSessionSnapshotProvider.overrideWithValue(activeSnapshot),
         storageWarningProvider.overrideWithValue(storageWarning),
       ],
-      child: const FocusOraApp(),
+      child: FocusOraApp(
+        initialLocation: onboardingComplete ? '/home' : '/onboarding',
+      ),
     ),
   );
 }

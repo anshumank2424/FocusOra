@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../core/theme/focusora_theme.dart';
 import '../features/analytics/presentation/focus_analytics_page.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
+import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/focus/application/focus_session_controller.dart';
 import '../features/focus/presentation/focus_history_page.dart';
 import '../features/focus/presentation/focus_session_page.dart';
@@ -16,7 +17,9 @@ FocusMode? _modeFromQuery(String? value) {
 }
 
 class FocusOraApp extends StatefulWidget {
-  const FocusOraApp({super.key});
+  const FocusOraApp({super.key, this.initialLocation = '/home'});
+
+  final String initialLocation;
 
   @override
   State<FocusOraApp> createState() => _FocusOraAppState();
@@ -29,8 +32,13 @@ class _FocusOraAppState extends State<FocusOraApp> {
   void initState() {
     super.initState();
     _router = GoRouter(
-      initialLocation: '/home',
+      initialLocation: widget.initialLocation,
       routes: <RouteBase>[
+        GoRoute(
+          path: '/onboarding',
+          name: 'onboarding',
+          builder: (context, state) => const OnboardingPage(),
+        ),
         GoRoute(
           path: '/home',
           name: 'home',

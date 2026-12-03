@@ -3,8 +3,34 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focusora/app/focusora_app.dart';
 import 'package:focusora/features/focus/application/focus_session_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+
+  testWidgets('welcome screen matches the reference and saves first-run completion',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: FocusOraApp(initialLocation: '/onboarding'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Focus deeply.'), findsOneWidget);
+    expect(find.text('Achieve consistently.'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('onboarding-brand-lockup')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('focusora-onboarding-art')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('onboarding-get-started')));
+    await tester.pumpAndSettle();
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getBool('focusora_onboarding_complete_v1'), isTrue);
+    expect(find.text('Ready to focus?'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('initial release does not expose deferred app blocking',
       (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
