@@ -24,7 +24,7 @@ void main() {
     var now = DateTime.utc(2026, 12, 3);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[
+        overrides: [
           focusClockProvider.overrideWith((ref) => () => now),
         ],
         child: const FocusOraApp(),
