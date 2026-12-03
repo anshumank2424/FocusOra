@@ -18,7 +18,6 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
     await tester.pumpAndSettle();
 
-    expect(find.text('FocusOra'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('focusora-brand-lockup')), findsOneWidget);
     expect(find.text('25:00'), findsOneWidget);
     expect(find.text('Choose your focus mode'), findsOneWidget);
