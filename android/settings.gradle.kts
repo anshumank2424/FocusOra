@@ -12,6 +12,11 @@ pluginManagement {
 
     repositories {
         google()
+        // Read-only mirror of Maven Central; keep Central as a fallback.
+        maven {
+            name = "GoogleCloudMavenCentralMirror"
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
         mavenCentral()
         gradlePluginPortal()
     }
