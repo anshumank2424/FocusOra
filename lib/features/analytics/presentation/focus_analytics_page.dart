@@ -111,6 +111,12 @@ class FocusAnalyticsPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: 14),
                   _SectionCard(
+                    title: 'Achievements',
+                    subtitle: 'Milestones earned from your completed focus history',
+                    child: _AchievementList(achievements: summary.achievements),
+                  ),
+                  const SizedBox(height: 14),
+                  _SectionCard(
                     title: 'Weekly activity',
                     subtitle: 'Monday to Sunday · your local calendar',
                     child: _WeeklyActivity(
@@ -143,6 +149,108 @@ class FocusAnalyticsPage extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AchievementList extends StatelessWidget {
+  const _AchievementList({required this.achievements});
+
+  final List<FocusAchievement> achievements;
+
+  IconData _iconFor(String id) => switch (id) {
+        'first_focus' => Icons.flag_outlined,
+        'one_hour' => Icons.hourglass_bottom_rounded,
+        'five_sessions' => Icons.checklist_rounded,
+        'three_day_rhythm' => Icons.local_fire_department_outlined,
+        'ten_hours' => Icons.workspace_premium_outlined,
+        _ => Icons.stars_outlined,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: achievements.map((achievement) {
+        final unlocked = achievement.isUnlocked;
+        final accent = unlocked
+            ? FocusOraColors.secondary
+            : FocusOraColors.textSecondary;
+
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 15),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: accent.withAlpha(24),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(_iconFor(achievement.id), color: accent, size: 21),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            achievement.title,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          unlocked
+                              ? Icons.check_circle_rounded
+                              : Icons.lock_outline_rounded,
+                          color: accent,
+                          size: 15,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      achievement.description,
+                      style: const TextStyle(
+                        color: FocusOraColors.textSecondary,
+                        fontSize: 10,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: LinearProgressIndicator(
+                        value: achievement.progress,
+                        minHeight: 5,
+                        backgroundColor: FocusOraColors.surfaceHighest,
+                        valueColor: AlwaysStoppedAnimation<Color>(accent),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      achievement.isUnlocked
+                          ? 'Unlocked'
+                          : achievement.progressLabel,
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(growable: false),
     );
   }
 }

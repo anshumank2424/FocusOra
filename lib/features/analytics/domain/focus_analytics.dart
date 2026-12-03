@@ -35,12 +35,31 @@ class FocusModeAnalytics {
   final int completedSessions;
 }
 
+class FocusAchievement {
+  const FocusAchievement({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.progress,
+    required this.progressLabel,
+    required this.isUnlocked,
+  });
+
+  final String id;
+  final String title;
+  final String description;
+  final double progress;
+  final String progressLabel;
+  final bool isUnlocked;
+}
+
 class FocusAnalyticsSummary {
   const FocusAnalyticsSummary({
     required this.todayFocusSeconds,
     required this.todaySessions,
     required this.weekFocusSeconds,
     required this.weekSessions,
+    required this.totalSessions,
     required this.totalFocusSeconds,
     required this.totalXp,
     required this.todayXp,
@@ -48,12 +67,14 @@ class FocusAnalyticsSummary {
     required this.bestStreakDays,
     required this.dailyBreakdown,
     required this.modeBreakdown,
+    required this.achievements,
   });
 
   final int todayFocusSeconds;
   final int todaySessions;
   final int weekFocusSeconds;
   final int weekSessions;
+  final int totalSessions;
   final int totalFocusSeconds;
   final int totalXp;
   final int todayXp;
@@ -61,6 +82,7 @@ class FocusAnalyticsSummary {
   final int bestStreakDays;
   final List<FocusAnalyticsDay> dailyBreakdown;
   final List<FocusModeAnalytics> modeBreakdown;
+  final List<FocusAchievement> achievements;
 }
 
 abstract final class FocusAnalyticsCalculator {
@@ -154,12 +176,19 @@ abstract final class FocusAnalyticsCalculator {
       today,
     );
     final bestStreak = _calculateBestStreak(focusSecondsByLocalDay);
+    final totalSessions = records.length;
+    final achievements = _buildAchievements(
+      totalSessions: totalSessions,
+      totalFocusSeconds: totalSeconds,
+      bestStreakDays: bestStreak,
+    );
 
     return FocusAnalyticsSummary(
       todayFocusSeconds: todaySeconds,
       todaySessions: todayCount,
       weekFocusSeconds: weekSeconds,
       weekSessions: weekCount,
+      totalSessions: totalSessions,
       totalFocusSeconds: totalSeconds,
       totalXp: totalSeconds ~/ _secondsPerMinute,
       todayXp: todaySeconds ~/ _secondsPerMinute,
@@ -167,7 +196,77 @@ abstract final class FocusAnalyticsCalculator {
       bestStreakDays: bestStreak,
       dailyBreakdown: dailyBreakdown,
       modeBreakdown: modeBreakdown,
+      achievements: achievements,
     );
+  }
+
+  static List<FocusAchievement> _buildAchievements({
+    required int totalSessions,
+    required int totalFocusSeconds,
+    required int bestStreakDays,
+  }) {
+    FocusAchievement achievement({
+      required String id,
+      required String title,
+      required String description,
+      required int current,
+      required int target,
+      required String progressLabel,
+    }) {
+      return FocusAchievement(
+        id: id,
+        title: title,
+        description: description,
+        progress: (current / target).clamp(0.0, 1.0).toDouble(),
+        progressLabel: progressLabel,
+        isUnlocked: current >= target,
+      );
+    }
+
+    final totalMinutes = totalFocusSeconds ~/ _secondsPerMinute;
+
+    return <FocusAchievement>[
+      achievement(
+        id: 'first_focus',
+        title: 'First Focus',
+        description: 'Finish your first focus session.',
+        current: totalSessions,
+        target: 1,
+        progressLabel: '$totalSessions / 1 session',
+      ),
+      achievement(
+        id: 'one_hour',
+        title: 'Hour of Focus',
+        description: 'Accumulate one hour of completed focus time.',
+        current: totalFocusSeconds,
+        target: 60 * 60,
+        progressLabel: '$totalMinutes / 60 min',
+      ),
+      achievement(
+        id: 'five_sessions',
+        title: 'Five Sessions',
+        description: 'Complete five focus sessions.',
+        current: totalSessions,
+        target: 5,
+        progressLabel: '$totalSessions / 5 sessions',
+      ),
+      achievement(
+        id: 'three_day_rhythm',
+        title: 'Three-Day Rhythm',
+        description: 'Qualify three local days in a row.',
+        current: bestStreakDays,
+        target: 3,
+        progressLabel: '$bestStreakDays / 3 days',
+      ),
+      achievement(
+        id: 'ten_hours',
+        title: 'Ten-Hour Club',
+        description: 'Accumulate ten hours of completed focus time.',
+        current: totalFocusSeconds,
+        target: 10 * 60 * 60,
+        progressLabel: '$totalMinutes / 600 min',
+      ),
+    ];
   }
 
   static DateTime _localDate(DateTime value) =>

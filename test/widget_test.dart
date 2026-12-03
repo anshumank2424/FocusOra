@@ -33,9 +33,13 @@ void main() {
     expect(find.text('Progress & analytics'), findsOneWidget);
     expect(find.text('Your momentum'), findsOneWidget);
 
-    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.drag(find.byType(ListView), const Offset(0, -650));
     await tester.pumpAndSettle();
     expect(find.text('Lifetime XP'), findsOneWidget);
+    expect(find.text('Achievements'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -1200));
+    await tester.pumpAndSettle();
     expect(find.text('Focus by mode'), findsOneWidget);
   });
 

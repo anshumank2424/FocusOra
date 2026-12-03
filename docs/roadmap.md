@@ -35,8 +35,9 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 - [x] Best streak calculated across all saved qualifying days
 - [x] Local calendar week and timezone-aware date boundaries
 - [x] Empty states and zero-data handling
-- [ ] XP and streak display verified on a physical Android device
-- [ ] Achievements with documented, testable criteria
+- [x] Five local achievements derived from completed history with progress indicators
+- [x] Achievement unlock rules documented and unit-tested
+- [ ] XP, streak and achievement display verified on a physical Android device
 
 ## 4. Android app blocking
 

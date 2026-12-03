@@ -16,7 +16,9 @@
 - Streak: a local calendar day qualifies when its completed sessions total at least 25 minutes.
 - Current streak: counts consecutive qualifying days ending today, or yesterday when today has not qualified yet.
 - Best streak: longest consecutive run of qualifying local calendar days in saved history.
+- Achievements are derived from saved records: first completed session, 60 cumulative minutes, five sessions, a three-day qualifying streak and 600 cumulative minutes.
 - Paused, reset and running sessions do not count. A stopwatch counts only after the user explicitly finishes it.
+- Achievements are recalculated from history instead of being stored separately, so progress cannot drift away from session records.
 
 These figures describe focus time recorded by the app; they do not independently verify that studying took place.
 

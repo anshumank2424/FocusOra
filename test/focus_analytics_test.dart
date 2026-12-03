@@ -40,6 +40,7 @@ void main() {
       expect(summary.todayXp, 35);
       expect(summary.currentStreakDays, 1);
       expect(summary.bestStreakDays, 2);
+      expect(summary.totalSessions, 4);
       expect(summary.dailyBreakdown, hasLength(7));
       expect(summary.dailyBreakdown[0].shortLabel, 'Mon');
       expect(summary.dailyBreakdown[0].focusSeconds, 1800);
@@ -52,7 +53,7 @@ void main() {
       expect(pomodoro.completedSessions, 1);
     });
 
-    test('returns zero progress for an empty history', () {
+    test('returns zero progress and locked achievements for empty history', () {
       final summary = FocusAnalyticsCalculator.calculate(
         const <FocusSessionRecord>[],
         now: DateTime(2026, 12, 3, 17),
@@ -67,6 +68,10 @@ void main() {
       expect(summary.todayXp, 0);
       expect(summary.currentStreakDays, 0);
       expect(summary.bestStreakDays, 0);
+      expect(summary.totalSessions, 0);
+      expect(summary.achievements, hasLength(5));
+      expect(summary.achievements.every((item) => !item.isUnlocked), isTrue);
+      expect(summary.achievements.every((item) => item.progress == 0), isTrue);
       expect(summary.dailyBreakdown, hasLength(7));
       expect(summary.dailyBreakdown.every((day) => day.focusSeconds == 0), isTrue);
     });
@@ -103,6 +108,41 @@ void main() {
       expect(summary.todayFocusSeconds, 1500);
       expect(summary.currentStreakDays, 3);
       expect(summary.bestStreakDays, 3);
+      expect(
+        summary.achievements.singleWhere((item) => item.id == 'first_focus').isUnlocked,
+        isTrue,
+      );
+      expect(
+        summary.achievements.singleWhere((item) => item.id == 'one_hour').isUnlocked,
+        isTrue,
+      );
+      expect(
+        summary.achievements.singleWhere((item) => item.id == 'five_sessions').isUnlocked,
+        isFalse,
+      );
+      expect(
+        summary.achievements.singleWhere((item) => item.id == 'three_day_rhythm').isUnlocked,
+        isTrue,
+      );
+    });
+
+    test('unlocks the ten-hour milestone from cumulative completed time', () {
+      final summary = FocusAnalyticsCalculator.calculate(
+        <FocusSessionRecord>[
+          _record(
+            mode: FocusMode.stopwatch,
+            completedAt: DateTime(2026, 12, 3, 17),
+            seconds: 10 * 60 * 60,
+          ),
+        ],
+        now: DateTime(2026, 12, 3, 18),
+      );
+
+      expect(summary.totalXp, 600);
+      expect(
+        summary.achievements.singleWhere((item) => item.id == 'ten_hours').isUnlocked,
+        isTrue,
+      );
     });
 
     test('keeps yesterday streak active until today ends', () {
