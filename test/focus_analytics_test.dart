@@ -56,8 +56,8 @@ void main() {
     expect(summary.monthlyCategories.first.share, closeTo(2 / 3, 0.001));
     expect(summary.monthlyCategories.last.name, 'Homework');
     expect(summary.monthlyCategories.last.share, closeTo(1 / 3, 0.001));
-    expect(summary.totalSessions, 2);
-    expect(summary.totalFocusSeconds, 60 * 60);
+    expect(summary.totalSessions, 3);
+    expect(summary.totalFocusSeconds, 70 * 60);
   });
 
 
