@@ -14,6 +14,9 @@ abstract interface class FocusSessionRepository {
 
   Future<List<FocusSessionRecord>> getRecentSessions({int limit = 50});
 
+  /// Returns all completed sessions for accurate lifetime analytics.
+  Future<List<FocusSessionRecord>> getAllCompletedSessions();
+
   /// Returns every completed session in [startUtc, endUtc).
   Future<List<FocusSessionRecord>> getSessionsBetween({
     required DateTime startUtc,
@@ -66,6 +69,13 @@ class InMemoryFocusSessionRepository
     final sorted = List<FocusSessionRecord>.of(_records)
       ..sort((a, b) => b.completedAtUtc.compareTo(a.completedAtUtc));
     return sorted.take(limit.clamp(1, 500).toInt()).toList(growable: false);
+  }
+
+  @override
+  Future<List<FocusSessionRecord>> getAllCompletedSessions() async {
+    final sorted = List<FocusSessionRecord>.of(_records)
+      ..sort((a, b) => b.completedAtUtc.compareTo(a.completedAtUtc));
+    return sorted;
   }
 
   @override

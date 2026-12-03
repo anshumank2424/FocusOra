@@ -171,6 +171,17 @@ class SqliteFocusSessionRepository
   }
 
   @override
+  Future<List<FocusSessionRecord>> getAllCompletedSessions() async {
+    final rows = await _database.query(
+      'completed_focus_sessions',
+      orderBy: 'completed_at_ms DESC, id DESC',
+    );
+    return rows
+        .map(FocusSessionRecord.fromDatabaseMap)
+        .toList(growable: false);
+  }
+
+  @override
   Future<List<FocusSessionRecord>> getSessionsBetween({
     required DateTime startUtc,
     required DateTime endUtc,

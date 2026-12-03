@@ -365,7 +365,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     String? taskTitle,
     String? taskCategory,
   }) async {
-    if (state.isRunning || state.isComplete) return;
+    if (state.isComplete) return;
 
     if (taskId == null) {
       state = state.copyWith(clearTask: true);

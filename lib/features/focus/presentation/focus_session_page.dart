@@ -92,7 +92,9 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('End this session?'),
         content: Text(
-          'Your recorded focus time will be $elapsed. This session will be saved in your history.',
+          session.mode.isBreak
+              ? 'Your recorded break time will be $elapsed. This session will be saved in your history.'
+              : 'Your recorded focus time will be $elapsed. This session will be saved in your history.',
         ),
         actions: <Widget>[
           TextButton(
@@ -166,7 +168,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
             .toDouble();
 
     final hasSession = session.sessionStartedAtUtc != null;
-    final canChangeTask = !session.isRunning && !session.isComplete;
+    final canChangeTask = !session.isComplete;
     final selectedTaskIsListed =
         tasks.any((task) => task.id == session.taskId);
     final menuTasks = <DropdownMenuItem<int?>>[
