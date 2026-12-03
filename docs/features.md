@@ -1,6 +1,6 @@
 # FocusOra Feature Map
 
-## MVP
+## Initial release
 
 1. Pomodoro countdown (25-minute default)
 2. Deep Focus countdown (50-minute default)
@@ -8,7 +8,7 @@
 4. Stopwatch mode
 5. Session history and local progress summaries
 6. XP, streaks and a small achievements set
-7. Android app blocking, implemented and validated as a separate native milestone
+7. Offline-first local session storage and recovery
 
 ## Progress rules
 
@@ -22,13 +22,16 @@
 
 These figures describe focus time recorded by the app; they do not independently verify that studying took place.
 
-## Future work
+## Deferred features
 
-- Website blocking
+- Android app blocking and AccessibilityService
+- Website or VPN-based blocking
 - YouTube Study Mode
 - AI study coach
 - Study pet evolution
 - Cloud sync and account-based backup
 - Community features
 
-See docs/mvp_scope.md for the milestone boundary and exclusions.
+App blocking has no dormant implementation in the initial release branch. It must be separately designed, reviewed and implemented after the first release decision.
+
+See docs/mvp_scope.md for the release boundary and exclusions.

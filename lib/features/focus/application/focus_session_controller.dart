@@ -2,11 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../core/config/app_features.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../blockers/data/installed_apps_service.dart';
 
 import '../domain/focus_session_models.dart';
 import '../domain/focus_session_repository.dart';
@@ -194,7 +190,6 @@ class FocusSessionController extends Notifier<FocusSessionState> {
   DateTime? _countdownEndsAtUtc;
   int _runBaseElapsedSeconds = 0;
   bool _completionWriteInProgress = false;
-  final AppBlockingService _blockingService = AppBlockingService();
 
   @override
   FocusSessionState build() {
@@ -210,13 +205,6 @@ class FocusSessionController extends Notifier<FocusSessionState> {
 
     if (restored.isRunning) {
       _startTicker();
-      // Restoring a saved timer is not a deliberate new start. Preserve the
-      // user's manual "Pause app blocking" choice across process restarts.
-      unawaited(_syncBlockingSession(
-        true,
-        preserveManualPause: true,
-        countdownEndsAtUtc: restored.countdownEndsAtUtc,
-      ));
     } else if (snapshot?.isRunning == true &&
         restored.isComplete &&
         restored.sessionStartedAtUtc != null) {
@@ -294,10 +282,6 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     );
 
     _startTicker();
-    unawaited(_syncBlockingSession(
-      true,
-      countdownEndsAtUtc: _countdownEndsAtUtc,
-    ));
     await _persistActiveSnapshot();
   }
 
@@ -315,7 +299,6 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       clearRunStartedAtUtc: true,
       clearCountdownEndsAtUtc: true,
     );
-    unawaited(_syncBlockingSession(false));
     await _persistActiveSnapshot();
   }
 
@@ -328,7 +311,6 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       durationSeconds: duration,
       remainingSeconds: duration,
     );
-    unawaited(_syncBlockingSession(false));
     await _clearPersistedActiveSnapshot();
   }
 
@@ -350,7 +332,6 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       clearRunStartedAtUtc: true,
       clearCountdownEndsAtUtc: true,
     );
-    unawaited(_syncBlockingSession(false));
     await _persistCompletedSession(state);
   }
 
@@ -392,7 +373,6 @@ class FocusSessionController extends Notifier<FocusSessionState> {
         clearCountdownEndsAtUtc: true,
       );
       state = completed;
-      unawaited(_syncBlockingSession(false));
       unawaited(_persistCompletedSession(completed));
       return;
     }
@@ -479,34 +459,6 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       }
     } finally {
       _completionWriteInProgress = false;
-    }
-  }
-
-  Future<void> _syncBlockingSession(
-    bool active, {
-    bool preserveManualPause = false,
-    DateTime? countdownEndsAtUtc,
-  }) async {
-    if (!appBlockingEnabled) return;
-
-    try {
-      if (preserveManualPause) {
-        await _blockingService.syncFocusSessionActive(
-          active,
-          countdownEndsAtUtc: active ? countdownEndsAtUtc : null,
-        );
-      } else {
-        await _blockingService.setFocusSessionActive(
-          active,
-          countdownEndsAtUtc: active ? countdownEndsAtUtc : null,
-        );
-      }
-    } on MissingPluginException {
-      // Native enforcement is unavailable in widget tests and non-Android previews.
-    } catch (error) {
-      // App blocking is optional; a platform-channel issue must not interrupt
-      // the focus timer or make timer unit tests depend on an Android runtime.
-      debugPrint('FocusOra could not update native app-blocking state: $error');
     }
   }
 

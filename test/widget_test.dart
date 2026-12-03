@@ -5,7 +5,7 @@ import 'package:focusora/app/focusora_app.dart';
 import 'package:focusora/features/focus/application/focus_session_controller.dart';
 
 void main() {
-  testWidgets('safe sideload preview hides the app-blocking entry point',
+  testWidgets('initial release does not expose deferred app blocking',
       (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
     await tester.pumpAndSettle();

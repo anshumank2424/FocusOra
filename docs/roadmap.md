@@ -1,6 +1,6 @@
-# FocusOra Implementation Roadmap
+# FocusOra Implementation and Release Roadmap
 
-A milestone is complete only after its acceptance checks pass on CI and the target device.
+A milestone is complete only after its acceptance checks pass on CI and the target device. Code completion, physical-device validation and store approval are separate states.
 
 ## 1. Focus foundation — implemented; device validation continues
 
@@ -9,7 +9,7 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 - [x] Dashboard and Focus Horizon artwork
 - [x] Pomodoro, Deep Focus, custom countdown and stopwatch controls
 - [x] Custom timer dialog lifecycle and input validation
-- [x] Widget tests, Flutter analysis and Android release APK build on CI
+- [x] Widget tests, Flutter analysis and Android preview APK build on CI
 
 ## 2. Local session history and recovery — implemented; device validation continues
 
@@ -22,49 +22,46 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 - [x] Save a stopwatch only when the user finishes it
 - [x] Recent session history screen
 - [x] CI analysis and tests pass on integrated storage source
-- [ ] Physical-device check: complete a session, force close, reopen, verify history persists
-- [ ] Physical-device check: start a timer, force close, reopen, verify timer recovery
+- [x] Manual device check: countdown and stopwatch recover after app close/reopen
+- [ ] Physical-device check: complete sessions and verify history remains after process restart and device reboot
 
-## 3. Personal progress — analytics, XP and streaks implemented
+## 3. Personal progress — implemented; device validation continues
 
 - [x] Daily/weekly analytics calculated from saved session records
 - [x] Focus time by mode and completed-session counts
 - [x] Lifetime XP: 1 XP per cumulative completed focus minute
 - [x] Streak day: 25 completed focus minutes in the device's local calendar day
-- [x] Current streak continues through the next local day until that day ends
-- [x] Best streak calculated across all saved qualifying days
-- [x] Local calendar week and timezone-aware date boundaries
+- [x] Current and best streak calculations based on local calendar days
 - [x] Empty states and zero-data handling
 - [x] Five local achievements derived from completed history with progress indicators
 - [x] Achievement unlock rules documented and unit-tested
-- [ ] XP, streak and achievement display verified on a physical Android device
+- [x] Manual device check: history, analytics and XP display after a completed test session
+- [ ] Verify streak boundary behavior around local midnight and timezone changes
 
-## 4. Android app blocking — Play Store flavor only; policy review pending
+## 4. Initial release security and Google Play readiness — not started
 
-- [x] Native discovery of launchable apps without QUERY_ALL_PACKAGES
-- [x] Searchable app picker and local user-managed blocklist
-- [x] Separate in-app AccessibilityService disclosure and affirmative consent
-- [x] User-controlled handoff to Android Accessibility settings and permission-status check
-- [x] Native AccessibilityService listens only for window-state changes and reads package names only
-- [x] Native app selection synchronised with Android preferences
-- [x] Focus timer turns the native enforcement gate on/off for start, pause, reset and completion
-- [x] Interruption screen provides allow-once and pause-blocking escape actions
-- [x] Native countdown deadline disables blocking and dismisses an open interruption screen at expiry
-- [x] AccessibilityService and interruption UI are isolated to the `playStore` product flavor
-- [x] Direct sideload preview has no AccessibilityService declaration or compiled blocker code
-- [x] FocusOra and known critical system packages are excluded from blocking
-- [x] CI tests for the consent gate, app discovery contract and saved selections
-- [ ] Physical Android 10 validation on the target tablet, including countdown expiry while the blocker screen is visible
-- [ ] Test permission revocation, app restart, device reboot, multi-window and low-memory behaviour
-- [ ] Battery/performance validation over a full focus session
-- [ ] Complete Play Console Accessibility API declaration and confirm policy approval before Play release
+- [x] Remove app-blocking code, AccessibilityService and installed-app discovery from the initial release branch
+- [x] Remove the blocker MethodChannel, routes, screens, tests and Play Store-only Android source set
+- [x] Remove the launcher-app discovery query from the main Android manifest
+- [ ] Audit every remaining Android permission, intent query, exported component and manifest merge
+- [ ] Audit direct and transitive dependencies; remove packages not used by the initial release
+- [ ] Choose a unique, permanent application ID before the first Play upload
+- [ ] Configure a protected production upload key and release signing; never commit keystores or passwords
+- [ ] Verify the current Play target API, Android compatibility requirements and policy declarations at submission time
+- [ ] Build a signed Android App Bundle (AAB) for the default production variant
+- [ ] Verify AAB package ID, signing certificate, version code/name and supported device configuration
+- [ ] Test clean installation, update-over-existing-install, low-storage behavior and uninstall/reinstall behavior
+- [ ] Test on the target Android 10 device and a supported newer Android version
+- [ ] Review crash handling, database initialization, backup/data behavior and privacy disclosures
+- [ ] Complete Play Console app content, Data safety, privacy policy and store listing requirements
+- [ ] Run internal/closed testing and resolve pre-launch report issues before production rollout
 
-## 5. Release readiness
+A CI sideload APK is only a development preview. It is not a production-signed AAB and cannot establish that Google Play will approve the app. Google Play approval and Play Protect outcomes cannot be guaranteed in advance.
 
-- [ ] Notifications and background behavior
-- [ ] Accessibility and low-end-device performance review
-- [ ] Privacy/data handling review
-- [ ] Unique application ID, app icon and production release signing
-- [ ] Release build, store listing and Play Console checks
+## 5. Post-launch features — deferred
 
-Firebase sync, website blocking, YouTube Study Mode, AI coaching and community remain deferred.
+- [ ] Reassess Android app blocking as a separate feature, with fresh implementation and current policy review
+- [ ] Consider website blocking and YouTube Study Mode only after feasibility and privacy review
+- [ ] Consider cloud sync/account backup only after a separate data-protection design
+
+Firebase sync, AI coaching and community features remain deferred. The first release should stay small until its installation, update, stability and privacy behavior are verified.

@@ -8,6 +8,7 @@ on:
     branches:
       - main
       - 'feature/**'
+      - 'release/**'
   pull_request:
     branches:
       - main
@@ -34,7 +35,7 @@ jobs:
         run: flutter pub get
 
       - name: Commit resolved lockfile on feature branches
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/')
+        if: github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/feature/') || startsWith(github.ref, 'refs/heads/release/'))
         continue-on-error: true
         run: |
           if git diff --quiet -- pubspec.lock; then
@@ -67,11 +68,10 @@ jobs:
         run: >-
           flutter build apk
           --flavor sideload
-          --dart-define=FOCUSORA_APP_BLOCKING_ENABLED=false
-          --release --split-per-abi
+                    --release --split-per-abi
           --target-platform android-arm,android-arm64
 
-      - name: Verify sideload APK contains no AccessibilityService
+      - name: Verify preview APK contains no app-blocker code or AccessibilityService
         if: github.event_name != 'pull_request'
         shell: bash
         run: |
@@ -90,7 +90,7 @@ jobs:
           fi
 
           if unzip -p "$APK" classes.dex | strings | grep -E "FocusOraAccessibilityService|FocusOraBlockingActivity"; then
-            echo "Preview APK is unsafe: blocker classes were compiled into the APK."
+            echo "Preview APK is unsafe: app-blocker classes were compiled into the APK."
             exit 1
           fi
 

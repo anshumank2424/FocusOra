@@ -15,22 +15,22 @@ lib/
 │   └── widgets/
 │       └── focus_horizon_art.dart
 └── features/
+    ├── analytics/
+    │   ├── application/
+    │   ├── domain/
+    │   └── presentation/
     ├── dashboard/
     │   └── presentation/
-    │       └── dashboard_page.dart
     └── focus/
         ├── application/
-        │   └── focus_session_controller.dart
+        ├── data/
+        ├── domain/
         └── presentation/
-            └── focus_session_page.dart
 
-## Add these areas only when their milestone is implemented
+## Future areas — add only after approval
 
-lib/features/
-├── analytics/
-├── blockers/
-├── gamification/
-└── settings/
+- settings/
+- app_blocking/ (only after a post-launch product, privacy, Android and policy review)
 
 ## Placement rules
 

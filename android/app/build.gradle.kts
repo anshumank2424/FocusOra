@@ -37,9 +37,6 @@ android {
             applicationIdSuffix = ".preview"
             versionNameSuffix = "-preview"
         }
-        create("playStore") {
-            dimension = "distribution"
-        }
     }
 
     buildTypes {

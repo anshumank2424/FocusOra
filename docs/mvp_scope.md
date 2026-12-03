@@ -1,8 +1,8 @@
-# FocusOra MVP Scope
+# FocusOra Initial Release Scope
 
-This file is the source of truth for the first release scope. The MVP is split into milestones so unfinished platform work is not mistaken for a working feature.
+This file is the source of truth for the first public release. The first version is deliberately limited to a dependable focus timer and locally stored personal progress. Features that require sensitive permissions or significant platform review are deferred.
 
-## MVP milestone 1 — focus foundation
+## Milestone 1 — focus foundation
 
 - Pomodoro countdown (25 minutes by default)
 - Deep Focus countdown (50 minutes by default)
@@ -12,31 +12,30 @@ This file is the source of truth for the first release scope. The MVP is split i
 - Dashboard, focus-mode selection and Focus Horizon visual
 - Responsive dark Material 3 interface
 
-## MVP milestone 2 — personal progress
+## Milestone 2 — local history and recovery
 
-- Persisted completed-session history
+- Persist completed sessions locally
+- Persist active countdown and stopwatch snapshots
+- Restore a running countdown from its absolute deadline after app restart
+- Restore stopwatch elapsed time after app restart
+- Save a completed countdown automatically
+- Save a stopwatch only when the user explicitly finishes it
+- Show recent completed sessions in history
+
+## Milestone 3 — personal progress
+
 - Daily and weekly focus-time summaries
-- XP awarded from completed focus sessions
-- Streak calculation based on completed study days
+- XP calculated from completed focus minutes
+- Streaks based on completed focus days and the documented local-calendar rule
 - A small, clearly defined set of achievements
 - Offline-first local storage
+- Empty states and storage failure messaging
 
-## MVP milestone 3 — Android app blocking
+## Explicitly excluded from the initial release
 
-- Installed-app selection and a user-managed blocklist
-- Explicit explanation and user-controlled permission onboarding
-- Native Android implementation, isolated behind a platform interface
-- Blocking schedules linked to an active focus session
-- Clear stop, pause, permission-revocation and failure states
-
-The native implementation now includes app discovery, a searchable local blocklist, a separate prominent disclosure and affirmative consent, an AccessibilityService permission handoff, package-name-only foreground checks, active-focus-session gating, and allow-once / pause-blocking escape controls. The service does not inspect screen contents and fails open if it cannot show the interruption screen.
-
-This implementation is not yet device-validated and is not Play Store approved. Do not describe app blocking as production-ready until the complete flow has passed physical-device checks on Android 10 and supported newer versions, including permission revocation and restart scenarios. Google Play requires the applicable Accessibility API declaration and store-listing disclosure for this non-accessibility-tool use case; approval is not guaranteed.
-
-## Not in the first MVP
-
-- VPN-based blocking
-- Website blocking
+- Android app blocking and AccessibilityService
+- Installed-app discovery and app blocklists
+- Website or VPN-based blocking
 - YouTube Study Mode
 - AI study coach
 - Community, friends or leaderboards
@@ -44,6 +43,8 @@ This implementation is not yet device-validated and is not Play Store approved. 
 - Cloud account and cross-device sync
 - Study pet evolution
 
+App blocking is not merely hidden behind a feature flag: its UI, Flutter platform channel, native service/activity, Android manifest registration, flavor-specific implementation and dedicated tests are removed from this release branch. A future version must receive its own design, privacy review, Android implementation and current Play policy review.
+
 ## Acceptance principle
 
-A feature is complete only when its user flow, state handling, failure cases, automated tests where practical, and target-device behavior have been verified. A placeholder screen or permission description alone does not count as implementation.
+A feature is complete only when its user flow, state handling, failure cases, automated tests where practical, and target-device behavior have been verified. A placeholder screen or permission description alone does not count as implementation. A successful local build does not mean the app is ready for Play distribution.
