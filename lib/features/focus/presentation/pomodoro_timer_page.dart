@@ -8,6 +8,7 @@ import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focusora_bottom_navigation.dart';
 import '../../analytics/application/focus_analytics_provider.dart';
 import '../../focus/application/focus_session_controller.dart';
+import '../../tasks/domain/focus_task.dart';
 import '../../tasks/domain/focus_task_repository.dart';
 
 class PomodoroTimerPage extends ConsumerStatefulWidget {
@@ -34,9 +35,14 @@ class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(
-        ref.read(focusSessionProvider.notifier).selectMode(widget.initialMode),
-      );
+      final current = ref.read(focusSessionProvider);
+      // Do not erase a paused or completed session merely because the user
+      // opened the Pomodoro screen. Fresh sessions use the requested entry mode.
+      if (!current.isRunning && current.sessionStartedAtUtc == null) {
+        unawaited(
+          ref.read(focusSessionProvider.notifier).selectMode(widget.initialMode),
+        );
+      }
     });
   }
 
@@ -72,8 +78,14 @@ class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(focusSessionProvider);
-    final analytics = ref.watch(focusAnalyticsProvider).valueOrNull;
-    final tasks = ref.watch(todayFocusTasksProvider).valueOrNull ?? const [];
+    final analytics = ref.watch(focusAnalyticsProvider).maybeWhen(
+          data: (value) => value,
+          orElse: () => null,
+        );
+    final tasks = ref.watch(todayFocusTasksProvider).maybeWhen(
+          data: (value) => value,
+          orElse: () => <FocusTask>[],
+        );
     final completedTasks = tasks.where((task) => task.isCompleted).length;
     final cycleMode = _cycleModes.contains(session.mode);
     final selectedMode = cycleMode ? session.mode : widget.initialMode;
@@ -119,7 +131,7 @@ class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
                       ),
                     ],
                     selected: <FocusMode>{selectedMode},
-                    onSelectionChanged: session.isRunning || !cycleMode
+                    onSelectionChanged: session.isRunning
                         ? null
                         : (selection) => unawaited(
                               ref
