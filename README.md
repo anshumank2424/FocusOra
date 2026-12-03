@@ -20,16 +20,20 @@ FocusOra is a Flutter study-focus app for students preparing for JEE, NEET, UPSC
 - A saved countdown is restored using its absolute deadline after app restart
 - A saved stopwatch is restored from its elapsed base and start timestamp
 - A session history screen displays recent completed sessions
+- Daily/weekly analytics and focus-mode breakdowns are calculated from saved records
+- XP is earned at 1 point per cumulative completed focus minute
+- A streak day requires at least 25 completed focus minutes in the device's local calendar day
+- Current and best streaks are calculated from qualifying local-calendar days
 - If SQLite cannot open, the app falls back to in-memory mode and shows a warning; in that fallback state sessions are not durable
 
-This milestone does not add daily/weekly analytics, XP, streaks, achievements, app blocking, notifications, or cloud sync.
+XP and streaks are calculated locally from completed records. Paused, reset and running sessions do not earn XP or qualify a streak day. These rules do not verify whether a person was actually studying; they count focus time recorded by the app.
 
 ## Planned MVP sequence
 
 1. Focus foundation and reliable timer
 2. Local session history and active-session recovery
-3. Daily/weekly analytics derived from saved records
-4. XP, streaks and achievements derived from completed sessions
+3. Daily/weekly analytics, XP and streaks derived from saved records
+4. Achievements with explicit, testable criteria
 5. Native Android app blocking with explicit permission onboarding and tested stop/failure behavior
 6. Release hardening, background notifications, accessibility and store preparation
 

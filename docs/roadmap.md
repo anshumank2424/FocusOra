@@ -25,13 +25,18 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 - [ ] Physical-device check: complete a session, force close, reopen, verify history persists
 - [ ] Physical-device check: start a timer, force close, reopen, verify timer recovery
 
-## 3. Personal progress — analytics implemented; XP and streaks next
+## 3. Personal progress — analytics, XP and streaks implemented
 
 - [x] Daily/weekly analytics calculated from saved session records
 - [x] Focus time by mode and completed-session counts
+- [x] Lifetime XP: 1 XP per cumulative completed focus minute
+- [x] Streak day: 25 completed focus minutes in the device's local calendar day
+- [x] Current streak continues through the next local day until that day ends
+- [x] Best streak calculated across all saved qualifying days
 - [x] Local calendar week and timezone-aware date boundaries
 - [x] Empty states and zero-data handling
-- [ ] XP, streaks and achievements with documented calculation rules
+- [ ] XP and streak display verified on a physical Android device
+- [ ] Achievements with documented, testable criteria
 
 ## 4. Android app blocking
 

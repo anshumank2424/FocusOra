@@ -6,22 +6,14 @@ import '../domain/focus_analytics.dart';
 final focusAnalyticsProvider =
     FutureProvider.autoDispose<FocusAnalyticsSummary>((ref) async {
   final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  final weekStart = DateTime(
-    today.year,
-    today.month,
-    today.day - today.weekday + 1,
-  );
-  final nextWeekStart = DateTime(
-    weekStart.year,
-    weekStart.month,
-    weekStart.day + 7,
-  );
-
+  final tomorrow = DateTime(now.year, now.month, now.day + 1);
   final repository = ref.watch(focusSessionRepositoryProvider);
+
+  // The analytics calculator needs all history for lifetime XP and best streak.
+  // Calendar boundaries are built in local time first, then converted to UTC.
   final records = await repository.getSessionsBetween(
-    startUtc: weekStart.toUtc(),
-    endUtc: nextWeekStart.toUtc(),
+    startUtc: DateTime(2000, 1, 1).toUtc(),
+    endUtc: tomorrow.toUtc(),
   );
 
   return FocusAnalyticsCalculator.calculate(records, now: now);

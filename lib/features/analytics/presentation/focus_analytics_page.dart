@@ -70,7 +70,8 @@ class FocusAnalyticsPage extends ConsumerWidget {
                         child: _MetricCard(
                           label: 'Today',
                           value: _formatDuration(summary.todayFocusSeconds),
-                          detail: '${summary.todaySessions} completed sessions',
+                          detail:
+                              '${summary.todayXp} XP · ${summary.todaySessions} sessions',
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -83,7 +84,32 @@ class FocusAnalyticsPage extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 14),
+                  _SectionCard(
+                    title: 'Your momentum',
+                    subtitle: 'XP and streaks come from completed focus time',
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: _MetricCard(
+                            label: 'Lifetime XP',
+                            value: '${summary.totalXp} XP',
+                            detail: '1 XP per completed minute',
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _MetricCard(
+                            label: 'Current streak',
+                            value: '${summary.currentStreakDays} days',
+                            detail:
+                                'Best: ${summary.bestStreakDays} days · 25 min/day',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   _SectionCard(
                     title: 'Weekly activity',
                     subtitle: 'Monday to Sunday · your local calendar',

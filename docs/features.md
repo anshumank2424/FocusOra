@@ -10,6 +10,16 @@
 6. XP, streaks and a small achievements set
 7. Android app blocking, implemented and validated as a separate native milestone
 
+## Progress rules
+
+- XP: 1 XP per cumulative completed focus minute across all saved sessions. Seconds are accumulated before converting to whole minutes.
+- Streak: a local calendar day qualifies when its completed sessions total at least 25 minutes.
+- Current streak: counts consecutive qualifying days ending today, or yesterday when today has not qualified yet.
+- Best streak: longest consecutive run of qualifying local calendar days in saved history.
+- Paused, reset and running sessions do not count. A stopwatch counts only after the user explicitly finishes it.
+
+These figures describe focus time recorded by the app; they do not independently verify that studying took place.
+
 ## Future work
 
 - Website blocking

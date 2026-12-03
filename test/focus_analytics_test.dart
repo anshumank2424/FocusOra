@@ -35,6 +35,11 @@ void main() {
       expect(summary.todaySessions, 2);
       expect(summary.weekFocusSeconds, 3900);
       expect(summary.weekSessions, 3);
+      expect(summary.totalFocusSeconds, 7500);
+      expect(summary.totalXp, 125);
+      expect(summary.todayXp, 35);
+      expect(summary.currentStreakDays, 1);
+      expect(summary.bestStreakDays, 2);
       expect(summary.dailyBreakdown, hasLength(7));
       expect(summary.dailyBreakdown[0].shortLabel, 'Mon');
       expect(summary.dailyBreakdown[0].focusSeconds, 1800);
@@ -47,7 +52,7 @@ void main() {
       expect(pomodoro.completedSessions, 1);
     });
 
-    test('returns zero totals for an empty week', () {
+    test('returns zero progress for an empty history', () {
       final summary = FocusAnalyticsCalculator.calculate(
         const <FocusSessionRecord>[],
         now: DateTime(2026, 12, 3, 17),
@@ -57,8 +62,86 @@ void main() {
       expect(summary.todaySessions, 0);
       expect(summary.weekFocusSeconds, 0);
       expect(summary.weekSessions, 0);
+      expect(summary.totalFocusSeconds, 0);
+      expect(summary.totalXp, 0);
+      expect(summary.todayXp, 0);
+      expect(summary.currentStreakDays, 0);
+      expect(summary.bestStreakDays, 0);
       expect(summary.dailyBreakdown, hasLength(7));
       expect(summary.dailyBreakdown.every((day) => day.focusSeconds == 0), isTrue);
+    });
+
+    test('awards XP cumulatively and counts consecutive qualifying local days', () {
+      final now = DateTime(2026, 12, 3, 18);
+      final records = <FocusSessionRecord>[
+        _record(
+          mode: FocusMode.pomodoro,
+          completedAt: DateTime(2026, 12, 1, 12),
+          seconds: 1500,
+        ),
+        _record(
+          mode: FocusMode.deepFocus,
+          completedAt: DateTime(2026, 12, 2, 12),
+          seconds: 1500,
+        ),
+        _record(
+          mode: FocusMode.custom,
+          completedAt: DateTime(2026, 12, 3, 10),
+          seconds: 600,
+        ),
+        _record(
+          mode: FocusMode.stopwatch,
+          completedAt: DateTime(2026, 12, 3, 11),
+          seconds: 900,
+        ),
+      ];
+
+      final summary = FocusAnalyticsCalculator.calculate(records, now: now);
+
+      expect(summary.totalXp, 75);
+      expect(summary.todayXp, 25);
+      expect(summary.todayFocusSeconds, 1500);
+      expect(summary.currentStreakDays, 3);
+      expect(summary.bestStreakDays, 3);
+    });
+
+    test('keeps yesterday streak active until today ends', () {
+      final now = DateTime(2026, 12, 3, 8);
+      final records = <FocusSessionRecord>[
+        _record(
+          mode: FocusMode.pomodoro,
+          completedAt: DateTime(2026, 12, 1, 20),
+          seconds: 1500,
+        ),
+        _record(
+          mode: FocusMode.deepFocus,
+          completedAt: DateTime(2026, 12, 2, 20),
+          seconds: 1500,
+        ),
+      ];
+
+      final summary = FocusAnalyticsCalculator.calculate(records, now: now);
+
+      expect(summary.currentStreakDays, 2);
+      expect(summary.bestStreakDays, 2);
+      expect(summary.todayXp, 0);
+    });
+
+    test('does not qualify a streak day below 25 completed minutes', () {
+      final summary = FocusAnalyticsCalculator.calculate(
+        <FocusSessionRecord>[
+          _record(
+            mode: FocusMode.custom,
+            completedAt: DateTime(2026, 12, 3, 17),
+            seconds: 1499,
+          ),
+        ],
+        now: DateTime(2026, 12, 3, 18),
+      );
+
+      expect(summary.currentStreakDays, 0);
+      expect(summary.bestStreakDays, 0);
+      expect(summary.totalXp, 24);
     });
   });
 }
