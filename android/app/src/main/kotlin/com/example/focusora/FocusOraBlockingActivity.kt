@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
@@ -15,6 +17,9 @@ class FocusOraBlockingActivity : Activity() {
     companion object {
         const val EXTRA_BLOCKED_PACKAGE = "blocked_package"
     }
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var expiryDismissal: Runnable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -115,6 +120,60 @@ class FocusOraBlockingActivity : Activity() {
         root.addView(note, matchWidthWrapHeight())
 
         setContentView(root)
+        scheduleExpiryDismissal()
+    }
+
+    private fun scheduleExpiryDismissal() {
+        val preferences = getSharedPreferences(
+            FocusOraBlockingSettings.PREFERENCES_NAME,
+            MODE_PRIVATE,
+        )
+        val endsAtMs = preferences.getLong(
+            FocusOraBlockingSettings.KEY_SESSION_ENDS_AT_MS,
+            0L,
+        )
+        if (endsAtMs <= 0L) return
+
+        val remainingMs = endsAtMs - System.currentTimeMillis()
+        if (remainingMs <= 0L) {
+            preferences.edit()
+                .putBoolean(FocusOraBlockingSettings.KEY_SESSION_ACTIVE, false)
+                .remove(FocusOraBlockingSettings.KEY_SESSION_ENDS_AT_MS)
+                .remove(FocusOraBlockingSettings.KEY_ALLOW_ONCE)
+                .apply()
+            finish()
+            return
+        }
+
+        val dismissal = Runnable {
+            val latestDeadline = preferences.getLong(
+                FocusOraBlockingSettings.KEY_SESSION_ENDS_AT_MS,
+                0L,
+            )
+            if (latestDeadline <= 0L) {
+                // The timer was paused or the native deadline was cleared.
+                return@Runnable
+            }
+            if (System.currentTimeMillis() < latestDeadline) {
+                scheduleExpiryDismissal()
+                return@Runnable
+            }
+
+            preferences.edit()
+                .putBoolean(FocusOraBlockingSettings.KEY_SESSION_ACTIVE, false)
+                .remove(FocusOraBlockingSettings.KEY_SESSION_ENDS_AT_MS)
+                .remove(FocusOraBlockingSettings.KEY_ALLOW_ONCE)
+                .apply()
+            finish()
+        }
+        expiryDismissal = dismissal
+        mainHandler.postDelayed(dismissal, remainingMs)
+    }
+
+    override fun onDestroy() {
+        expiryDismissal?.let(mainHandler::removeCallbacks)
+        expiryDismissal = null
+        super.onDestroy()
     }
 
     private fun getAppLabel(packageName: String): String {

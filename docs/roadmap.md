@@ -49,9 +49,10 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 - [x] Native app selection synchronised with Android preferences
 - [x] Focus timer turns the native enforcement gate on/off for start, pause, reset and completion
 - [x] Interruption screen provides allow-once and pause-blocking escape actions
+- [x] Native countdown deadline disables blocking and dismisses an open interruption screen at expiry
 - [x] FocusOra and known critical system packages are excluded from blocking
 - [x] CI tests for the consent gate, app discovery contract and saved selections
-- [ ] Physical Android 10 validation on the target tablet
+- [ ] Physical Android 10 validation on the target tablet, including countdown expiry while the blocker screen is visible
 - [ ] Test permission revocation, app restart, device reboot, multi-window and low-memory behaviour
 - [ ] Battery/performance validation over a full focus session
 - [ ] Complete Play Console Accessibility API declaration and confirm policy approval before Play release

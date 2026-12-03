@@ -73,7 +73,10 @@ class _AppBlockerAccessPageState extends ConsumerState<AppBlockerAccessPage>
       // Re-sync it with the actual restored FocusOra timer when the user returns.
       try {
         final session = ref.read(focusSessionProvider);
-        await _blockingService.syncFocusSessionActive(session.isRunning);
+        await _blockingService.syncFocusSessionActive(
+          session.isRunning,
+          countdownEndsAtUtc: session.countdownEndsAtUtc,
+        );
       } catch (_) {
         // The permission state remains visible even if native sync is unavailable.
       }

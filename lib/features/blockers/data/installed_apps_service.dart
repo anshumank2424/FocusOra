@@ -64,17 +64,27 @@ class AppBlockingService {
     );
   }
 
-  Future<void> setFocusSessionActive(bool active) async {
-    await _channel.invokeMethod<bool>(
-      'setFocusSessionActive',
-      <String, Object>{'active': active},
-    );
+  Future<void> setFocusSessionActive(
+    bool active, {
+    DateTime? countdownEndsAtUtc,
+  }) async {
+    final arguments = <String, Object>{'active': active};
+    if (active && countdownEndsAtUtc != null) {
+      arguments['endsAtEpochMillis'] =
+          countdownEndsAtUtc.toUtc().millisecondsSinceEpoch;
+    }
+    await _channel.invokeMethod<bool>('setFocusSessionActive', arguments);
   }
 
-  Future<void> syncFocusSessionActive(bool active) async {
-    await _channel.invokeMethod<bool>(
-      'syncFocusSessionActive',
-      <String, Object>{'active': active},
-    );
+  Future<void> syncFocusSessionActive(
+    bool active, {
+    DateTime? countdownEndsAtUtc,
+  }) async {
+    final arguments = <String, Object>{'active': active};
+    if (active && countdownEndsAtUtc != null) {
+      arguments['endsAtEpochMillis'] =
+          countdownEndsAtUtc.toUtc().millisecondsSinceEpoch;
+    }
+    await _channel.invokeMethod<bool>('syncFocusSessionActive', arguments);
   }
 }

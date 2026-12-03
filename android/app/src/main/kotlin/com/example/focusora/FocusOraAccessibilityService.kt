@@ -11,6 +11,7 @@ internal object FocusOraBlockingSettings {
     const val KEY_SESSION_ACTIVE = "session_active"
     const val KEY_ALLOW_ONCE = "allow_once_package"
     const val KEY_BLOCKING_PAUSED_FOR_SESSION = "blocking_paused_for_session"
+    const val KEY_SESSION_ENDS_AT_MS = "session_ends_at_ms"
 
     private val protectedPackagePrefixes = listOf(
         "com.android.settings",
@@ -50,6 +51,7 @@ class FocusOraAccessibilityService : AccessibilityService() {
             MODE_PRIVATE,
         ).edit()
             .putBoolean(FocusOraBlockingSettings.KEY_SESSION_ACTIVE, false)
+            .remove(FocusOraBlockingSettings.KEY_SESSION_ENDS_AT_MS)
             .remove(FocusOraBlockingSettings.KEY_ALLOW_ONCE)
             .apply()
     }
@@ -62,6 +64,20 @@ class FocusOraAccessibilityService : AccessibilityService() {
             FocusOraBlockingSettings.PREFERENCES_NAME,
             MODE_PRIVATE,
         )
+        val sessionEndsAtMs = preferences.getLong(
+            FocusOraBlockingSettings.KEY_SESSION_ENDS_AT_MS,
+            0L,
+        )
+        if (sessionEndsAtMs > 0L && System.currentTimeMillis() >= sessionEndsAtMs) {
+            preferences.edit()
+                .putBoolean(FocusOraBlockingSettings.KEY_SESSION_ACTIVE, false)
+                .remove(FocusOraBlockingSettings.KEY_SESSION_ENDS_AT_MS)
+                .remove(FocusOraBlockingSettings.KEY_ALLOW_ONCE)
+                .apply()
+            blockScreenIsShowing = false
+            return
+        }
+
         if (!preferences.getBoolean(FocusOraBlockingSettings.KEY_USER_CONSENT, false) ||
             !preferences.getBoolean(FocusOraBlockingSettings.KEY_SESSION_ACTIVE, false)
         ) {

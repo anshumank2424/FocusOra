@@ -20,6 +20,8 @@
 - lib/features/focus/domain/: session records, snapshots and repository contract
 - lib/features/focus/data/: SQLite schema and repository implementation
 - lib/features/focus/presentation/: focus timer and session history screens
+- lib/features/blockers/: consent onboarding, local blocklist and Android AccessibilityService bridge
+- android/app/src/main/kotlin/com/example/focusora/: native app discovery, permission status and fail-open interruption screen
 
 ## Boundaries
 
@@ -27,6 +29,6 @@
 - Application: providers, controllers and orchestration
 - Domain: session records, snapshots and repository contract
 - Data: SQLite schema and persistence
-- Native Android: future app-blocking capabilities behind a narrow platform interface
+- Native Android: app discovery and AccessibilityService enforcement are implemented behind a narrow MethodChannel; device validation and Play-policy review remain pending
 
-Do not add Firebase, code generators or native blocking services before their approved milestone.
+Do not add Firebase or code generators before their approved milestone. Keep app-blocking behavior within the documented consent-gated, local-only scope.

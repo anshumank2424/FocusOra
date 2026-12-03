@@ -210,7 +210,11 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       _startTicker();
       // Restoring a saved timer is not a deliberate new start. Preserve the
       // user's manual "Pause app blocking" choice across process restarts.
-      unawaited(_syncBlockingSession(true, preserveManualPause: true));
+      unawaited(_syncBlockingSession(
+        true,
+        preserveManualPause: true,
+        countdownEndsAtUtc: restored.countdownEndsAtUtc,
+      ));
     } else if (snapshot?.isRunning == true &&
         restored.isComplete &&
         restored.sessionStartedAtUtc != null) {
@@ -288,7 +292,10 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     );
 
     _startTicker();
-    unawaited(_syncBlockingSession(true));
+    unawaited(_syncBlockingSession(
+      true,
+      countdownEndsAtUtc: _countdownEndsAtUtc,
+    ));
     await _persistActiveSnapshot();
   }
 
@@ -476,12 +483,19 @@ class FocusSessionController extends Notifier<FocusSessionState> {
   Future<void> _syncBlockingSession(
     bool active, {
     bool preserveManualPause = false,
+    DateTime? countdownEndsAtUtc,
   }) async {
     try {
       if (preserveManualPause) {
-        await _blockingService.syncFocusSessionActive(active);
+        await _blockingService.syncFocusSessionActive(
+          active,
+          countdownEndsAtUtc: active ? countdownEndsAtUtc : null,
+        );
       } else {
-        await _blockingService.setFocusSessionActive(active);
+        await _blockingService.setFocusSessionActive(
+          active,
+          countdownEndsAtUtc: active ? countdownEndsAtUtc : null,
+        );
       }
     } on MissingPluginException {
       // Native enforcement is unavailable in widget tests and non-Android previews.
