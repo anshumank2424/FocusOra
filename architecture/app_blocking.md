@@ -47,7 +47,8 @@ Official references:
 - Confirm allow-once bypass works until the user leaves that app.
 - Confirm pause, timer pause/reset/completion and permission revocation stop enforcement.
 - Confirm FocusOra, Settings, phone/dialer, emergency, permission-controller, package-installer and launcher flows remain usable.
-- Check app process restart, device reboot, multi-window behaviour and a low-memory device.
+- Check app process restart while blocking is manually paused; the timer may recover, but app blocking must remain paused.
+- Check device reboot, multi-window behaviour and a low-memory device.
 - Measure battery impact over a realistic focus session.
 - Complete Play Console declaration and obtain policy review before any Play release.
 
