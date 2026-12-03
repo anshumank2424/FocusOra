@@ -26,7 +26,8 @@ The first release is intentionally small and focused on a reliable offline study
 - A session history screen displays recent completed sessions.
 - Focus sessions can be linked to a task and include a saved session note.
 - Ending a countdown early saves the elapsed focus duration and preserves its original target duration.
-- Daily/weekly analytics and focus-mode breakdowns are calculated from saved records.
+- Daily/weekly/month-to-date analytics and focus-mode breakdowns are calculated from saved records
+- Weekly/month category charts use the task category saved with each completed session; sessions without a task are grouped as Uncategorised.
 - Short and Long Break timers are recorded in session history but excluded from study-focus totals, daily goals, XP and streaks.
 - XP is earned at 1 point per cumulative completed focus minute.
 - A streak day requires at least 25 completed focus minutes in the device's local calendar day.

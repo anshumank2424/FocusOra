@@ -4,6 +4,63 @@ import 'package:focusora/features/focus/domain/focus_session_models.dart';
 
 void main() {
 
+  test('builds month-to-date bars and category shares from saved sessions', () {
+    final now = DateTime.utc(2026, 12, 3, 18);
+    final records = <FocusSessionRecord>[
+      FocusSessionRecord(
+        mode: FocusMode.pomodoro,
+        startedAtUtc: DateTime.utc(2026, 11, 2, 9),
+        completedAtUtc: DateTime.utc(2026, 11, 2, 9, 30),
+        durationSeconds: 10 * 60,
+        targetDurationSeconds: 25 * 60,
+        taskCategory: 'Reading',
+      ),
+      FocusSessionRecord(
+        mode: FocusMode.deepFocus,
+        startedAtUtc: DateTime.utc(2026, 12, 2, 10),
+        completedAtUtc: DateTime.utc(2026, 12, 2, 10, 40),
+        durationSeconds: 40 * 60,
+        targetDurationSeconds: 50 * 60,
+        taskCategory: 'Study',
+      ),
+      FocusSessionRecord(
+        mode: FocusMode.pomodoro,
+        startedAtUtc: DateTime.utc(2026, 12, 3, 13),
+        completedAtUtc: DateTime.utc(2026, 12, 3, 13, 20),
+        durationSeconds: 20 * 60,
+        targetDurationSeconds: 25 * 60,
+        taskCategory: 'Homework',
+      ),
+      FocusSessionRecord(
+        mode: FocusMode.shortBreak,
+        startedAtUtc: DateTime.utc(2026, 12, 3, 14),
+        completedAtUtc: DateTime.utc(2026, 12, 3, 14, 5),
+        durationSeconds: 5 * 60,
+        targetDurationSeconds: 5 * 60,
+        taskCategory: 'Break',
+      ),
+    ];
+
+    final summary = FocusAnalyticsCalculator.calculate(records, now: now);
+
+    expect(summary.monthFocusSeconds, 60 * 60);
+    expect(summary.monthSessions, 2);
+    expect(summary.previousMonthPeriodFocusSeconds, 10 * 60);
+    expect(summary.monthlyBreakdown, hasLength(3));
+    expect(summary.monthlyBreakdown[1].focusSeconds, 40 * 60);
+    expect(summary.monthlyBreakdown[2].focusSeconds, 20 * 60);
+    expect(summary.weeklyCategories.map((item) => item.name).toSet(),
+        <String>{'Study', 'Homework'});
+    expect(summary.monthlyCategories, hasLength(2));
+    expect(summary.monthlyCategories.first.name, 'Study');
+    expect(summary.monthlyCategories.first.share, closeTo(2 / 3, 0.001));
+    expect(summary.monthlyCategories.last.name, 'Homework');
+    expect(summary.monthlyCategories.last.share, closeTo(1 / 3, 0.001));
+    expect(summary.totalSessions, 2);
+    expect(summary.totalFocusSeconds, 60 * 60);
+  });
+
+
   test('excludes short and long breaks from focus totals and XP', () {
     final now = DateTime.utc(2026, 12, 3, 18);
     final records = <FocusSessionRecord>[

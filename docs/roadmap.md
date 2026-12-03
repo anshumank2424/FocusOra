@@ -54,7 +54,8 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 - [x] Add task association and notes to active/completed sessions with additive SQLite v2-to-v3 migration
 - [x] Implement reference-matched Active Focus screen with pause/resume, End Session and Add Note
 - [ ] Verify task selection, notes, partial completion and process-restart recovery on the Android 10 device
-- [ ] Build weekly/monthly charts and category analytics from real saved data
+- [x] Build weekly/month-to-date Focus Time, Focus Trend and category breakdowns from real saved data
+- [ ] Verify weekly/month selector, date buckets and category percentages on the Android 10 device
 
 ## 5. Initial release security and Google Play readiness — not started
 

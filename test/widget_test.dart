@@ -177,7 +177,7 @@ void main() {
     await tester.tap(find.text('Analytics'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Progress & analytics'), findsOneWidget);
+    expect(find.text('Analytics'), findsOneWidget);
     expect(find.text('Your momentum'), findsOneWidget);
     expect(find.text('Lifetime XP'), findsOneWidget);
 
@@ -187,7 +187,16 @@ void main() {
 
     await tester.drag(find.byType(ListView), const Offset(0, -1200));
     await tester.pumpAndSettle();
-    expect(find.text('Focus by mode'), findsOneWidget);
+    expect(find.text('Focus by Mode'), findsOneWidget);
+    expect(find.text('Focus Trend'), findsOneWidget);
+    expect(find.text('Focus by Category'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('analytics-period-selector')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('This Month').last);
+    await tester.pumpAndSettle();
+    expect(find.text('This Month'), findsOneWidget);
+    expect(find.text('Daily focus time · this month so far'), findsOneWidget);
 
     await tester.tap(find.text('Sessions'));
     await tester.pumpAndSettle();
