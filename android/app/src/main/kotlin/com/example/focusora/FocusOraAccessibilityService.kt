@@ -57,11 +57,6 @@ class FocusOraAccessibilityService : AccessibilityService() {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
 
         val foregroundPackage = event.packageName?.toString() ?: return
-        if (foregroundPackage == applicationContext.packageName) {
-            blockScreenIsShowing = false
-            return
-        }
-
         val preferences = getSharedPreferences(
             FocusOraBlockingSettings.PREFERENCES_NAME,
             MODE_PRIVATE,
@@ -69,8 +64,12 @@ class FocusOraAccessibilityService : AccessibilityService() {
         if (!preferences.getBoolean(FocusOraBlockingSettings.KEY_USER_CONSENT, false) ||
             !preferences.getBoolean(FocusOraBlockingSettings.KEY_SESSION_ACTIVE, false)
         ) {
+            blockScreenIsShowing = false
             return
         }
+
+        // FocusOra's own interruption screen must not recursively trigger itself.
+        if (foregroundPackage == applicationContext.packageName) return
 
         val allowOnce = preferences.getString(
             FocusOraBlockingSettings.KEY_ALLOW_ONCE,
@@ -78,10 +77,14 @@ class FocusOraAccessibilityService : AccessibilityService() {
         )
         if (allowOnce != null && foregroundPackage != allowOnce) {
             preferences.edit().remove(FocusOraBlockingSettings.KEY_ALLOW_ONCE).apply()
+            blockScreenIsShowing = false
         }
-        if (allowOnce == foregroundPackage ||
-            FocusOraBlockingSettings.isProtectedPackage(foregroundPackage)
-        ) {
+        if (allowOnce == foregroundPackage) {
+            blockScreenIsShowing = false
+            return
+        }
+
+        if (FocusOraBlockingSettings.isProtectedPackage(foregroundPackage)) {
             blockScreenIsShowing = false
             return
         }
@@ -90,7 +93,11 @@ class FocusOraAccessibilityService : AccessibilityService() {
             FocusOraBlockingSettings.KEY_BLOCKED_PACKAGES,
             emptySet(),
         ).orEmpty()
-        if (foregroundPackage !in blockedPackages || blockScreenIsShowing) return
+        if (foregroundPackage !in blockedPackages) {
+            blockScreenIsShowing = false
+            return
+        }
+        if (blockScreenIsShowing) return
 
         blockScreenIsShowing = true
         try {
