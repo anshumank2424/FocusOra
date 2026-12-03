@@ -10,10 +10,12 @@ void main() {
 
   var consentSaved = false;
   var settingsOpened = false;
+  var syncRequested = false;
 
   setUp(() {
     consentSaved = false;
     settingsOpened = false;
+    syncRequested = false;
     SharedPreferences.setMockInitialValues(<String, Object>{});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
@@ -27,6 +29,9 @@ void main() {
           settingsOpened = true;
           return true;
         case 'setFocusSessionActive':
+          return false;
+        case 'syncFocusSessionActive':
+          syncRequested = call.arguments['active'] as bool;
           return false;
         default:
           return null;
@@ -50,6 +55,7 @@ void main() {
 
     expect(find.text('Important permission disclosure'), findsOneWidget);
     expect(find.textContaining('does not read screen text'), findsOneWidget);
+    expect(syncRequested, isFalse);
     expect(consentSaved, isFalse);
     expect(settingsOpened, isFalse);
 

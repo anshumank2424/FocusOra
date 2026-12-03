@@ -85,6 +85,10 @@ class FocusOraBlockingActivity : Activity() {
                 MODE_PRIVATE,
             ).edit()
                 .putBoolean(FocusOraBlockingSettings.KEY_SESSION_ACTIVE, false)
+                .putBoolean(
+                    FocusOraBlockingSettings.KEY_BLOCKING_PAUSED_FOR_SESSION,
+                    true,
+                )
                 .remove(FocusOraBlockingSettings.KEY_ALLOW_ONCE)
                 .apply()
 
@@ -102,7 +106,7 @@ class FocusOraBlockingActivity : Activity() {
         })
 
         val note = TextView(this).apply {
-            text = "You can always allow this app once, pause blocking, or turn off FocusOra access in Android Settings."
+            text = "Your focus timer continues. App blocking stays paused until you pause and restart the timer, or until you turn it back on in the app."
             textSize = 11f
             setTextColor(Color.rgb(145, 148, 171))
             gravity = Gravity.CENTER

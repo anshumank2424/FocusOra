@@ -70,4 +70,11 @@ class AppBlockingService {
       <String, Object>{'active': active},
     );
   }
+
+  Future<void> syncFocusSessionActive(bool active) async {
+    await _channel.invokeMethod<bool>(
+      'syncFocusSessionActive',
+      <String, Object>{'active': active},
+    );
+  }
 }

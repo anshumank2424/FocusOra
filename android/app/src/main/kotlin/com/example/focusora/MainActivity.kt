@@ -56,6 +56,10 @@ class MainActivity : FlutterActivity() {
                     if (!accepted) {
                         preferences.edit()
                             .putBoolean(FocusOraBlockingSettings.KEY_SESSION_ACTIVE, false)
+                            .putBoolean(
+                                FocusOraBlockingSettings.KEY_BLOCKING_PAUSED_FOR_SESSION,
+                                false,
+                            )
                             .remove(FocusOraBlockingSettings.KEY_ALLOW_ONCE)
                             .apply()
                     }
@@ -72,9 +76,45 @@ class MainActivity : FlutterActivity() {
                     result.success(true)
                 }
                 "setFocusSessionActive" -> {
+                    // Called only by the focus timer. A new timer start/resume
+                    // clears a manual blocking pause; timer pause/end also resets it.
                     val requested = call.argument<Boolean>("active") ?: false
                     val preferences = blockingPreferences()
+                    val editor = preferences.edit()
+                    if (requested) {
+                        editor.putBoolean(
+                            FocusOraBlockingSettings.KEY_BLOCKING_PAUSED_FOR_SESSION,
+                            false,
+                        )
+                    } else {
+                        editor.putBoolean(
+                            FocusOraBlockingSettings.KEY_BLOCKING_PAUSED_FOR_SESSION,
+                            false,
+                        )
+                    }
                     val permitted = requested &&
+                        preferences.getBoolean(
+                            FocusOraBlockingSettings.KEY_USER_CONSENT,
+                            false,
+                        ) &&
+                        isFocusOraAccessibilityEnabled()
+                    editor.putBoolean(FocusOraBlockingSettings.KEY_SESSION_ACTIVE, permitted)
+                    if (!permitted) {
+                        editor.remove(FocusOraBlockingSettings.KEY_ALLOW_ONCE)
+                    }
+                    editor.apply()
+                    result.success(permitted)
+                }
+                "syncFocusSessionActive" -> {
+                    // Called on return from Android Settings. Respect the user's
+                    // explicit Pause app blocking choice for the current timer.
+                    val requested = call.argument<Boolean>("active") ?: false
+                    val preferences = blockingPreferences()
+                    val manuallyPaused = preferences.getBoolean(
+                        FocusOraBlockingSettings.KEY_BLOCKING_PAUSED_FOR_SESSION,
+                        false,
+                    )
+                    val permitted = requested && !manuallyPaused &&
                         preferences.getBoolean(
                             FocusOraBlockingSettings.KEY_USER_CONSENT,
                             false,

@@ -10,6 +10,7 @@ internal object FocusOraBlockingSettings {
     const val KEY_BLOCKED_PACKAGES = "blocked_packages"
     const val KEY_SESSION_ACTIVE = "session_active"
     const val KEY_ALLOW_ONCE = "allow_once_package"
+    const val KEY_BLOCKING_PAUSED_FOR_SESSION = "blocking_paused_for_session"
 
     private val protectedPackagePrefixes = listOf(
         "com.android.settings",
@@ -68,8 +69,14 @@ class FocusOraAccessibilityService : AccessibilityService() {
             return
         }
 
-        // FocusOra's own interruption screen must not recursively trigger itself.
-        if (foregroundPackage == applicationContext.packageName) return
+        // Do not react to our interruption activity itself, but clear the guard
+        // when the regular FocusOra app returns to the foreground.
+        if (foregroundPackage == applicationContext.packageName) {
+            if (event.className?.toString() != FocusOraBlockingActivity::class.java.name) {
+                blockScreenIsShowing = false
+            }
+            return
+        }
 
         val allowOnce = preferences.getString(
             FocusOraBlockingSettings.KEY_ALLOW_ONCE,
