@@ -8,7 +8,6 @@ import '../../../core/theme/focusora_colors.dart';
 import '../../tasks/domain/focus_task.dart';
 import '../../tasks/domain/focus_task_repository.dart';
 import '../application/focus_session_controller.dart';
-import '../domain/focus_session_models.dart';
 import '../domain/focus_session_repository.dart';
 
 class FocusSessionPage extends ConsumerStatefulWidget {
