@@ -32,8 +32,11 @@ void main() {
 
     expect(find.text('Progress & analytics'), findsOneWidget);
     expect(find.text('Weekly activity'), findsOneWidget);
-    expect(find.text('Focus by mode'), findsOneWidget);
     expect(find.text('0 min'), findsWidgets);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(find.text('Focus by mode'), findsOneWidget);
   });
 
   testWidgets('custom duration can be entered without a disposal error',
