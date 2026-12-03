@@ -26,7 +26,9 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Custom timer'));
+    final customTimerCard = find.text('Custom timer');
+    await tester.ensureVisible(customTimerCard);
+    await tester.tap(customTimerCard);
     await tester.pumpAndSettle();
     expect(find.text('45:00'), findsOneWidget);
 
@@ -49,7 +51,9 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Custom timer'));
+    final customTimerCard = find.text('Custom timer');
+    await tester.ensureVisible(customTimerCard);
+    await tester.tap(customTimerCard);
     await tester.pumpAndSettle();
 
     final customChip = find.widgetWithText(ChoiceChip, 'Custom');
@@ -76,7 +80,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Stopwatch').first);
+    final stopwatchCard = find.text('Stopwatch').first;
+    await tester.ensureVisible(stopwatchCard);
+    await tester.tap(stopwatchCard);
     await tester.pumpAndSettle();
     expect(find.text('COUNT-UP SESSION'), findsOneWidget);
 
