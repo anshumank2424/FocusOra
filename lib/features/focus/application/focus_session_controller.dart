@@ -476,9 +476,10 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       await _blockingService.setFocusSessionActive(active);
     } on MissingPluginException {
       // Native enforcement is unavailable in widget tests and non-Android previews.
-    } catch (error, stackTrace) {
-      debugPrint('FocusOra could not update app-blocking state: $error');
-      debugPrintStack(stackTrace: stackTrace);
+    } catch (error) {
+      // App blocking is optional; a platform-channel issue must not interrupt
+      // the focus timer or make timer unit tests depend on an Android runtime.
+      debugPrint('FocusOra could not update native app-blocking state: $error');
     }
   }
 

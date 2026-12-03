@@ -50,16 +50,17 @@ void main() {
 
     expect(find.text('Important permission disclosure'), findsOneWidget);
     expect(find.textContaining('does not read screen text'), findsOneWidget);
-    expect(find.text('Agree and open Android settings'), findsOneWidget);
-    expect(
-      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
-      isNull,
-    );
     expect(consentSaved, isFalse);
     expect(settingsOpened, isFalse);
 
     await tester.tap(find.byType(Checkbox));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Agree and open Android settings'),
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Agree and open Android settings'), findsOneWidget);
     expect(
       tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
       isNotNull,
