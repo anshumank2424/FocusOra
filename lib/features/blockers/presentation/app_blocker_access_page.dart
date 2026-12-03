@@ -304,13 +304,10 @@ class _AppBlockerAccessPageState extends ConsumerState<AppBlockerAccessPage>
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  '1. Open Accessibility or Installed apps / Downloaded apps.
-'
-                  '2. Select “FocusOra app blocker”.
-'
-                  '3. Turn on the service and confirm Android’s warning.
-'
-                  '4. Return to FocusOra and tap “Check permission status”.',
+                  '''1. Open Accessibility or Installed apps / Downloaded apps.
+2. Select “FocusOra app blocker”.
+3. Turn on the service and confirm Android’s warning.
+4. Return to FocusOra and tap “Check permission status”.''',
                   style: TextStyle(
                     color: FocusOraColors.textSecondary,
                     fontSize: 12,

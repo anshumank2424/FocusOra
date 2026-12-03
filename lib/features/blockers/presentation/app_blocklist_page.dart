@@ -177,7 +177,7 @@ class _AppBlocklistPageState extends State<AppBlocklistPage> {
                       color: FocusOraColors.primary.withAlpha(85),
                     ),
                   ),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Row(
