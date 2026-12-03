@@ -13,26 +13,43 @@ FocusMode? _modeFromQuery(String? value) {
   return null;
 }
 
-final GoRouter _appRouter = GoRouter(
-  initialLocation: '/home',
-  routes: <RouteBase>[
-    GoRoute(
-      path: '/home',
-      name: 'home',
-      builder: (context, state) => const DashboardPage(),
-    ),
-    GoRoute(
-      path: '/focus',
-      name: 'focus',
-      builder: (context, state) => FocusSessionPage(
-        initialMode: _modeFromQuery(state.uri.queryParameters['mode']),
-      ),
-    ),
-  ],
-);
-
-class FocusOraApp extends StatelessWidget {
+class FocusOraApp extends StatefulWidget {
   const FocusOraApp({super.key});
+
+  @override
+  State<FocusOraApp> createState() => _FocusOraAppState();
+}
+
+class _FocusOraAppState extends State<FocusOraApp> {
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _router = GoRouter(
+      initialLocation: '/home',
+      routes: <RouteBase>[
+        GoRoute(
+          path: '/home',
+          name: 'home',
+          builder: (context, state) => const DashboardPage(),
+        ),
+        GoRoute(
+          path: '/focus',
+          name: 'focus',
+          builder: (context, state) => FocusSessionPage(
+            initialMode: _modeFromQuery(state.uri.queryParameters['mode']),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +58,7 @@ class FocusOraApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: FocusOraTheme.darkTheme,
       themeMode: ThemeMode.dark,
-      routerConfig: _appRouter,
+      routerConfig: _router,
     );
   }
 }
