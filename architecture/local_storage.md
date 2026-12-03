@@ -1,23 +1,47 @@
 # Local Storage Strategy
 
-FocusOra should remain useful offline. Storage must match the importance and shape of the data.
+FocusOra is offline-first. Session history and active-session recovery use SQLite; small preferences may use SharedPreferences when settings are introduced.
 
-## Current state
+## Implemented storage
 
-The project retains shared_preferences for small, non-critical settings. The timer foundation does not yet persist active sessions or completed-session history.
+The SQLite database is named focusora.db and currently has schema version 1.
 
-## Planned local data
+### completed_focus_sessions
 
-- User preferences: lightweight key/value storage
-- Active session snapshot: structured record with mode, start/deadline timestamps and pause state
-- Completed sessions: append-only records with start/end time, duration, mode and completion status
-- Block rules: user-managed local configuration, introduced with the Android blocking milestone
+Stores completed study sessions with:
+- Session mode
+- Start and completion timestamps in UTC epoch milliseconds
+- Actual duration seconds
+- Target duration seconds (zero for stopwatch sessions)
 
-Use a structured local database for session history and block rules. The architecture previously considered Hive; confirm current package maintenance, migration needs and query requirements before selecting the final store. Do not treat SharedPreferences as a database for growing session history.
+A database index supports newest-first history queries.
 
-## Reliability requirements
+### active_focus_session
 
-- Persist a session transition when starting, pausing, resetting or completing a session.
-- On app restart, reconcile countdowns from timestamps; never assume a periodic timer ran while the app was closed.
-- Treat interrupted sessions honestly and define whether they count toward progress.
-- Keep storage access behind a repository so the implementation can change without rewriting the UI.
+Stores one active or paused session snapshot:
+- Mode and configured duration
+- Remaining and elapsed seconds at the last state transition
+- Running/paused flag
+- Session start timestamp
+- Current run start timestamp
+- Countdown absolute deadline
+
+The row has a fixed ID because only one active session is supported in this MVP.
+
+## Recovery rules
+
+- Countdown recovery uses the saved absolute deadline, not a count of missed timer ticks.
+- Stopwatch recovery adds the wall-clock time since the saved run-start timestamp to the elapsed base.
+- Paused sessions stay paused after restart.
+- A countdown that expired while FocusOra was closed is marked complete and transferred into history.
+- A stopwatch is added to history only after the user explicitly presses Finish session.
+- Resetting an unfinished session clears the active snapshot and does not create a completed record.
+- Saving a completed record and clearing the active snapshot happen in one SQLite transaction.
+
+## Failure behavior
+
+If SQLite cannot be opened during startup, the app falls back to an in-memory repository and shows a warning. The app remains usable, but history and recovery are not durable in that fallback state. It must not imply otherwise.
+
+## Future migrations
+
+Increase the database schema version and implement onUpgrade migrations whenever a later milestone changes the schema. Do not delete the existing database during normal upgrades.

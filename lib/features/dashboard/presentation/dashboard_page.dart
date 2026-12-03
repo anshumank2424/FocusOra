@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focus_horizon_art.dart';
 import '../../focus/application/focus_session_controller.dart';
+import '../../focus/domain/focus_session_repository.dart';
 
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
@@ -28,6 +29,7 @@ class DashboardPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(focusSessionProvider);
+    final storageWarning = ref.watch(storageWarningProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -64,6 +66,28 @@ class DashboardPage extends ConsumerWidget {
                             color: FocusOraColors.textSecondary,
                           ),
                     ),
+                    if (storageWarning != null) ...<Widget>[
+                      const SizedBox(height: 14),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(13),
+                        decoration: BoxDecoration(
+                          color: FocusOraColors.accent.withAlpha(18),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: FocusOraColors.accent.withAlpha(55),
+                          ),
+                        ),
+                        child: Text(
+                          storageWarning,
+                          style: const TextStyle(
+                            color: FocusOraColors.accent,
+                            fontSize: 12,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 26),
                     _buildFocusCard(context, session),
                     const SizedBox(height: 26),
@@ -112,6 +136,15 @@ class DashboardPage extends ConsumerWidget {
                           ],
                         );
                       },
+                    ),
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => context.push('/history'),
+                        icon: const Icon(Icons.history_rounded),
+                        label: const Text('View session history'),
+                      ),
                     ),
                     const SizedBox(height: 24),
                     const _TipCard(),

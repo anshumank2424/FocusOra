@@ -1,34 +1,32 @@
-# Flutter Architecture
+# FocusOra Flutter Architecture
 
 ## Core stack
 
 - Flutter and Dart
-- Riverpod for app and feature state
-- GoRouter for declarative navigation
-- Material 3 for the design system
-- Local-first data access; choose a structured local store when session history is implemented
+- Riverpod for feature state
+- GoRouter for app navigation
+- Material 3 for the visual system
+- SQLite through sqflite for active and completed focus sessions
 - Firebase is deferred until local-first behavior is stable and a real sync requirement exists
 
-## Architectural direction
+## Implemented areas
 
-Use feature-first organization. A feature owns its presentation and application logic; add domain and data layers when the feature has real business rules or persistence. Keep shared infrastructure in core/ and app-wide configuration in app/.
-
-## Current foundation
-
-- lib/main.dart: app bootstrap and ProviderScope
-- lib/app/focusora_app.dart: MaterialApp.router and route definitions
+- lib/main.dart: opens SQLite, loads the active snapshot, then creates ProviderScope with repository overrides
+- lib/app/focusora_app.dart: app-scoped GoRouter and routes
 - lib/core/theme/: brand colors and Material 3 theme
 - lib/core/widgets/: reusable Focus Horizon visual
 - lib/features/dashboard/presentation/: dashboard UI
-- lib/features/focus/application/: timer state and session controller
-- lib/features/focus/presentation/: focus-mode and timer UI
+- lib/features/focus/application/: timer state, recovery and lifecycle operations
+- lib/features/focus/domain/: session records, snapshots and repository contract
+- lib/features/focus/data/: SQLite schema and repository implementation
+- lib/features/focus/presentation/: focus timer and session history screens
 
-## Planned boundaries
+## Boundaries
 
 - Presentation: screens, widgets and user interaction
-- Application: feature controllers, providers and orchestration
-- Domain: pure business rules and models where complexity justifies it
-- Data: repositories and data sources when persistence or remote access is added
-- Native Android: app-blocking capabilities behind a narrow platform interface
+- Application: providers, controllers and orchestration
+- Domain: session records, snapshots and repository contract
+- Data: SQLite schema and persistence
+- Native Android: future app-blocking capabilities behind a narrow platform interface
 
-Do not add Firebase, Hive, code generators or native services before the milestone that needs them. Avoid empty folders and speculative abstractions.
+Do not add Firebase, code generators or native blocking services before their approved milestone.

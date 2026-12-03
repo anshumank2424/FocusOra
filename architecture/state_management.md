@@ -4,14 +4,17 @@ Riverpod is the app-wide state management system. Keep timer rules outside widge
 
 ## Implemented
 
-- focusSessionProvider: owns the current focus mode, countdown/stopwatch values and start/pause/reset behavior.
+- focusSessionProvider: current timer mode, countdown/stopwatch state, start/pause/reset/finish behavior and restoration from an initial SQLite snapshot.
+- focusSessionRepositoryProvider: local session repository boundary.
+- recentFocusSessionsProvider: recent completed records for the history screen.
+- initialFocusSessionSnapshotProvider: startup snapshot loaded before the app UI is shown.
+- storageWarningProvider: non-fatal warning when durable storage is unavailable.
 
 ## Planned providers
 
 - settingsProvider: durable user preferences
-- sessionHistoryProvider: saved completed sessions
-- dailyStatsProvider and weeklyStatsProvider: derived summaries from session history
+- dailyStatsProvider and weeklyStatsProvider: derived summaries from saved session history
 - xpProvider, streakProvider and achievementProvider: derived gamification state
 - installedAppsProvider and blockRulesProvider: Android app-blocking state after native integration exists
 
-Do not expose providers for features that have no implementation yet. Derive analytics and gamification from saved session records instead of maintaining independent counters that can drift out of sync.
+Analytics and gamification must be derived from saved session records instead of independent counters that can drift out of sync.

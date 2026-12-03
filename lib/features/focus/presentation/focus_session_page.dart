@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focus_horizon_art.dart';
 import '../application/focus_session_controller.dart';
+import '../domain/focus_session_repository.dart';
 
 class FocusSessionPage extends ConsumerStatefulWidget {
   const FocusSessionPage({super.key, this.initialMode});
@@ -22,7 +25,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     if (initialMode != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          ref.read(focusSessionProvider.notifier).selectMode(initialMode);
+          unawaited(ref.read(focusSessionProvider.notifier).selectMode(initialMode));
         }
       });
     }
@@ -41,7 +44,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     );
 
     if (!mounted || minutes == null) return;
-    ref.read(focusSessionProvider.notifier).setCustomDuration(minutes);
+    await ref.read(focusSessionProvider.notifier).setCustomDuration(minutes);
   }
 
   void _selectMode(FocusMode mode) {
@@ -49,12 +52,14 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
       _chooseCustomDuration();
       return;
     }
-    ref.read(focusSessionProvider.notifier).selectMode(mode);
+    unawaited(ref.read(focusSessionProvider.notifier).selectMode(mode));
   }
 
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(focusSessionProvider);
+    final storageWarning = ref.watch(storageWarningProvider);
+    final visibleStorageWarning = session.persistenceError ?? storageWarning;
     final isStopwatch = !session.mode.isCountdown;
     final displayedSeconds = isStopwatch
         ? session.elapsedSeconds
@@ -144,9 +149,9 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                       onPressed: () {
                         final controller = ref.read(focusSessionProvider.notifier);
                         if (session.isRunning) {
-                          controller.pause();
+                          unawaited(controller.pause());
                         } else {
-                          controller.start();
+                          unawaited(controller.start());
                         }
                       },
                       icon: Icon(
@@ -167,12 +172,28 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
-                      onPressed: () =>
-                          ref.read(focusSessionProvider.notifier).reset(),
+                      onPressed: () => unawaited(
+                        ref.read(focusSessionProvider.notifier).reset(),
+                      ),
                       icon: const Icon(Icons.refresh_rounded),
                       label: const Text('Reset timer'),
                     ),
                   ),
+                  if (session.mode == FocusMode.stopwatch &&
+                      session.elapsedSeconds > 0 &&
+                      !session.isComplete) ...<Widget>[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => unawaited(
+                          ref.read(focusSessionProvider.notifier).finishStopwatch(),
+                        ),
+                        icon: const Icon(Icons.check_circle_outline_rounded),
+                        label: const Text('Finish session'),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   Text(
                     session.mode == FocusMode.stopwatch
@@ -186,7 +207,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Keep FocusOra open while you use this first timer build. Session recovery, notifications and saved history are planned for a later milestone.',
+                    'Completed sessions are saved on this device. A running timer can be restored after reopening FocusOra. Notifications are not enabled yet.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: FocusOraColors.textSecondary,
@@ -194,6 +215,18 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                       height: 1.45,
                     ),
                   ),
+                  if (visibleStorageWarning != null) ...<Widget>[
+                    const SizedBox(height: 12),
+                    Text(
+                      visibleStorageWarning,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: FocusOraColors.accent,
+                        fontSize: 11,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -1,41 +1,52 @@
 # FocusOra Implementation Roadmap
 
-The roadmap is milestone-based rather than date-based. A milestone moves to complete only after its acceptance checks pass.
+A milestone is complete only after its acceptance checks pass on CI and the target device.
 
-## 1. Focus foundation — in progress
+## 1. Focus foundation — implemented; device validation continues
 
 - [x] Flutter app bootstrap, dark Material 3 theme and brand palette
-- [x] Riverpod and GoRouter foundation
+- [x] Riverpod and app-scoped GoRouter foundation
 - [x] Dashboard and Focus Horizon artwork
 - [x] Pomodoro, Deep Focus, custom countdown and stopwatch controls
-- [ ] Run dependency resolution and commit the regenerated lockfile
-- [ ] Run formatter, analyzer and widget tests in Codespaces
-- [ ] Build and install a debug APK on the Android test device
-- [ ] Fix any failures found by those checks
+- [x] Custom timer dialog lifecycle and input validation
+- [x] Widget tests, Flutter analysis and Android debug build on CI
 
-## 2. Personal progress — next
+## 2. Local session history and recovery — implementation in progress
 
-- [ ] Define a session record model and local repository
-- [ ] Persist completed sessions and recover safely after app relaunch
-- [ ] Build daily and weekly analytics from real records
-- [ ] Add XP, streaks and achievements with documented rules
+- [x] Session and snapshot models
+- [x] SQLite schema and repository
+- [x] Save active countdown/stopwatch snapshots on start and pause
+- [x] Restore running countdown from its deadline after app restart
+- [x] Restore stopwatch elapsed time after app restart
+- [x] Save a completed countdown automatically
+- [x] Save a stopwatch only when the user finishes it
+- [x] Recent session history screen
+- [ ] CI analysis, tests and Android APK build pass on integrated storage commit
+- [ ] Physical-device check: complete a session, force close, reopen, verify history persists
+- [ ] Physical-device check: start a timer, force close, reopen, verify timer recovery
+- [ ] Commit refreshed pubspec.lock from successful dependency resolution
 
-## 3. Android app blocking
+## 3. Personal progress — next
 
-- [ ] Finalize the supported Android-version and permission matrix
-- [ ] Implement app discovery and blocklist management
-- [ ] Implement the native blocking service and communication boundary
-- [ ] Handle permission revocation, reboot, stop and failure cases
-- [ ] Test on physical devices before enabling the feature in the UI
+- [ ] Daily/weekly analytics calculated from saved session records
+- [ ] Focus time by mode and completed-session counts
+- [ ] Honest empty states and local calendar/timezone rules
+- [ ] XP, streaks and achievements with documented calculation rules
 
-## 4. Release readiness
+## 4. Android app blocking
 
-- [ ] Background-safe timer recovery and optional notifications
+- [ ] Finalize supported Android versions and permission model
+- [ ] Installed-app discovery and user-managed blocklist
+- [ ] Native Android blocking implementation behind a platform interface
+- [ ] Clear pause, stop, permission-revocation and failure behavior
+- [ ] Physical-device and battery/performance testing
+
+## 5. Release readiness
+
+- [ ] Notifications and background behavior
 - [ ] Accessibility and low-end-device performance review
 - [ ] Privacy/data handling review
-- [ ] App icon, package identifier and release signing decisions
+- [ ] Unique application ID, app icon and release signing
 - [ ] Release build, store listing and Play Console checks
 
-## Later, not MVP blockers
-
-Firebase sync, website blocking, YouTube Study Mode, AI coach, community and study-pet progression.
+Firebase sync, website blocking, YouTube Study Mode, AI coaching and community remain deferred.

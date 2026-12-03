@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../core/theme/focusora_theme.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/focus/application/focus_session_controller.dart';
+import '../features/focus/presentation/focus_history_page.dart';
 import '../features/focus/presentation/focus_session_page.dart';
 
 FocusMode? _modeFromQuery(String? value) {
@@ -40,6 +41,11 @@ class _FocusOraAppState extends State<FocusOraApp> {
           builder: (context, state) => FocusSessionPage(
             initialMode: _modeFromQuery(state.uri.queryParameters['mode']),
           ),
+        ),
+        GoRoute(
+          path: '/history',
+          name: 'history',
+          builder: (context, state) => const FocusHistoryPage(),
         ),
       ],
     );
