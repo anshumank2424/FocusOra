@@ -1,30 +1,39 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:focusora/main.dart';
+import 'package:focusora/app/focusora_app.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('dashboard opens the focus session', (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
+    await tester.pumpAndSettle();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('FocusOra'), findsOneWidget);
+    expect(find.text('25:00'), findsOneWidget);
+    expect(find.text('Choose your focus mode'), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.text('Open focus session'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Focus session'), findsOneWidget);
+    expect(find.text('Start session'), findsOneWidget);
+    expect(find.text('CHOOSE YOUR MODE'), findsOneWidget);
+  });
+
+  testWidgets('stopwatch starts and can be paused', (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Stopwatch').first);
+    await tester.pumpAndSettle();
+    expect(find.text('COUNT-UP SESSION'), findsOneWidget);
+
+    await tester.tap(find.text('Start session'));
     await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('00:02'), findsOneWidget);
+    await tester.tap(find.text('Pause session'));
+    await tester.pump();
+    expect(find.text('Start session'), findsOneWidget);
   });
 }

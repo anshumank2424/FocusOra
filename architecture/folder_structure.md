@@ -1,57 +1,46 @@
 # FocusOra Folder Structure
 
-FocusOra uses a feature-first Flutter structure. Each feature owns its presentation and application logic, with domain and data layers added where the feature needs them. This keeps related code together without creating unused folders.
+Use a feature-first Flutter structure. A feature owns its presentation and application logic; add domain and data layers when a feature gains real business rules or persistence. Do not create empty directories in advance.
 
-## Target structure
+## Current implemented structure
 
-```text
 lib/
 ├── main.dart
 ├── app/
-│   ├── focusora_app.dart
-│   ├── router/
-│   └── theme/
+│   └── focusora_app.dart
 ├── core/
-│   ├── constants/
-│   ├── errors/
-│   ├── services/
-│   ├── storage/
-│   ├── utils/
+│   ├── theme/
+│   │   ├── focusora_colors.dart
+│   │   └── focusora_theme.dart
 │   └── widgets/
-├── features/
-│   ├── dashboard/
-│   │   ├── application/
-│   │   ├── domain/
-│   │   ├── data/
-│   │   └── presentation/
-│   ├── focus/
-│   │   ├── application/
-│   │   ├── domain/
-│   │   ├── data/
-│   │   └── presentation/
-│   ├── blockers/
-│   │   ├── application/
-│   │   ├── domain/
-│   │   ├── data/
-│   │   └── presentation/
-│   ├── analytics/
-│   ├── gamification/
-│   └── settings/
-└── shared/
-    ├── models/
-    └── widgets/
-```
+│       └── focus_horizon_art.dart
+└── features/
+    ├── dashboard/
+    │   └── presentation/
+    │       └── dashboard_page.dart
+    └── focus/
+        ├── application/
+        │   └── focus_session_controller.dart
+        └── presentation/
+            └── focus_session_page.dart
+
+## Add these areas only when their milestone is implemented
+
+lib/features/
+├── analytics/
+├── blockers/
+├── gamification/
+└── settings/
 
 ## Placement rules
 
-- `app/` contains app-wide setup: the root app widget, navigation, and theme configuration.
-- `core/` contains reusable infrastructure and utilities that are not owned by one feature.
-- `features/` contains user-facing product areas. Keep feature-specific state, models, repositories, and UI inside their owning feature.
-- Within a feature, add `application/`, `domain/`, and `data/` only when that layer has real code to contain. Do not create empty folders just to match this diagram.
-- `presentation/` contains screens and feature-specific UI.
-- `shared/` is reserved for genuinely cross-feature models and widgets. Avoid moving a component here until more than one feature needs it.
-- Keep platform-generated folders (such as `android/`, `ios/`, and `web/`) at the project root; they are not part of `lib/`.
+- app/ contains app-wide setup, navigation and root configuration.
+- core/ contains reusable infrastructure and components that are not owned by one feature.
+- features/ contains product areas. Keep feature-specific state, models, repositories and UI inside their owning feature.
+- application/ contains controllers, providers and feature orchestration.
+- domain/ contains pure business rules and models when the feature needs that separation.
+- data/ contains repositories and data sources when persistence or remote access is added.
+- presentation/ contains screens and feature-specific UI.
+- Keep platform-generated folders (android/, ios/, web/, etc.) at the project root.
 
-## Scope guidance
-
-Build the dashboard and focus-session flow first. Add blockers, analytics, gamification, and settings incrementally when their MVP requirements are implemented. Do not add Firebase, background services, or app-blocking integrations merely to satisfy this folder layout.
+Do not add Firebase, Hive, code generators, empty feature folders or native Android services just to match a diagram. Add each when its approved milestone requires it.

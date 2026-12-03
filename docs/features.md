@@ -1,20 +1,22 @@
-# MVP Features
+# FocusOra Feature Map
 
-1. Pomodoro Timer
-2. Stopwatch Mode
-3. Focus Timer
-4. App Blocking
-5. XP System
-6. Streaks
-7. Achievements
-8. Analytics Dashboard
-9. Firebase Sync
-10. Offline First Support
+## MVP
 
-Future Features
+1. Pomodoro countdown (25-minute default)
+2. Deep Focus countdown (50-minute default)
+3. Custom countdown (1–180 minutes)
+4. Stopwatch mode
+5. Session history and local progress summaries
+6. XP, streaks and a small achievements set
+7. Android app blocking, implemented and validated as a separate native milestone
 
-- Website Blocking
+## Future work
+
+- Website blocking
 - YouTube Study Mode
-- AI Study Coach
-- Study Pet Evolution
-- Community Features
+- AI study coach
+- Study pet evolution
+- Cloud sync and account-based backup
+- Community features
+
+See docs/mvp_scope.md for the milestone boundary and exclusions.
