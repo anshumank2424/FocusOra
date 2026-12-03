@@ -280,57 +280,60 @@ class _AppBlocklistPageState extends State<AppBlocklistPage> {
                         _blockedPackages.contains(app.packageName);
                     return Container(
                       margin: const EdgeInsets.only(bottom: 8),
-                      decoration: BoxDecoration(
+                      child: Material(
                         color: FocusOraColors.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isBlocked
-                              ? FocusOraColors.primary.withAlpha(125)
-                              : Colors.white.withAlpha(15),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(
+                            color: isBlocked
+                                ? FocusOraColors.primary.withAlpha(125)
+                                : Colors.white.withAlpha(15),
+                          ),
                         ),
-                      ),
-                      child: ListTile(
-                        key: ValueKey<String>(
-                          'block-app-${app.packageName}',
-                        ),
-                        onTap: _isSaving
-                            ? null
-                            : () => _setBlocked(app, !isBlocked),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 13,
-                          vertical: 3,
-                        ),
-                        leading: CircleAvatar(
-                          radius: 20,
-                          backgroundColor: FocusOraColors.surfaceHighest,
-                          child: Text(
-                            app.label.substring(0, 1).toUpperCase(),
-                            style: const TextStyle(
-                              color: FocusOraColors.textPrimary,
-                              fontWeight: FontWeight.w700,
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          key: ValueKey<String>(
+                            'block-app-${app.packageName}',
+                          ),
+                          onTap: _isSaving
+                              ? null
+                              : () => _setBlocked(app, !isBlocked),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 13,
+                            vertical: 3,
+                          ),
+                          leading: CircleAvatar(
+                            radius: 20,
+                            backgroundColor: FocusOraColors.surfaceHighest,
+                            child: Text(
+                              app.label.substring(0, 1).toUpperCase(),
+                              style: const TextStyle(
+                                color: FocusOraColors.textPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                        ),
-                        title: Text(
-                          app.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        subtitle: Text(
-                          app.packageName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: FocusOraColors.textSecondary,
-                            fontSize: 10,
+                          title: Text(
+                            app.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
-                        ),
-                        trailing: Checkbox(
-                          value: isBlocked,
-                          onChanged: _isSaving
-                              ? null
-                              : (value) => _setBlocked(app, value ?? false),
+                          subtitle: Text(
+                            app.packageName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: FocusOraColors.textSecondary,
+                              fontSize: 10,
+                            ),
+                          ),
+                          trailing: Checkbox(
+                            value: isBlocked,
+                            onChanged: _isSaving
+                                ? null
+                                : (value) => _setBlocked(app, value ?? false),
+                          ),
                         ),
                       ),
                     );
