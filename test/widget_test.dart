@@ -6,6 +6,63 @@ import 'package:focusora/features/focus/application/focus_session_controller.dar
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+
+  testWidgets('Pomodoro Play opens Active Focus with note and end actions',
+      (WidgetTester tester) async {
+    var now = DateTime.utc(2026, 12, 3, 12);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          focusClockProvider.overrideWith((ref) => () => now),
+        ],
+        child: const FocusOraApp(initialLocation: '/pomodoro'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('pomodoro-play-pause')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('active-focus-countdown')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('active-focus-add-note')),
+      findsOneWidget,
+    );
+
+    now = now.add(const Duration(seconds: 8));
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('active-focus-add-note')),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byType(TextField).last,
+      'Reviewed the key formula.',
+    );
+    await tester.tap(find.text('Save note'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reviewed the key formula.'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('active-focus-end-session')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('End session'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Session complete.'), findsOneWidget);
+    expect(find.text('00:00'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('welcome screen saves first-run completion and opens Home',
       (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -223,15 +280,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('COUNT-UP SESSION'), findsOneWidget);
 
-    final startButton = find.text('Start session');
-    await tester.ensureVisible(startButton);
+    final startButton = find.byKey(
+      const ValueKey<String>('active-focus-pause-resume'),
+    );
     await tester.tap(startButton);
     now = now.add(const Duration(seconds: 2));
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('00:02'), findsOneWidget);
-    await tester.tap(find.text('Pause session'));
+    await tester.tap(startButton);
     await tester.pump();
-    expect(find.text('Start session'), findsOneWidget);
+    expect(find.text('Your session is paused.'), findsOneWidget);
   });
 }

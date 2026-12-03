@@ -410,6 +410,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     _runStartedAtUtc = null;
     _countdownEndsAtUtc = null;
     final completed = state.copyWith(
+      remainingSeconds: 0,
       isRunning: false,
       isComplete: true,
       clearRunStartedAtUtc: true,

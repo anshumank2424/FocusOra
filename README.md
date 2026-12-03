@@ -24,6 +24,8 @@ The first release is intentionally small and focused on a reliable offline study
 - A saved countdown is restored using its absolute deadline after app restart.
 - A saved stopwatch is restored from its elapsed base and start timestamp.
 - A session history screen displays recent completed sessions.
+- Focus sessions can be linked to a task and include a saved session note.
+- Ending a countdown early saves the elapsed focus duration and preserves its original target duration.
 - Daily/weekly analytics and focus-mode breakdowns are calculated from saved records.
 - Short and Long Break timers are recorded in session history but excluded from study-focus totals, daily goals, XP and streaks.
 - XP is earned at 1 point per cumulative completed focus minute.

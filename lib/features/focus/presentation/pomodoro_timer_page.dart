@@ -263,7 +263,12 @@ class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
                                   if (session.isRunning) {
                                     unawaited(controller.pause());
                                   } else {
-                                    unawaited(controller.start());
+                                    unawaited(() async {
+                                      await controller.start();
+                                      if (context.mounted) {
+                                        context.push('/focus');
+                                      }
+                                    }());
                                   }
                                 },
                           style: FilledButton.styleFrom(
