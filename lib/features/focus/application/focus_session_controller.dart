@@ -314,16 +314,14 @@ class FocusSessionController extends Notifier<FocusSessionState> {
   }
 
   Future<void> finishStopwatch() async {
-    if (state.mode != FocusMode.stopwatch ||
-        state.isComplete ||
-        state.elapsedSeconds <= 0) {
+    if (state.mode != FocusMode.stopwatch || state.isComplete) {
       return;
     }
 
     if (state.isRunning) {
       _tick();
-      if (state.isComplete) return;
     }
+    if (state.elapsedSeconds <= 0) return;
 
     _cancelTicker();
     _runStartedAtUtc = null;
