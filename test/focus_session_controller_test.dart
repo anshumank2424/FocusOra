@@ -130,12 +130,12 @@ void main() {
       addTearDown(container.dispose);
 
       final controller = container.read(focusSessionProvider.notifier);
+      await controller.start();
       await controller.assignTask(
         taskId: 17,
         taskTitle: 'Math problem set',
         taskCategory: 'Homework',
       );
-      await controller.start();
       await controller.saveSessionNote('Review the second method.');
 
       final snapshot = await repository.getActiveSnapshot();
