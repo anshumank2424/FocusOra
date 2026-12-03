@@ -2,7 +2,9 @@
 
 ## Implementation status
 
-The current branch contains the native enforcement path, consent screen, timer integration and escape controls. It is code-complete for the first implementation pass, but it is **not yet device-validated or Play Store approved**. Do not describe it as production-ready.
+The AccessibilityService blocker is isolated to the Android `playStore` product flavor. The direct-download `sideload` preview has no service registration, service metadata, compiled blocker classes or blocker UI. Never sideload the Play Store flavor or disable Play Protect.
+
+The Play Store flavor is not device-validated or Play-approved. It requires the applicable Accessibility API declaration, policy review and production signing before release.
 
 ## App discovery and local configuration
 
@@ -30,6 +32,12 @@ The current branch contains the native enforcement path, consent screen, timer i
 4. The service checks only the foreground package name against the local selected package set.
 5. For a selected app, FocusOra opens its interruption screen. The user can allow that app once or pause app blocking. FocusOra itself and protected system-critical packages are never blocked.
 6. The service fails open if it cannot launch the interruption screen.
+
+## Distribution boundary
+
+Google Play Protect documents that internet-sideloaded apps declaring sensitive `ACCESSIBILITY`, SMS or notification-listener capabilities may be automatically blocked in supported markets. FocusOra's direct-download preview therefore excludes AccessibilityService entirely. See Google's [Play Protect warning guidance](https://developers.google.com/android/play-protect/warning-dev-guidance).
+
+The Play Store flavor retains app-blocking code only for a future reviewed Play distribution. It must not be delivered through browser downloads, messaging apps or file managers, and users must not be asked to disable Play Protect.
 
 ## Important platform and store-policy caveat
 

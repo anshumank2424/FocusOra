@@ -5,6 +5,15 @@ import 'package:focusora/app/focusora_app.dart';
 import 'package:focusora/features/focus/application/focus_session_controller.dart';
 
 void main() {
+  testWidgets('safe sideload preview hides the app-blocking entry point',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Set up app blocklist'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('dashboard opens the focus session', (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
     await tester.pumpAndSettle();

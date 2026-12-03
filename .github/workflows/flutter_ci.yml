@@ -62,22 +62,58 @@ jobs:
           path: ~/.android/debug.keystore
           key: focusora-dev-signing-key-v1
 
-      - name: Build small ARM release APKs
+      - name: Build safe sideload preview APKs
         if: github.event_name != 'pull_request'
-        run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+        run: >-
+          flutter build apk
+          --flavor sideload
+          --dart-define=FOCUSORA_APP_BLOCKING_ENABLED=false
+          --release --split-per-abi
+          --target-platform android-arm,android-arm64
+
+      - name: Verify sideload APK contains no AccessibilityService
+        if: github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-arm64-v8a-sideload-release.apk"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          if [[ -z "$AAPT" || ! -f "$APK" ]]; then
+            echo "Could not find aapt or the ARM64 preview APK."
+            exit 1
+          fi
+
+          MANIFEST="$("$AAPT" dump xmltree "$APK" AndroidManifest.xml)"
+          if grep -E "FocusOraAccessibilityService|FocusOraBlockingActivity|BIND_ACCESSIBILITY_SERVICE|focusora_accessibility_service" <<< "$MANIFEST"; then
+            echo "Preview APK is unsafe: AccessibilityService metadata was found."
+            exit 1
+          fi
+
+          if unzip -p "$APK" classes.dex | strings | grep -E "FocusOraAccessibilityService|FocusOraBlockingActivity"; then
+            echo "Preview APK is unsafe: blocker classes were compiled into the APK."
+            exit 1
+          fi
+
+          PACKAGE="$("$AAPT" dump badging "$APK" | awk -F"'" '/^package: name=/{print $2; exit}')"
+          if [[ "$PACKAGE" != "com.example.focusora.preview" ]]; then
+            echo "Unexpected preview package ID: $PACKAGE"
+            exit 1
+          fi
+
+          echo "Verified: preview APK has no AccessibilityService, blocker classes, or blocker manifest registration."
 
       - name: Upload ARM64 release APK
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: focusora-arm64-v8a-release-apk
-          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          name: focusora-sideload-preview-arm64-apk
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-sideload-release.apk
           retention-days: 7
 
       - name: Upload ARMv7 release APK
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: focusora-armeabi-v7a-release-apk
-          path: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+          name: focusora-sideload-preview-armeabi-v7a-apk
+          path: build/app/outputs/flutter-apk/app-armeabi-v7a-sideload-release.apk
           retention-days: 7

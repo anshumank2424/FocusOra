@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/config/app_features.dart';
 import '../core/theme/focusora_theme.dart';
 import '../features/analytics/presentation/focus_analytics_page.dart';
 import '../features/blockers/presentation/app_blocker_access_page.dart';
@@ -55,16 +56,18 @@ class _FocusOraAppState extends State<FocusOraApp> {
           name: 'analytics',
           builder: (context, state) => const FocusAnalyticsPage(),
         ),
-        GoRoute(
-          path: '/blockers',
-          name: 'blockers',
-          builder: (context, state) => const AppBlocklistPage(),
-        ),
-        GoRoute(
-          path: '/blockers/access',
-          name: 'blocker-access',
-          builder: (context, state) => const AppBlockerAccessPage(),
-        ),
+        if (appBlockingEnabled) ...<RouteBase>[
+          GoRoute(
+            path: '/blockers',
+            name: 'blockers',
+            builder: (context, state) => const AppBlocklistPage(),
+          ),
+          GoRoute(
+            path: '/blockers/access',
+            name: 'blocker-access',
+            builder: (context, state) => const AppBlockerAccessPage(),
+          ),
+        ],
       ],
     );
   }

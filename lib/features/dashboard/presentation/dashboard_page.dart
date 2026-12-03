@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_features.dart';
 import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focus_horizon_art.dart';
 import '../../focus/application/focus_session_controller.dart';
@@ -155,15 +156,17 @@ class DashboardPage extends ConsumerWidget {
                         label: const Text('View session history'),
                       ),
                     ),
-                    const SizedBox(height: 9),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () => context.push('/blockers'),
-                        icon: const Icon(Icons.shield_moon_outlined),
-                        label: const Text('Set up app blocklist'),
+                    if (appBlockingEnabled) ...<Widget>[
+                      const SizedBox(height: 9),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () => context.push('/blockers'),
+                          icon: const Icon(Icons.shield_moon_outlined),
+                          label: const Text('Set up app blocklist'),
+                        ),
                       ),
-                    ),
+                    ],
                     const SizedBox(height: 24),
                     const _TipCard(),
                     const SizedBox(height: 22),

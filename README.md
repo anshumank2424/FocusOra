@@ -30,7 +30,7 @@ FocusOra is a Flutter study-focus app for students preparing for JEE, NEET, UPSC
 
 XP and streaks are calculated locally from completed records. Paused, reset and running sessions do not earn XP or qualify a streak day. These rules do not verify whether a person was actually studying; they count focus time recorded by the app.
 
-## Android app blocking — implementation pass complete; device validation pending
+## Android app blocking — Play Store flavor only; policy review pending
 
 - Native app discovery and searchable local blocklist
 - Separate in-app AccessibilityService disclosure and affirmative consent
@@ -40,7 +40,9 @@ XP and streaks are calculated locally from completed records. Paused, reset and 
 - Interruption screen includes allow-once and pause-blocking controls
 - FocusOra and known critical system packages are excluded; permission revocation disables event delivery
 
-This is an implementation milestone, not a production-ready or Play-approved feature. Physical Android 10 testing, newer-version testing, battery checks, restart/revocation checks and the applicable Play Console Accessibility API declaration remain required.
+The AccessibilityService exists only in the `playStore` Android product flavor. The directly downloadable `sideload` preview omits the service, its manifest registration, Android permission metadata and compiled native blocker classes. It also hides app-blocking controls. Do not sideload the Play Store flavor or disable Play Protect.
+
+The Play Store flavor is not approved or production-ready. Before distribution it requires the applicable Play Console Accessibility API declaration, policy review, production signing and physical-device testing. Approval is not guaranteed.
 
 ## Planned MVP sequence
 
@@ -69,7 +71,9 @@ Run from the repository root:
 - dart format lib test
 - flutter analyze
 - flutter test
-- flutter build apk --debug
+- flutter build apk --flavor sideload --dart-define=FOCUSORA_APP_BLOCKING_ENABLED=false --release --split-per-abi
+
+The CI artifact is the safe sideload preview. It deliberately does not include Android app blocking. Build the Play Store flavor only for the separately reviewed Play distribution.
 
 Commit the regenerated pubspec.lock after dependency changes. A passing CI build does not replace testing the installed APK on the target Android device.
 

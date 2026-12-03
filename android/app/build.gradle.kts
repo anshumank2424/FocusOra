@@ -29,6 +29,19 @@ android {
         versionName = flutter.versionName
     }
 
+    flavorDimensions += "distribution"
+
+    productFlavors {
+        create("sideload") {
+            dimension = "distribution"
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-preview"
+        }
+        create("playStore") {
+            dimension = "distribution"
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

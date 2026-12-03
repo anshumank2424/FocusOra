@@ -39,7 +39,7 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 - [x] Achievement unlock rules documented and unit-tested
 - [ ] XP, streak and achievement display verified on a physical Android device
 
-## 4. Android app blocking — implementation pass complete; device validation pending
+## 4. Android app blocking — Play Store flavor only; policy review pending
 
 - [x] Native discovery of launchable apps without QUERY_ALL_PACKAGES
 - [x] Searchable app picker and local user-managed blocklist
@@ -50,6 +50,8 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 - [x] Focus timer turns the native enforcement gate on/off for start, pause, reset and completion
 - [x] Interruption screen provides allow-once and pause-blocking escape actions
 - [x] Native countdown deadline disables blocking and dismisses an open interruption screen at expiry
+- [x] AccessibilityService and interruption UI are isolated to the `playStore` product flavor
+- [x] Direct sideload preview has no AccessibilityService declaration or compiled blocker code
 - [x] FocusOra and known critical system packages are excluded from blocking
 - [x] CI tests for the consent gate, app discovery contract and saved selections
 - [ ] Physical Android 10 validation on the target tablet, including countdown expiry while the blocker screen is visible

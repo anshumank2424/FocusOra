@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+
+import '../../core/config/app_features.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -485,6 +487,8 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     bool preserveManualPause = false,
     DateTime? countdownEndsAtUtc,
   }) async {
+    if (!appBlockingEnabled) return;
+
     try {
       if (preserveManualPause) {
         await _blockingService.syncFocusSessionActive(
