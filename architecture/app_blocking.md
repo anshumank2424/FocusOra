@@ -1,32 +1,54 @@
 # Android app blocking architecture
 
-## Current increment: app discovery and saved selection
+## Implementation status
+
+The current branch contains the native enforcement path, consent screen, timer integration and escape controls. It is code-complete for the first implementation pass, but it is **not yet device-validated or Play Store approved**. Do not describe it as production-ready.
+
+## App discovery and local configuration
 
 - Native app discovery is exposed through the `com.focusora/app_blocking` MethodChannel.
-- Android returns only launchable activities queried with ACTION_MAIN and CATEGORY_LAUNCHER.
+- Android returns launchable activities queried with ACTION_MAIN and CATEGORY_LAUNCHER.
 - The manifest declares this narrow intent query; it does not request QUERY_ALL_PACKAGES.
-- The app picker excludes FocusOra itself and deduplicates package names.
-- The selected package names are stored locally with SharedPreferences.
-- This is configuration only. It does not monitor foreground apps or block launches.
+- FocusOra itself and known system-critical packages are excluded.
+- The selected package names are stored locally and synchronised to Android's native preferences.
 
-## Enforcement decision
+## Permission, consent and data handling
 
-The enforcement mechanism is not enabled in this increment. Do not register an AccessibilityService or request Accessibility access until the full disclosure, consent, stop behavior, and policy review are implemented.
+- The app has a separate, prominent in-app disclosure before sending the user to Android Accessibility settings.
+- Enabling the service requires both the user's affirmative in-app consent and the user-controlled Android system toggle.
+- FocusOra does not set `isAccessibilityTool=true`; the app is a productivity tool, not a disability-support tool.
+- The service listens only for `TYPE_WINDOW_STATE_CHANGED`, reads only `AccessibilityEvent.packageName`, and sets `canRetrieveWindowContent=false`.
+- It does not query the accessibility tree, read text or inspect messages, passwords, keystrokes or other screen contents.
+- Foreground package names are compared locally against the user's selected list. This implementation does not transmit them to a server.
+- Withdrawing consent turns off the native session gate. Disabling the service in Android Settings stops event delivery.
 
-Candidate mechanism: a narrowly scoped AccessibilityService listening for window-state changes while a user-configured focus session is active. This API exposes sensitive UI context and is subject to Google Play policy. FocusOra must not claim to be an accessibility tool. Before Play distribution, the app must accurately complete the Accessibility API declaration, display an in-app prominent disclosure, obtain affirmative consent, and document its use in the Play listing. The service must never prevent the user from disabling or uninstalling apps or from disabling FocusOra's service.
+## Enforcement flow
 
-UsageStatsManager may support usage reporting and status checks, but it is not treated as a reliable real-time enforcement mechanism. A usage-access special permission requires a user-controlled Settings handoff.
+1. The user chooses launchable apps in the app picker.
+2. The user reads the separate disclosure, actively accepts it, and independently enables FocusOra in Android Accessibility settings.
+3. The focus controller turns the native session gate on only while a focus timer is running. It turns the gate off on pause, reset, stopwatch completion or countdown completion.
+4. The service checks only the foreground package name against the local selected package set.
+5. For a selected app, FocusOra opens its interruption screen. The user can allow that app once or pause app blocking. FocusOra itself and protected system-critical packages are never blocked.
+6. The service fails open if it cannot launch the interruption screen.
 
-## Required enforcement safeguards
+## Important platform and store-policy caveat
 
-- Explicit opt-in separate from ordinary onboarding.
-- Clear explanation of what app/window information is inspected and for what purpose.
-- Block only packages deliberately selected by the user.
-- Apply blocking only during an active focus session and only when the service is enabled.
-- Always allow FocusOra itself, system-critical UI, emergency/system flows, and the user to stop/pause blocking.
-- Never hide apps, lock the device, prevent uninstall, or prevent revocation of permissions.
-- Graceful behavior when permission is denied, revoked, or the service is unavailable.
-- Avoid polling loops and unnecessary wake locks; validate battery use on physical devices.
-- Validate on Android 10 and newer, including at least one low-memory device.
+AccessibilityService is a sensitive Android capability. Google Play requires non-accessibility-tool apps to provide a prominent in-app disclosure and affirmative consent, complete the applicable Accessibility API declaration and document the use in the store listing. The API must not be used to prevent users from disabling or uninstalling apps or from disabling FocusOra's service. Google's guidance also cautions developers to use narrower APIs where possible. Approval is not guaranteed; the final use case and implementation must be reviewed against the policy in force at submission time.
 
-This document is a design decision, not a statement that blocking is implemented.
+Official references:
+- https://support.google.com/googleplay/android-developer/answer/10964491
+- https://support.google.com/googleplay/android-developer/answer/16909972
+- https://developer.android.com/guide/topics/ui/accessibility/service
+
+## Remaining acceptance checks
+
+- Physical Android 10 test on the user's tablet: service appears in Accessibility settings and can be enabled/revoked.
+- Confirm selected-app interruption works for a normal third-party app while a focus timer is running.
+- Confirm allow-once bypass works until the user leaves that app.
+- Confirm pause, timer pause/reset/completion and permission revocation stop enforcement.
+- Confirm FocusOra, Settings, phone/dialer, emergency, permission-controller, package-installer and launcher flows remain usable.
+- Check app process restart, device reboot, multi-window behaviour and a low-memory device.
+- Measure battery impact over a realistic focus session.
+- Complete Play Console declaration and obtain policy review before any Play release.
+
+This implementation does not add VPN, website filtering, root access, device-owner management or app-uninstall restrictions.

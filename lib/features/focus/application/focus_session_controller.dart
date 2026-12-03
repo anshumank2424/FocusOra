@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../blockers/data/installed_apps_service.dart';
 
 import '../domain/focus_session_models.dart';
 import '../domain/focus_session_repository.dart';
@@ -189,6 +192,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
   DateTime? _countdownEndsAtUtc;
   int _runBaseElapsedSeconds = 0;
   bool _completionWriteInProgress = false;
+  final AppBlockingService _blockingService = AppBlockingService();
 
   @override
   FocusSessionState build() {
@@ -204,6 +208,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
 
     if (restored.isRunning) {
       _startTicker();
+      unawaited(_syncBlockingSession(true));
     } else if (snapshot?.isRunning == true &&
         restored.isComplete &&
         restored.sessionStartedAtUtc != null) {
@@ -281,6 +286,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     );
 
     _startTicker();
+    unawaited(_syncBlockingSession(true));
     await _persistActiveSnapshot();
   }
 
@@ -298,6 +304,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       clearRunStartedAtUtc: true,
       clearCountdownEndsAtUtc: true,
     );
+    unawaited(_syncBlockingSession(false));
     await _persistActiveSnapshot();
   }
 
@@ -310,6 +317,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       durationSeconds: duration,
       remainingSeconds: duration,
     );
+    unawaited(_syncBlockingSession(false));
     await _clearPersistedActiveSnapshot();
   }
 
@@ -331,6 +339,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       clearRunStartedAtUtc: true,
       clearCountdownEndsAtUtc: true,
     );
+    unawaited(_syncBlockingSession(false));
     await _persistCompletedSession(state);
   }
 
@@ -372,6 +381,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
         clearCountdownEndsAtUtc: true,
       );
       state = completed;
+      unawaited(_syncBlockingSession(false));
       unawaited(_persistCompletedSession(completed));
       return;
     }
@@ -458,6 +468,17 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       }
     } finally {
       _completionWriteInProgress = false;
+    }
+  }
+
+  Future<void> _syncBlockingSession(bool active) async {
+    try {
+      await _blockingService.setFocusSessionActive(active);
+    } on MissingPluginException {
+      // Native enforcement is unavailable in widget tests and non-Android previews.
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not update app-blocking state: $error');
+      debugPrintStack(stackTrace: stackTrace);
     }
   }
 

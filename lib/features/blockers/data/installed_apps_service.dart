@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 
 import '../domain/installed_app.dart';
 
-class InstalledAppsService {
+class AppBlockingService {
   static const MethodChannel _channel =
       MethodChannel('com.focusora/app_blocking');
 
@@ -35,5 +35,39 @@ class InstalledAppsService {
       (a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()),
     );
     return apps;
+  }
+
+  Future<bool> isAccessibilityServiceEnabled() async {
+    return await _channel.invokeMethod<bool>(
+          'isAccessibilityServiceEnabled',
+        ) ??
+        false;
+  }
+
+  Future<void> openAccessibilitySettings() async {
+    await _channel.invokeMethod<bool>('openAccessibilitySettings');
+  }
+
+  Future<void> saveConsent(bool accepted) async {
+    await _channel.invokeMethod<bool>(
+      'saveBlockingConsent',
+      <String, Object>{'accepted': accepted},
+    );
+  }
+
+  Future<void> setBlockedPackages(Iterable<String> packageNames) async {
+    await _channel.invokeMethod<bool>(
+      'setBlockedPackages',
+      <String, Object>{
+        'packageNames': packageNames.toList(growable: false),
+      },
+    );
+  }
+
+  Future<void> setFocusSessionActive(bool active) async {
+    await _channel.invokeMethod<bool>(
+      'setFocusSessionActive',
+      <String, Object>{'active': active},
+    );
   }
 }

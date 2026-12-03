@@ -43,7 +43,7 @@ void main() {
     expect(find.text('Video App'), findsOneWidget);
     expect(find.text('Notes'), findsOneWidget);
     expect(
-      find.text('SETUP STAGE — APP BLOCKING IS NOT ACTIVE YET'),
+      find.text('SETUP REQUIRED — APP BLOCKING IS OFF'),
       findsOneWidget,
     );
   });

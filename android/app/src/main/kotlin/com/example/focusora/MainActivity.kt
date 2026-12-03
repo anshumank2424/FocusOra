@@ -1,8 +1,11 @@
 package com.example.focusora
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -29,9 +32,87 @@ class MainActivity : FlutterActivity() {
                         )
                     }
                 }
+                "isAccessibilityServiceEnabled" -> {
+                    result.success(isFocusOraAccessibilityEnabled())
+                }
+                "openAccessibilitySettings" -> {
+                    try {
+                        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error(
+                            "ACCESSIBILITY_SETTINGS_UNAVAILABLE",
+                            "Android accessibility settings could not be opened.",
+                            error.message,
+                        )
+                    }
+                }
+                "saveBlockingConsent" -> {
+                    val accepted = call.argument<Boolean>("accepted") ?: false
+                    val preferences = blockingPreferences()
+                    preferences.edit()
+                        .putBoolean(FocusOraBlockingSettings.KEY_USER_CONSENT, accepted)
+                        .apply()
+                    if (!accepted) {
+                        preferences.edit()
+                            .putBoolean(FocusOraBlockingSettings.KEY_SESSION_ACTIVE, false)
+                            .remove(FocusOraBlockingSettings.KEY_ALLOW_ONCE)
+                            .apply()
+                    }
+                    result.success(true)
+                }
+                "setBlockedPackages" -> {
+                    val packages = call.argument<List<String>>("packageNames")
+                        .orEmpty()
+                        .filterNot(::isProtectedPackage)
+                        .toSet()
+                    blockingPreferences().edit()
+                        .putStringSet(FocusOraBlockingSettings.KEY_BLOCKED_PACKAGES, packages)
+                        .apply()
+                    result.success(true)
+                }
+                "setFocusSessionActive" -> {
+                    val requested = call.argument<Boolean>("active") ?: false
+                    val preferences = blockingPreferences()
+                    val permitted = requested &&
+                        preferences.getBoolean(
+                            FocusOraBlockingSettings.KEY_USER_CONSENT,
+                            false,
+                        ) &&
+                        isFocusOraAccessibilityEnabled()
+                    preferences.edit()
+                        .putBoolean(FocusOraBlockingSettings.KEY_SESSION_ACTIVE, permitted)
+                        .apply()
+                    if (!permitted) {
+                        preferences.edit()
+                            .remove(FocusOraBlockingSettings.KEY_ALLOW_ONCE)
+                            .apply()
+                    }
+                    result.success(permitted)
+                }
                 else -> result.notImplemented()
             }
         }
+    }
+
+    private fun blockingPreferences() = getSharedPreferences(
+        FocusOraBlockingSettings.PREFERENCES_NAME,
+        MODE_PRIVATE,
+    )
+
+    private fun isFocusOraAccessibilityEnabled(): Boolean {
+        val manager = getSystemService(ACCESSIBILITY_SERVICE) as AccessibilityManager
+        return manager.getEnabledAccessibilityServiceList(
+            AccessibilityServiceInfo.FEEDBACK_ALL_MASK,
+        ).any { serviceInfo ->
+            val resolvedService = serviceInfo.resolveInfo?.serviceInfo
+            resolvedService?.packageName == packageName &&
+                resolvedService.name == FocusOraAccessibilityService::class.java.name
+        }
+    }
+
+    private fun isProtectedPackage(packageName: String): Boolean {
+        return FocusOraBlockingSettings.isProtectedPackage(packageName)
     }
 
     private fun getLaunchableApps(): List<Map<String, String>> {
@@ -53,7 +134,9 @@ class MainActivity : FlutterActivity() {
             .mapNotNull { resolvedInfo ->
                 val activityInfo = resolvedInfo.activityInfo ?: return@mapNotNull null
                 val packageName = activityInfo.packageName
-                if (packageName == applicationContext.packageName) {
+                if (packageName == applicationContext.packageName ||
+                    isProtectedPackage(packageName)
+                ) {
                     return@mapNotNull null
                 }
 

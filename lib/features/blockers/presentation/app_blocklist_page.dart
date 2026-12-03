@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/theme/focusora_colors.dart';
@@ -15,13 +16,15 @@ class AppBlocklistPage extends StatefulWidget {
 class _AppBlocklistPageState extends State<AppBlocklistPage> {
   static const String _preferencesKey = 'focusora_blocked_packages_v1';
 
-  final InstalledAppsService _installedAppsService = InstalledAppsService();
+  final AppBlockingService _installedAppsService = AppBlockingService();
   final TextEditingController _searchController = TextEditingController();
 
   List<InstalledApp> _apps = const <InstalledApp>[];
   Set<String> _blockedPackages = <String>{};
   bool _isLoading = true;
   bool _isSaving = false;
+  bool _hasBlockingConsent = false;
+  bool _isAccessibilityEnabled = false;
   String? _loadError;
   String? _saveError;
   String _searchQuery = '';
@@ -57,12 +60,30 @@ class _AppBlocklistPageState extends State<AppBlocklistPage> {
       final preferences = await SharedPreferences.getInstance();
       final savedPackages =
           preferences.getStringList(_preferencesKey) ?? <String>[];
+      final hasConsent =
+          preferences.getBool('focusora_blocking_consent_v1') ?? false;
 
       if (mounted) {
         setState(() {
           _blockedPackages = savedPackages.toSet();
+          _hasBlockingConsent = hasConsent;
         });
       }
+
+      // Keep Android's native service configuration in sync with the locally
+      // saved list. A failed sync does not discard the user's saved selection.
+      try {
+        await _installedAppsService.setBlockedPackages(savedPackages);
+      } catch (_) {}
+      try {
+        final enabled =
+            await _installedAppsService.isAccessibilityServiceEnabled();
+        if (mounted) {
+          setState(() {
+            _isAccessibilityEnabled = enabled;
+          });
+        }
+      } catch (_) {}
 
       final apps = await _installedAppsService.getLaunchableApps();
       if (!mounted) return;
@@ -108,6 +129,16 @@ class _AppBlocklistPageState extends State<AppBlocklistPage> {
       setState(() {
         _blockedPackages = updatedPackages;
       });
+      try {
+        await _installedAppsService.setBlockedPackages(values);
+      } catch (_) {
+        if (mounted) {
+          setState(() {
+            _saveError =
+                'Your selection is saved, but Android could not sync it yet. Reopen this page to retry.';
+          });
+        }
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -176,7 +207,9 @@ class _AppBlocklistPageState extends State<AppBlocklistPage> {
                       ),
                       SizedBox(height: 12),
                       Text(
-                        'SETUP STAGE — APP BLOCKING IS NOT ACTIVE YET',
+                        _hasBlockingConsent && _isAccessibilityEnabled
+                            ? 'ACCESS READY — RESTRICTIONS APPLY ONLY DURING FOCUS SESSIONS'
+                            : 'SETUP REQUIRED — APP BLOCKING IS OFF',
                         style: TextStyle(
                           color: Color(0xFFFBBF24),
                           fontSize: 10,
@@ -187,7 +220,17 @@ class _AppBlocklistPageState extends State<AppBlocklistPage> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () => context.push('/blockers/access'),
+                  icon: const Icon(Icons.security_rounded),
+                  label: Text(
+                    _hasBlockingConsent && _isAccessibilityEnabled
+                        ? 'Manage Android access'
+                        : 'Set up Android access',
+                  ),
+                ),
+                const SizedBox(height: 18),
                 Row(
                   children: <Widget>[
                     Expanded(

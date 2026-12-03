@@ -30,13 +30,17 @@ FocusOra is a Flutter study-focus app for students preparing for JEE, NEET, UPSC
 
 XP and streaks are calculated locally from completed records. Paused, reset and running sessions do not earn XP or qualify a streak day. These rules do not verify whether a person was actually studying; they count focus time recorded by the app.
 
-## Android app blocking — in progress
+## Android app blocking — implementation pass complete; device validation pending
 
-- Native Android discovery of launchable apps using a narrow launcher-intent query
-- Searchable installed-app picker
-- Selected package names saved locally on the device
-- The current increment only stores a list; it does not block apps or monitor foreground activity
-- Accessibility-based enforcement is deferred until explicit disclosure, consent, user stop/revocation behavior and Google Play policy requirements are addressed
+- Native app discovery and searchable local blocklist
+- Separate in-app AccessibilityService disclosure and affirmative consent
+- User-controlled Android Accessibility settings handoff
+- Native service listens only for foreground window-state changes and compares package names locally
+- Restrictions are gated to an active FocusOra focus session
+- Interruption screen includes allow-once and pause-blocking controls
+- FocusOra and known critical system packages are excluded; permission revocation disables event delivery
+
+This is an implementation milestone, not a production-ready or Play-approved feature. Physical Android 10 testing, newer-version testing, battery checks, restart/revocation checks and the applicable Play Console Accessibility API declaration remain required.
 
 ## Planned MVP sequence
 

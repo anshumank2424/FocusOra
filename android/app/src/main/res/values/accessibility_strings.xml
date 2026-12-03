@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focusora_accessibility_service_description">Checks which app is in the foreground during a focus session to apply the app restrictions selected by the user.</string>
+</resources>

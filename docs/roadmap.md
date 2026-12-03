@@ -39,16 +39,22 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 - [x] Achievement unlock rules documented and unit-tested
 - [ ] XP, streak and achievement display verified on a physical Android device
 
-## 4. Android app blocking — in progress
+## 4. Android app blocking — implementation pass complete; device validation pending
 
 - [x] Native discovery of launchable apps without QUERY_ALL_PACKAGES
 - [x] Searchable app picker and local user-managed blocklist
-- [x] CI tests for app discovery contract and saved selections
-- [ ] Finalize supported Android versions and permission model
-- [ ] Implement explicit permission disclosure and affirmative consent
-- [ ] Native Android blocking implementation behind a platform interface
-- [ ] Clear pause, stop, permission-revocation and failure behavior
-- [ ] Physical-device and battery/performance testing
+- [x] Separate in-app AccessibilityService disclosure and affirmative consent
+- [x] User-controlled handoff to Android Accessibility settings and permission-status check
+- [x] Native AccessibilityService listens only for window-state changes and reads package names only
+- [x] Native app selection synchronised with Android preferences
+- [x] Focus timer turns the native enforcement gate on/off for start, pause, reset and completion
+- [x] Interruption screen provides allow-once and pause-blocking escape actions
+- [x] FocusOra and known critical system packages are excluded from blocking
+- [x] CI tests for the consent gate, app discovery contract and saved selections
+- [ ] Physical Android 10 validation on the target tablet
+- [ ] Test permission revocation, app restart, device reboot, multi-window and low-memory behaviour
+- [ ] Battery/performance validation over a full focus session
+- [ ] Complete Play Console Accessibility API declaration and confirm policy approval before Play release
 
 ## 5. Release readiness
 

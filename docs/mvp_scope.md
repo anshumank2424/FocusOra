@@ -29,7 +29,9 @@ This file is the source of truth for the first release scope. The MVP is split i
 - Blocking schedules linked to an active focus session
 - Clear stop, pause, permission-revocation and failure states
 
-The installed-app picker and locally saved selection are implemented. Enforcement is not active yet. App blocking is not a Flutter-only screen. It depends on native Android capabilities and must be separately validated on supported Android versions. Do not claim that blocking is active until the complete native flow works on a physical device.
+The native implementation now includes app discovery, a searchable local blocklist, a separate prominent disclosure and affirmative consent, an AccessibilityService permission handoff, package-name-only foreground checks, active-focus-session gating, and allow-once / pause-blocking escape controls. The service does not inspect screen contents and fails open if it cannot show the interruption screen.
+
+This implementation is not yet device-validated and is not Play Store approved. Do not describe app blocking as production-ready until the complete flow has passed physical-device checks on Android 10 and supported newer versions, including permission revocation and restart scenarios. Google Play requires the applicable Accessibility API declaration and store-listing disclosure for this non-accessibility-tool use case; approval is not guaranteed.
 
 ## Not in the first MVP
 
