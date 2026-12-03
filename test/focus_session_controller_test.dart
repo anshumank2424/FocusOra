@@ -6,6 +6,32 @@ import 'package:focusora/features/focus/domain/focus_session_repository.dart';
 
 void main() {
   group('FocusSessionState.restore', () {
+    test('restores a countdown and its task and note metadata', () {
+      final now = DateTime.utc(2026, 12, 3, 11);
+      final snapshot = FocusSessionSnapshot(
+        mode: FocusMode.pomodoro,
+        durationSeconds: 1500,
+        remainingSeconds: 1200,
+        elapsedSeconds: 300,
+        isRunning: true,
+        sessionStartedAtUtc: now.subtract(const Duration(minutes: 5)),
+        runStartedAtUtc: now.subtract(const Duration(minutes: 5)),
+        countdownEndsAtUtc: now.add(const Duration(minutes: 20)),
+        taskId: 9,
+        taskTitle: 'Physics numericals',
+        taskCategory: 'Study',
+        note: 'Start with question 3.',
+      );
+
+      final restored = FocusSessionState.restore(snapshot, now);
+
+      expect(restored.isRunning, isTrue);
+      expect(restored.taskId, 9);
+      expect(restored.taskTitle, 'Physics numericals');
+      expect(restored.taskCategory, 'Study');
+      expect(restored.note, 'Start with question 3.');
+    });
+
     test('restores a countdown from its absolute deadline', () {
       final now = DateTime.utc(2026, 12, 3, 11);
       final snapshot = FocusSessionSnapshot(
@@ -91,6 +117,46 @@ void main() {
   });
 
   group('FocusSessionController persistence', () {
+    test('saves selected task and note in active and completed records',
+        () async {
+      var now = DateTime.utc(2026, 12, 3, 12);
+      final repository = InMemoryFocusSessionRepository();
+      final container = ProviderContainer(
+        overrides: [
+          focusClockProvider.overrideWith((ref) => () => now),
+          focusSessionRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(focusSessionProvider.notifier);
+      await controller.assignTask(
+        taskId: 17,
+        taskTitle: 'Math problem set',
+        taskCategory: 'Homework',
+      );
+      await controller.start();
+      await controller.saveSessionNote('Review the second method.');
+
+      final snapshot = await repository.getActiveSnapshot();
+      expect(snapshot?.taskId, 17);
+      expect(snapshot?.taskTitle, 'Math problem set');
+      expect(snapshot?.note, 'Review the second method.');
+
+      now = now.add(const Duration(seconds: 12));
+      await controller.finishEarly();
+
+      final records = await repository.getRecentSessions();
+      expect(records, hasLength(1));
+      expect(records.single.durationSeconds, 12);
+      expect(records.single.targetDurationSeconds, 1500);
+      expect(records.single.taskId, 17);
+      expect(records.single.taskTitle, 'Math problem set');
+      expect(records.single.taskCategory, 'Homework');
+      expect(records.single.note, 'Review the second method.');
+      expect(await repository.getActiveSnapshot(), isNull);
+    });
+
     test('saves a running snapshot on start and a paused snapshot on pause',
         () async {
       var now = DateTime.utc(2026, 12, 3, 12);

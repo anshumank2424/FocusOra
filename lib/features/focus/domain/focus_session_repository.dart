@@ -52,6 +52,10 @@ class InMemoryFocusSessionRepository
         completedAtUtc: record.completedAtUtc,
         durationSeconds: record.durationSeconds,
         targetDurationSeconds: record.targetDurationSeconds,
+        taskId: record.taskId,
+        taskTitle: record.taskTitle,
+        taskCategory: record.taskCategory,
+        note: record.note,
       ),
     );
     _activeSnapshot = null;

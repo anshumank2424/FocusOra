@@ -18,7 +18,7 @@ class SqliteFocusSessionRepository
 
     final database = await openDatabase(
       databasePath,
-      version: 2,
+      version: 3,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE completed_focus_sessions (
@@ -27,7 +27,11 @@ class SqliteFocusSessionRepository
             started_at_ms INTEGER NOT NULL,
             completed_at_ms INTEGER NOT NULL,
             duration_seconds INTEGER NOT NULL CHECK(duration_seconds >= 0),
-            target_duration_seconds INTEGER NOT NULL CHECK(target_duration_seconds >= 0)
+            target_duration_seconds INTEGER NOT NULL CHECK(target_duration_seconds >= 0),
+            task_id INTEGER,
+            task_title TEXT,
+            task_category TEXT,
+            note TEXT
           )
         ''');
 
@@ -46,7 +50,11 @@ class SqliteFocusSessionRepository
             is_running INTEGER NOT NULL,
             session_started_at_ms INTEGER,
             run_started_at_ms INTEGER,
-            countdown_ends_at_ms INTEGER
+            countdown_ends_at_ms INTEGER,
+            task_id INTEGER,
+            task_title TEXT,
+            task_category TEXT,
+            note TEXT
           )
         ''');
 
@@ -56,10 +64,40 @@ class SqliteFocusSessionRepository
         if (oldVersion < 2) {
           await _createTasksTable(db);
         }
+        if (oldVersion < 3) {
+          await _addSessionMetadataColumns(db);
+        }
       },
     );
 
     return SqliteFocusSessionRepository._(database);
+  }
+
+  static Future<void> _addSessionMetadataColumns(DatabaseExecutor db) async {
+    await db.execute(
+      'ALTER TABLE active_focus_session ADD COLUMN task_id INTEGER',
+    );
+    await db.execute(
+      'ALTER TABLE active_focus_session ADD COLUMN task_title TEXT',
+    );
+    await db.execute(
+      'ALTER TABLE active_focus_session ADD COLUMN task_category TEXT',
+    );
+    await db.execute(
+      'ALTER TABLE active_focus_session ADD COLUMN note TEXT',
+    );
+    await db.execute(
+      'ALTER TABLE completed_focus_sessions ADD COLUMN task_id INTEGER',
+    );
+    await db.execute(
+      'ALTER TABLE completed_focus_sessions ADD COLUMN task_title TEXT',
+    );
+    await db.execute(
+      'ALTER TABLE completed_focus_sessions ADD COLUMN task_category TEXT',
+    );
+    await db.execute(
+      'ALTER TABLE completed_focus_sessions ADD COLUMN note TEXT',
+    );
   }
 
   static Future<void> _createTasksTable(DatabaseExecutor db) async {

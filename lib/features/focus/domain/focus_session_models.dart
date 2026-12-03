@@ -37,6 +37,10 @@ class FocusSessionSnapshot {
     required this.sessionStartedAtUtc,
     required this.runStartedAtUtc,
     required this.countdownEndsAtUtc,
+    this.taskId,
+    this.taskTitle,
+    this.taskCategory,
+    this.note,
   });
 
   final FocusMode mode;
@@ -47,6 +51,10 @@ class FocusSessionSnapshot {
   final DateTime? sessionStartedAtUtc;
   final DateTime? runStartedAtUtc;
   final DateTime? countdownEndsAtUtc;
+  final int? taskId;
+  final String? taskTitle;
+  final String? taskCategory;
+  final String? note;
 
   Map<String, Object?> toDatabaseMap() => <String, Object?>{
         'mode': mode.name,
@@ -57,6 +65,10 @@ class FocusSessionSnapshot {
         'session_started_at_ms': sessionStartedAtUtc?.millisecondsSinceEpoch,
         'run_started_at_ms': runStartedAtUtc?.millisecondsSinceEpoch,
         'countdown_ends_at_ms': countdownEndsAtUtc?.millisecondsSinceEpoch,
+        'task_id': taskId,
+        'task_title': taskTitle,
+        'task_category': taskCategory,
+        'note': note,
       };
 
   factory FocusSessionSnapshot.fromDatabaseMap(Map<String, Object?> map) {
@@ -84,6 +96,10 @@ class FocusSessionSnapshot {
       sessionStartedAtUtc: readDate('session_started_at_ms'),
       runStartedAtUtc: readDate('run_started_at_ms'),
       countdownEndsAtUtc: readDate('countdown_ends_at_ms'),
+      taskId: map['task_id'] as int?,
+      taskTitle: map['task_title'] as String?,
+      taskCategory: map['task_category'] as String?,
+      note: map['note'] as String?,
     );
   }
 }
@@ -97,6 +113,10 @@ class FocusSessionRecord {
     required this.completedAtUtc,
     required this.durationSeconds,
     required this.targetDurationSeconds,
+    this.taskId,
+    this.taskTitle,
+    this.taskCategory,
+    this.note,
   });
 
   final int? id;
@@ -105,6 +125,10 @@ class FocusSessionRecord {
   final DateTime completedAtUtc;
   final int durationSeconds;
   final int targetDurationSeconds;
+  final int? taskId;
+  final String? taskTitle;
+  final String? taskCategory;
+  final String? note;
 
   Map<String, Object?> toDatabaseMap() => <String, Object?>{
         if (id != null) 'id': id,
@@ -113,6 +137,10 @@ class FocusSessionRecord {
         'completed_at_ms': completedAtUtc.millisecondsSinceEpoch,
         'duration_seconds': durationSeconds,
         'target_duration_seconds': targetDurationSeconds,
+        'task_id': taskId,
+        'task_title': taskTitle,
+        'task_category': taskCategory,
+        'note': note,
       };
 
   factory FocusSessionRecord.fromDatabaseMap(Map<String, Object?> map) {
@@ -135,6 +163,10 @@ class FocusSessionRecord {
       ),
       durationSeconds: map['duration_seconds'] as int,
       targetDurationSeconds: map['target_duration_seconds'] as int,
+      taskId: map['task_id'] as int?,
+      taskTitle: map['task_title'] as String?,
+      taskCategory: map['task_category'] as String?,
+      note: map['note'] as String?,
     );
   }
 }

@@ -23,6 +23,10 @@ class FocusSessionState {
     this.runStartedAtUtc,
     this.countdownEndsAtUtc,
     this.persistenceError,
+    this.taskId,
+    this.taskTitle,
+    this.taskCategory,
+    this.note,
   });
 
   factory FocusSessionState.forMode(FocusMode mode) {
@@ -56,6 +60,10 @@ class FocusSessionState {
         isRunning: false,
         isComplete: false,
         sessionStartedAtUtc: startedAt,
+        taskId: snapshot.taskId,
+        taskTitle: snapshot.taskTitle,
+        taskCategory: snapshot.taskCategory,
+        note: snapshot.note,
       );
     }
 
@@ -70,6 +78,10 @@ class FocusSessionState {
           isRunning: false,
           isComplete: false,
           sessionStartedAtUtc: startedAt,
+          taskId: snapshot.taskId,
+          taskTitle: snapshot.taskTitle,
+          taskCategory: snapshot.taskCategory,
+          note: snapshot.note,
         );
       }
 
@@ -83,6 +95,10 @@ class FocusSessionState {
           isRunning: false,
           isComplete: true,
           sessionStartedAtUtc: startedAt,
+          taskId: snapshot.taskId,
+          taskTitle: snapshot.taskTitle,
+          taskCategory: snapshot.taskCategory,
+          note: snapshot.note,
         );
       }
 
@@ -96,6 +112,10 @@ class FocusSessionState {
         sessionStartedAtUtc: startedAt,
         runStartedAtUtc: snapshot.runStartedAtUtc,
         countdownEndsAtUtc: endAt,
+        taskId: snapshot.taskId,
+        taskTitle: snapshot.taskTitle,
+        taskCategory: snapshot.taskCategory,
+        note: snapshot.note,
       );
     }
 
@@ -109,6 +129,10 @@ class FocusSessionState {
         isRunning: false,
         isComplete: false,
         sessionStartedAtUtc: startedAt,
+        taskId: snapshot.taskId,
+        taskTitle: snapshot.taskTitle,
+        taskCategory: snapshot.taskCategory,
+        note: snapshot.note,
       );
     }
 
@@ -124,6 +148,10 @@ class FocusSessionState {
       sessionStartedAtUtc: startedAt,
       // Reset the run anchor to now so the next tick only adds new elapsed time.
       runStartedAtUtc: nowUtc,
+      taskId: snapshot.taskId,
+      taskTitle: snapshot.taskTitle,
+      taskCategory: snapshot.taskCategory,
+      note: snapshot.note,
     );
   }
 
@@ -137,6 +165,10 @@ class FocusSessionState {
   final DateTime? runStartedAtUtc;
   final DateTime? countdownEndsAtUtc;
   final String? persistenceError;
+  final int? taskId;
+  final String? taskTitle;
+  final String? taskCategory;
+  final String? note;
 
   FocusSessionState copyWith({
     FocusMode? mode,
@@ -153,6 +185,12 @@ class FocusSessionState {
     bool clearCountdownEndsAtUtc = false,
     String? persistenceError,
     bool clearPersistenceError = false,
+    int? taskId,
+    String? taskTitle,
+    String? taskCategory,
+    String? note,
+    bool clearTask = false,
+    bool clearNote = false,
   }) {
     return FocusSessionState(
       mode: mode ?? this.mode,
@@ -171,6 +209,10 @@ class FocusSessionState {
           : countdownEndsAtUtc ?? this.countdownEndsAtUtc,
       persistenceError:
           clearPersistenceError ? null : persistenceError ?? this.persistenceError,
+      taskId: clearTask ? null : taskId ?? this.taskId,
+      taskTitle: clearTask ? null : taskTitle ?? this.taskTitle,
+      taskCategory: clearTask ? null : taskCategory ?? this.taskCategory,
+      note: clearNote ? null : note ?? this.note,
     );
   }
 }
@@ -247,6 +289,10 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       current = FocusSessionState.forMode(current.mode).copyWith(
         durationSeconds: current.durationSeconds,
         remainingSeconds: current.durationSeconds,
+        taskId: current.taskId,
+        taskTitle: current.taskTitle,
+        taskCategory: current.taskCategory,
+        note: current.note,
       );
       _clearTimeAnchors();
     }
@@ -312,6 +358,65 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       remainingSeconds: duration,
     );
     await _clearPersistedActiveSnapshot();
+  }
+
+  Future<void> assignTask({
+    int? taskId,
+    String? taskTitle,
+    String? taskCategory,
+  }) async {
+    if (state.isRunning || state.isComplete) return;
+
+    if (taskId == null) {
+      state = state.copyWith(clearTask: true);
+    } else {
+      state = state.copyWith(
+        taskId: taskId,
+        taskTitle: taskTitle,
+        taskCategory: taskCategory,
+      );
+    }
+
+    if (state.sessionStartedAtUtc != null) {
+      await _persistActiveSnapshot();
+    }
+  }
+
+  Future<void> saveSessionNote(String value) async {
+    if (state.sessionStartedAtUtc == null || state.isComplete) return;
+
+    final cleaned = value.trim();
+    state = cleaned.isEmpty
+        ? state.copyWith(clearNote: true)
+        : state.copyWith(note: cleaned);
+
+    await _persistActiveSnapshot();
+  }
+
+  /// Ends a countdown early and records only the elapsed focus time.
+  Future<void> finishEarly() async {
+    if (!state.mode.isCountdown || state.isComplete) return;
+
+    if (state.isRunning) {
+      _tick();
+      if (!state.isRunning || state.isComplete) return;
+    }
+    if (state.elapsedSeconds <= 0) {
+      await reset();
+      return;
+    }
+
+    _cancelTicker();
+    _runStartedAtUtc = null;
+    _countdownEndsAtUtc = null;
+    final completed = state.copyWith(
+      isRunning: false,
+      isComplete: true,
+      clearRunStartedAtUtc: true,
+      clearCountdownEndsAtUtc: true,
+    );
+    state = completed;
+    await _persistCompletedSession(completed);
   }
 
   Future<void> finishStopwatch() async {
@@ -396,6 +501,10 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       sessionStartedAtUtc: current.sessionStartedAtUtc,
       runStartedAtUtc: current.runStartedAtUtc,
       countdownEndsAtUtc: current.countdownEndsAtUtc,
+      taskId: current.taskId,
+      taskTitle: current.taskTitle,
+      taskCategory: current.taskCategory,
+      note: current.note,
     );
 
     try {
@@ -437,10 +546,16 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       startedAtUtc: completed.sessionStartedAtUtc!,
       completedAtUtc: now,
       durationSeconds: completed.mode.isCountdown
-          ? completed.durationSeconds
+          ? (completed.remainingSeconds <= 0
+              ? completed.durationSeconds
+              : completed.elapsedSeconds)
           : completed.elapsedSeconds,
       targetDurationSeconds:
           completed.mode.isCountdown ? completed.durationSeconds : 0,
+      taskId: completed.taskId,
+      taskTitle: completed.taskTitle,
+      taskCategory: completed.taskCategory,
+      note: completed.note,
     );
 
     try {
