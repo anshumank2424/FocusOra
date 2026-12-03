@@ -185,50 +185,17 @@ class DashboardPage extends ConsumerWidget {
         final compact = constraints.maxWidth < 350;
         return Row(
           children: <Widget>[
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(15),
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: <Color>[Color(0xFF8588FF), FocusOraColors.primary],
-                ),
-              ),
-              child: const Icon(
-                Icons.wb_twilight_rounded,
-                color: Colors.white,
-                size: 27,
+            SizedBox(
+              width: compact ? 190 : 230,
+              height: 58,
+              child: Image.asset(
+                'assets/branding/focusora-lockup.webp',
+                key: const ValueKey<String>('focusora-brand-lockup'),
+                alignment: Alignment.centerLeft,
+                fit: BoxFit.contain,
               ),
             ),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    'FocusOra',
-                    style: TextStyle(
-                      color: FocusOraColors.textPrimary,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.4,
-                    ),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'YOUR FOCUS SPACE',
-                    style: TextStyle(
-                      color: FocusOraColors.textSecondary,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.25,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            const Spacer(),
             if (!compact)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -240,8 +207,11 @@ class DashboardPage extends ConsumerWidget {
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Icon(Icons.bolt_rounded,
-                        color: FocusOraColors.accent, size: 16),
+                    Icon(
+                      Icons.bolt_rounded,
+                      color: FocusOraColors.secondary,
+                      size: 16,
+                    ),
                     SizedBox(width: 5),
                     Text(
                       'ONE DAY AT A TIME',
