@@ -155,6 +155,15 @@ class DashboardPage extends ConsumerWidget {
                         label: const Text('View session history'),
                       ),
                     ),
+                    const SizedBox(height: 9),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => context.push('/blockers'),
+                        icon: const Icon(Icons.shield_moon_outlined),
+                        label: const Text('Set up app blocklist'),
+                      ),
+                    ),
                     const SizedBox(height: 24),
                     const _TipCard(),
                     const SizedBox(height: 22),

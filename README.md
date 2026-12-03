@@ -25,18 +25,26 @@ FocusOra is a Flutter study-focus app for students preparing for JEE, NEET, UPSC
 - A streak day requires at least 25 completed focus minutes in the device's local calendar day
 - Current and best streaks are calculated from qualifying local-calendar days
 - Five achievements are derived from session history: first session, one hour, five sessions, three-day streak and ten hours
-- Achievement progress is recalculated from history rather than stored separately
+- Achievement progress is recalculated from history rather than being stored separately
 - If SQLite cannot open, the app falls back to in-memory mode and shows a warning; in that fallback state sessions are not durable
 
 XP and streaks are calculated locally from completed records. Paused, reset and running sessions do not earn XP or qualify a streak day. These rules do not verify whether a person was actually studying; they count focus time recorded by the app.
+
+## Android app blocking — in progress
+
+- Native Android discovery of launchable apps using a narrow launcher-intent query
+- Searchable installed-app picker
+- Selected package names saved locally on the device
+- The current increment only stores a list; it does not block apps or monitor foreground activity
+- Accessibility-based enforcement is deferred until explicit disclosure, consent, user stop/revocation behavior and Google Play policy requirements are addressed
 
 ## Planned MVP sequence
 
 1. Focus foundation and reliable timer
 2. Local session history and active-session recovery
-3. Daily/weekly analytics, XP, streaks and achievements derived from saved records
+3. Daily/weekly analytics, XP, streaks and achievements derived from completed records
 4. Native Android app blocking with explicit permission onboarding and tested stop/failure behavior
-6. Release hardening, background notifications, accessibility and store preparation
+5. Release hardening, background notifications, accessibility, privacy and store preparation
 
 Firebase sync, website blocking, YouTube Study Mode, AI coaching and community features remain deferred.
 
@@ -47,7 +55,7 @@ Firebase sync, website blocking, YouTube Study Mode, AI coaching and community f
 - Riverpod
 - GoRouter
 - SQLite through sqflite for session records and active-session snapshots
-- SharedPreferences reserved for lightweight preferences if/when settings are implemented
+- SharedPreferences for the local app blocklist and lightweight preferences
 
 ## Validate in Codespaces
 
@@ -64,7 +72,7 @@ Commit the regenerated pubspec.lock after dependency changes. A passing CI build
 ## Project documents
 
 - docs/prd.md — product goal and requirements
-- docs/mvp_scope.md — agreed MVP boundary
+- docs/mvp_scope.md — agreed MVP boundary and exclusions
 - docs/roadmap.md — implementation milestones
 - architecture/ — code structure, state and platform decisions
 - design/ — screen, component and visual system specifications

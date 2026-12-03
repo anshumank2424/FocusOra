@@ -29,7 +29,7 @@ This file is the source of truth for the first release scope. The MVP is split i
 - Blocking schedules linked to an active focus session
 - Clear stop, pause, permission-revocation and failure states
 
-App blocking is not a Flutter-only screen. It depends on native Android capabilities and must be separately validated on supported Android versions. Do not claim that blocking is active until the complete native flow works on a physical device.
+The installed-app picker and locally saved selection are implemented. Enforcement is not active yet. App blocking is not a Flutter-only screen. It depends on native Android capabilities and must be separately validated on supported Android versions. Do not claim that blocking is active until the complete native flow works on a physical device.
 
 ## Not in the first MVP
 

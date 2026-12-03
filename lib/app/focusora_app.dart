@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/theme/focusora_theme.dart';
 import '../features/analytics/presentation/focus_analytics_page.dart';
+import '../features/blockers/presentation/app_blocklist_page.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/focus/application/focus_session_controller.dart';
 import '../features/focus/presentation/focus_history_page.dart';
@@ -52,6 +53,11 @@ class _FocusOraAppState extends State<FocusOraApp> {
           path: '/analytics',
           name: 'analytics',
           builder: (context, state) => const FocusAnalyticsPage(),
+        ),
+        GoRoute(
+          path: '/blockers',
+          name: 'blockers',
+          builder: (context, state) => const AppBlocklistPage(),
         ),
       ],
     );

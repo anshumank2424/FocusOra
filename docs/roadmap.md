@@ -9,7 +9,7 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 - [x] Dashboard and Focus Horizon artwork
 - [x] Pomodoro, Deep Focus, custom countdown and stopwatch controls
 - [x] Custom timer dialog lifecycle and input validation
-- [x] Widget tests, Flutter analysis and Android debug build on CI
+- [x] Widget tests, Flutter analysis and Android release APK build on CI
 
 ## 2. Local session history and recovery — implemented; device validation continues
 
@@ -21,7 +21,7 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 - [x] Save a completed countdown automatically
 - [x] Save a stopwatch only when the user finishes it
 - [x] Recent session history screen
-- [x] CI analysis, tests and Android APK build pass on integrated storage source
+- [x] CI analysis and tests pass on integrated storage source
 - [ ] Physical-device check: complete a session, force close, reopen, verify history persists
 - [ ] Physical-device check: start a timer, force close, reopen, verify timer recovery
 
@@ -39,10 +39,13 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 - [x] Achievement unlock rules documented and unit-tested
 - [ ] XP, streak and achievement display verified on a physical Android device
 
-## 4. Android app blocking
+## 4. Android app blocking — in progress
 
+- [x] Native discovery of launchable apps without QUERY_ALL_PACKAGES
+- [x] Searchable app picker and local user-managed blocklist
+- [x] CI tests for app discovery contract and saved selections
 - [ ] Finalize supported Android versions and permission model
-- [ ] Installed-app discovery and user-managed blocklist
+- [ ] Implement explicit permission disclosure and affirmative consent
 - [ ] Native Android blocking implementation behind a platform interface
 - [ ] Clear pause, stop, permission-revocation and failure behavior
 - [ ] Physical-device and battery/performance testing
@@ -52,7 +55,7 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 - [ ] Notifications and background behavior
 - [ ] Accessibility and low-end-device performance review
 - [ ] Privacy/data handling review
-- [ ] Unique application ID, app icon and release signing
+- [ ] Unique application ID, app icon and production release signing
 - [ ] Release build, store listing and Play Console checks
 
 Firebase sync, website blocking, YouTube Study Mode, AI coaching and community remain deferred.
