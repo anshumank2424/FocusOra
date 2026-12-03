@@ -27,7 +27,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('COUNT-UP SESSION'), findsOneWidget);
 
-    await tester.tap(find.text('Start session'));
+    final startButton = find.text('Start session');
+    await tester.ensureVisible(startButton);
+    await tester.tap(startButton);
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
 
