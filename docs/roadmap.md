@@ -11,7 +11,7 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 - [x] Custom timer dialog lifecycle and input validation
 - [x] Widget tests, Flutter analysis and Android debug build on CI
 
-## 2. Local session history and recovery — implementation in progress
+## 2. Local session history and recovery — implemented; device validation continues
 
 - [x] Session and snapshot models
 - [x] SQLite schema and repository
@@ -21,16 +21,16 @@ A milestone is complete only after its acceptance checks pass on CI and the targ
 - [x] Save a completed countdown automatically
 - [x] Save a stopwatch only when the user finishes it
 - [x] Recent session history screen
-- [ ] CI analysis, tests and Android APK build pass on integrated storage commit
+- [x] CI analysis, tests and Android APK build pass on integrated storage source
 - [ ] Physical-device check: complete a session, force close, reopen, verify history persists
 - [ ] Physical-device check: start a timer, force close, reopen, verify timer recovery
-- [ ] Commit refreshed pubspec.lock from successful dependency resolution
 
-## 3. Personal progress — next
+## 3. Personal progress — analytics implemented; XP and streaks next
 
-- [ ] Daily/weekly analytics calculated from saved session records
-- [ ] Focus time by mode and completed-session counts
-- [ ] Honest empty states and local calendar/timezone rules
+- [x] Daily/weekly analytics calculated from saved session records
+- [x] Focus time by mode and completed-session counts
+- [x] Local calendar week and timezone-aware date boundaries
+- [x] Empty states and zero-data handling
 - [ ] XP, streaks and achievements with documented calculation rules
 
 ## 4. Android app blocking

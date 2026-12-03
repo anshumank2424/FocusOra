@@ -13,6 +13,12 @@ abstract interface class FocusSessionRepository {
   Future<void> completeSession(FocusSessionRecord record);
 
   Future<List<FocusSessionRecord>> getRecentSessions({int limit = 50});
+
+  /// Returns every completed session in [startUtc, endUtc).
+  Future<List<FocusSessionRecord>> getSessionsBetween({
+    required DateTime startUtc,
+    required DateTime endUtc,
+  });
 }
 
 class InMemoryFocusSessionRepository implements FocusSessionRepository {
@@ -53,6 +59,19 @@ class InMemoryFocusSessionRepository implements FocusSessionRepository {
     final sorted = List<FocusSessionRecord>.of(_records)
       ..sort((a, b) => b.completedAtUtc.compareTo(a.completedAtUtc));
     return sorted.take(limit.clamp(1, 500).toInt()).toList(growable: false);
+  }
+
+  @override
+  Future<List<FocusSessionRecord>> getSessionsBetween({
+    required DateTime startUtc,
+    required DateTime endUtc,
+  }) async {
+    final matching = _records.where((record) {
+      return !record.completedAtUtc.isBefore(startUtc) &&
+          record.completedAtUtc.isBefore(endUtc);
+    }).toList()
+      ..sort((a, b) => a.completedAtUtc.compareTo(b.completedAtUtc));
+    return matching;
   }
 }
 

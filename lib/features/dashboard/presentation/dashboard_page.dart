@@ -141,6 +141,15 @@ class DashboardPage extends ConsumerWidget {
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton.icon(
+                        onPressed: () => context.push('/analytics'),
+                        icon: const Icon(Icons.insights_rounded),
+                        label: const Text('View progress & analytics'),
+                      ),
+                    ),
+                    const SizedBox(height: 9),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
                         onPressed: () => context.push('/history'),
                         icon: const Icon(Icons.history_rounded),
                         label: const Text('View session history'),

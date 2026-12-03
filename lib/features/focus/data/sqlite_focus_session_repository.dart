@@ -102,5 +102,24 @@ class SqliteFocusSessionRepository implements FocusSessionRepository {
         .toList(growable: false);
   }
 
+  @override
+  Future<List<FocusSessionRecord>> getSessionsBetween({
+    required DateTime startUtc,
+    required DateTime endUtc,
+  }) async {
+    final rows = await _database.query(
+      'completed_focus_sessions',
+      where: 'completed_at_ms >= ? AND completed_at_ms < ?',
+      whereArgs: <Object?>[
+        startUtc.toUtc().millisecondsSinceEpoch,
+        endUtc.toUtc().millisecondsSinceEpoch,
+      ],
+      orderBy: 'completed_at_ms ASC, id ASC',
+    );
+    return rows
+        .map(FocusSessionRecord.fromDatabaseMap)
+        .toList(growable: false);
+  }
+
   Future<void> close() => _database.close();
 }

@@ -21,6 +21,21 @@ void main() {
     expect(find.text('CHOOSE YOUR MODE'), findsOneWidget);
   });
 
+  testWidgets('dashboard opens progress analytics', (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
+    await tester.pumpAndSettle();
+
+    final analyticsButton = find.text('View progress & analytics');
+    await tester.ensureVisible(analyticsButton);
+    await tester.tap(analyticsButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Progress & analytics'), findsOneWidget);
+    expect(find.text('Weekly activity'), findsOneWidget);
+    expect(find.text('Focus by mode'), findsOneWidget);
+    expect(find.text('0 min'), findsWidgets);
+  });
+
   testWidgets('custom duration can be entered without a disposal error',
       (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
