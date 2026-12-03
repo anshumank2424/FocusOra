@@ -122,11 +122,13 @@ abstract final class FocusAnalyticsCalculator {
     var weekSeconds = 0;
     var weekCount = 0;
     var totalSeconds = 0;
+    var totalSessions = 0;
 
     for (final record in records) {
       // Break timers are saved in history, but never counted as study focus,
       // daily-goal progress, XP, achievements or streak time.
       if (record.mode.isBreak) continue;
+      totalSessions += 1;
 
       final completedLocal = record.completedAtUtc.toLocal();
       final completedDay = _localDate(completedLocal);
@@ -180,7 +182,6 @@ abstract final class FocusAnalyticsCalculator {
       today,
     );
     final bestStreak = _calculateBestStreak(focusSecondsByLocalDay);
-    final totalSessions = records.length;
     final achievements = _buildAchievements(
       totalSessions: totalSessions,
       totalFocusSeconds: totalSeconds,
