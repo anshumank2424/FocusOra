@@ -59,7 +59,12 @@ void main() {
     expect(consentSaved, isFalse);
     expect(settingsOpened, isFalse);
 
-    await tester.tap(find.byType(Checkbox));
+    await tester.scrollUntilVisible(
+      find.byType(CheckboxListTile),
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byType(Checkbox).first);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Agree and open Android settings'),
