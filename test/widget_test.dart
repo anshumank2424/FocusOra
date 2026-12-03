@@ -6,8 +6,7 @@ import 'package:focusora/features/focus/application/focus_session_controller.dar
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-
-  testWidgets('welcome screen matches the reference and saves first-run completion',
+  testWidgets('welcome screen saves first-run completion and opens Home',
       (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await tester.pumpWidget(
@@ -19,8 +18,14 @@ void main() {
 
     expect(find.text('Focus deeply.'), findsOneWidget);
     expect(find.text('Achieve consistently.'), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('onboarding-brand-lockup')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('focusora-onboarding-art')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('onboarding-brand-lockup')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('focusora-onboarding-art')),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const ValueKey<String>('onboarding-get-started')));
     await tester.pumpAndSettle();
@@ -37,32 +42,49 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Set up app blocklist'), findsNothing);
+    expect(find.text('Blocks'), findsNothing);
+    expect(find.text('YouTube'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('dashboard opens the focus session', (WidgetTester tester) async {
+  testWidgets('Home shows reference sections and opens a Pomodoro session',
+      (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey<String>('focusora-brand-lockup')), findsOneWidget);
-    expect(find.text('25:00'), findsOneWidget);
-    expect(find.text('Choose your focus mode'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('focusora-brand-lockup')),
+      findsOneWidget,
+    );
+    expect(find.text('Today’s Focus'), findsOneWidget);
+    expect(find.text('Quick Start'), findsOneWidget);
+    expect(find.text('Today’s Tasks'), findsOneWidget);
+    expect(find.text('Pomodoro'), findsOneWidget);
+    expect(find.text('Plan'), findsOneWidget);
 
-    await tester.tap(find.text('Open focus session'));
+    final pomodoroCard = find.byKey(
+      const ValueKey<String>('quick-start-pomodoro'),
+    );
+    await tester.scrollUntilVisible(
+      pomodoroCard,
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(pomodoroCard);
     await tester.pumpAndSettle();
 
     expect(find.text('Focus session'), findsOneWidget);
+    expect(find.text('25:00'), findsOneWidget);
     expect(find.text('Start session'), findsOneWidget);
     expect(find.text('CHOOSE YOUR MODE'), findsOneWidget);
   });
 
-  testWidgets('dashboard opens progress analytics', (WidgetTester tester) async {
+  testWidgets('bottom navigation opens analytics and session history',
+      (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
     await tester.pumpAndSettle();
 
-    final analyticsButton = find.text('View progress & analytics');
-    await tester.ensureVisible(analyticsButton);
-    await tester.tap(analyticsButton);
+    await tester.tap(find.text('Analytics'));
     await tester.pumpAndSettle();
 
     expect(find.text('Progress & analytics'), findsOneWidget);
@@ -76,23 +98,35 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -1200));
     await tester.pumpAndSettle();
     expect(find.text('Focus by mode'), findsOneWidget);
+
+    await tester.tap(find.text('Sessions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Session history'), findsOneWidget);
+
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(find.text('Today’s Focus'), findsOneWidget);
   });
 
-  testWidgets('custom duration can be entered without a disposal error',
+  testWidgets('custom focus duration can be entered without a disposal error',
       (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
     await tester.pumpAndSettle();
 
-    final customTimerCard = find.byKey(
+    final customCard = find.byKey(
       const ValueKey<String>('quick-start-custom'),
     );
-    await tester.ensureVisible(customTimerCard);
-    await tester.tap(customTimerCard);
+    await tester.scrollUntilVisible(
+      customCard,
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(customCard);
     await tester.pumpAndSettle();
+
     expect(find.text('45:00'), findsOneWidget);
 
     final customChip = find.widgetWithText(ChoiceChip, 'Custom');
-    await tester.ensureVisible(customChip);
     await tester.tap(customChip);
     await tester.pumpAndSettle();
 
@@ -110,13 +144,18 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
     await tester.pumpAndSettle();
 
-    final customTimerCard = find.byKey(const ValueKey<String>('quick-start-custom'));
-    await tester.ensureVisible(customTimerCard);
-    await tester.tap(customTimerCard);
+    final customCard = find.byKey(
+      const ValueKey<String>('quick-start-custom'),
+    );
+    await tester.scrollUntilVisible(
+      customCard,
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(customCard);
     await tester.pumpAndSettle();
 
     final customChip = find.widgetWithText(ChoiceChip, 'Custom');
-    await tester.ensureVisible(customChip);
     await tester.tap(customChip);
     await tester.pumpAndSettle();
 
@@ -142,7 +181,11 @@ void main() {
     final pomodoroCard = find.byKey(
       const ValueKey<String>('quick-start-pomodoro'),
     );
-    await tester.ensureVisible(pomodoroCard);
+    await tester.scrollUntilVisible(
+      pomodoroCard,
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(pomodoroCard);
     await tester.pumpAndSettle();
 
