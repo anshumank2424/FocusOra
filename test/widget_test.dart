@@ -58,18 +58,29 @@ void main() {
     );
     expect(find.text('Today’s Focus'), findsOneWidget);
     expect(find.text('Quick Start'), findsOneWidget);
-    expect(find.text('Today’s Tasks'), findsOneWidget);
     expect(find.text('Pomodoro'), findsOneWidget);
     expect(find.text('Plan'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Today’s Tasks'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Today’s Tasks'), findsOneWidget);
 
     final pomodoroCard = find.byKey(
       const ValueKey<String>('quick-start-pomodoro'),
     );
     await tester.scrollUntilVisible(
       pomodoroCard,
-      240,
+      180,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.drag(
+      find.byKey(const ValueKey<String>('focusora-home-dashboard')),
+      const Offset(0, -110),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(pomodoroCard);
     await tester.pumpAndSettle();
 
@@ -118,9 +129,14 @@ void main() {
     );
     await tester.scrollUntilVisible(
       customCard,
-      240,
+      220,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.drag(
+      find.byKey(const ValueKey<String>('focusora-home-dashboard')),
+      const Offset(0, -180),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(customCard);
     await tester.pumpAndSettle();
 
@@ -149,9 +165,14 @@ void main() {
     );
     await tester.scrollUntilVisible(
       customCard,
-      240,
+      220,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.drag(
+      find.byKey(const ValueKey<String>('focusora-home-dashboard')),
+      const Offset(0, -180),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(customCard);
     await tester.pumpAndSettle();
 
@@ -183,7 +204,7 @@ void main() {
     );
     await tester.scrollUntilVisible(
       pomodoroCard,
-      240,
+      180,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(pomodoroCard);
