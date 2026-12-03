@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/focus_session_models.dart';
 import '../domain/focus_session_repository.dart';
 
-export '../domain/focus_session_models.dart' show FocusMode;
+export '../domain/focus_session_models.dart' show FocusMode, FocusModeLabel;
 
 final focusClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
