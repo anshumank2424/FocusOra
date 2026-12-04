@@ -215,8 +215,14 @@ void main() {
       await tester.tap(find.text('Start stopwatch'));
       await waitForRealStopwatchTime(tester, const Duration(seconds: 61));
 
-      expect(find.text('Save this focus session'), findsOneWidget);
-      await tester.tap(find.text('Save this focus session'));
+      final saveButton = find.text('Save this focus session');
+      expect(saveButton, findsOneWidget);
+      await tester.ensureVisible(saveButton);
+      await tester.tap(saveButton);
+      // Allow the asynchronous local write and completion-route push to finish.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 150)),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byType(SessionCompletedScreen), findsOneWidget);
