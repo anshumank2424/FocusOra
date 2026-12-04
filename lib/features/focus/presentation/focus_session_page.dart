@@ -9,6 +9,7 @@ import '../../../core/widgets/focusora_horizon_visual.dart';
 import '../../tasks/domain/focus_task.dart';
 import '../../tasks/domain/focus_task_repository.dart';
 import '../application/focus_session_controller.dart';
+import '../application/focus_session_notification_service.dart';
 import '../domain/focus_session_repository.dart';
 
 class FocusSessionPage extends ConsumerStatefulWidget {
@@ -353,6 +354,8 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                       fontSize: 13,
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  const FocusSessionNotificationHint(),
                   const SizedBox(height: 5),
                   const SizedBox(height: 6),
                   FocusOraHorizonVisual(
@@ -383,7 +386,12 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                               if (session.isRunning) {
                                 unawaited(controller.pause());
                               } else {
-                                unawaited(controller.start());
+                                unawaited(
+                                  startFocusSessionWithNotificationPermission(
+                                    context,
+                                    ref,
+                                  ),
+                                );
                               }
                             },
                       style: FilledButton.styleFrom(

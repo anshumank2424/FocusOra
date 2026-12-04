@@ -8,6 +8,7 @@ import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focusora_horizon_visual.dart';
 import '../../analytics/application/focus_analytics_provider.dart';
 import '../../focus/application/focus_session_controller.dart';
+import '../../focus/application/focus_session_notification_service.dart';
 import '../../tasks/domain/focus_task.dart';
 import '../../tasks/domain/focus_task_repository.dart';
 
@@ -218,6 +219,8 @@ class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
                             fontSize: 12,
                           ),
                         ),
+                        const SizedBox(height: 8),
+                        const FocusSessionNotificationHint(),
                       ],
                     ),
                   ),
@@ -239,8 +242,12 @@ class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
                                     unawaited(controller.pause());
                                   } else {
                                     unawaited(() async {
-                                      await controller.start();
-                                      if (context.mounted) {
+                                      await startFocusSessionWithNotificationPermission(
+                                        context,
+                                        ref,
+                                      );
+                                      if (context.mounted &&
+                                          ref.read(focusSessionProvider).isRunning) {
                                         context.push('/focus');
                                       }
                                     }());

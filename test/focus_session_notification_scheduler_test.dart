@@ -1,0 +1,245 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:focusora/features/focus/application/focus_session_controller.dart';
+import 'package:focusora/features/focus/application/focus_session_notification_service.dart';
+
+class _FakeNotificationService implements FocusSessionNotificationService {
+  bool enabled = true;
+  bool shouldPrompt = false;
+  bool permissionGranted = true;
+  final List<({FocusMode mode, DateTime endsAtUtc})> scheduled = [];
+  int cancelCount = 0;
+  int promptHandledCount = 0;
+  void Function()? tapHandler;
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  void setNotificationTapHandler(void Function()? handler) {
+    tapHandler = handler;
+  }
+
+  @override
+  Future<bool> areNotificationsEnabled() async => enabled;
+
+  @override
+  Future<bool> shouldRequestNotificationPermission() async => shouldPrompt;
+
+  @override
+  Future<bool> requestNotificationPermission() async => permissionGranted;
+
+  @override
+  Future<void> markNotificationPermissionHandled() async {
+    promptHandledCount++;
+  }
+
+  @override
+  Future<void> scheduleCompletion({
+    required FocusMode mode,
+    required DateTime endsAtUtc,
+  }) async {
+    scheduled.add((mode: mode, endsAtUtc: endsAtUtc.toUtc()));
+  }
+
+  @override
+  Future<void> cancelCompletion() async {
+    cancelCount++;
+  }
+}
+
+FocusSessionState _session({
+  FocusMode mode = FocusMode.pomodoro,
+  bool isRunning = true,
+  bool isComplete = false,
+  DateTime? deadline,
+}) {
+  return FocusSessionState(
+    mode: mode,
+    durationSeconds: mode.defaultDurationSeconds,
+    remainingSeconds: mode.defaultDurationSeconds,
+    elapsedSeconds: 0,
+    isRunning: isRunning,
+    isComplete: isComplete,
+    sessionStartedAtUtc: DateTime.utc(2026, 12, 4, 10),
+    countdownEndsAtUtc: deadline ?? DateTime.utc(2026, 12, 4, 10, 25),
+  );
+}
+
+void main() {
+  group('FocusSessionNotificationScheduler', () {
+    test('schedules the exact UTC deadline when a countdown backgrounds',
+        () async {
+      final service = _FakeNotificationService();
+      final hints = <String?>[];
+      final scheduler = FocusSessionNotificationScheduler(
+        service: service,
+        onHintChanged: hints.add,
+        clock: () => DateTime.utc(2026, 12, 4, 10),
+      );
+      await scheduler.restore(_session());
+      expect(service.scheduled, isEmpty);
+
+      await scheduler.onLifecycleChanged(AppLifecycleState.paused);
+
+      expect(service.scheduled, hasLength(1));
+      expect(service.scheduled.single.mode, FocusMode.pomodoro);
+      expect(
+        service.scheduled.single.endsAtUtc,
+        DateTime.utc(2026, 12, 4, 10, 25),
+      );
+      expect(hints.last, isNull);
+      await scheduler.dispose();
+    });
+
+    test('does not reschedule on countdown ticks with the same deadline',
+        () async {
+      final service = _FakeNotificationService();
+      final scheduler = FocusSessionNotificationScheduler(
+        service: service,
+        onHintChanged: (_) {},
+        clock: () => DateTime.utc(2026, 12, 4, 10),
+      );
+      final started = _session();
+      await scheduler.restore(started);
+      await scheduler.onLifecycleChanged(AppLifecycleState.paused);
+      await scheduler.onSessionChanged(
+        previous: started,
+        next: started.copyWith(remainingSeconds: started.remainingSeconds - 1),
+      );
+
+      expect(service.scheduled, hasLength(1));
+      expect(service.cancelCount, 0);
+      await scheduler.dispose();
+    });
+
+    test('cancels on pause and reschedules with the resumed deadline',
+        () async {
+      final service = _FakeNotificationService();
+      final scheduler = FocusSessionNotificationScheduler(
+        service: service,
+        onHintChanged: (_) {},
+        clock: () => DateTime.utc(2026, 12, 4, 10),
+      );
+      final started = _session();
+      await scheduler.restore(started);
+      await scheduler.onLifecycleChanged(AppLifecycleState.paused);
+
+      final paused = FocusSessionState(
+        mode: FocusMode.pomodoro,
+        durationSeconds: 1500,
+        remainingSeconds: 1400,
+        elapsedSeconds: 100,
+        isRunning: false,
+        isComplete: false,
+        sessionStartedAtUtc: started.sessionStartedAtUtc,
+        countdownEndsAtUtc: null,
+      );
+      await scheduler.onSessionChanged(previous: started, next: paused);
+      expect(service.cancelCount, 1);
+
+      final resumed = _session(
+        deadline: DateTime.utc(2026, 12, 4, 10, 12),
+      );
+      await scheduler.onSessionChanged(previous: paused, next: resumed);
+      expect(service.scheduled, hasLength(2));
+      expect(
+        service.scheduled.last.endsAtUtc,
+        DateTime.utc(2026, 12, 4, 10, 12),
+      );
+      await scheduler.dispose();
+    });
+
+    test('cancels while foreground to avoid a duplicate alert', () async {
+      final service = _FakeNotificationService();
+      final scheduler = FocusSessionNotificationScheduler(
+        service: service,
+        onHintChanged: (_) {},
+        clock: () => DateTime.utc(2026, 12, 4, 10),
+      );
+      await scheduler.restore(_session());
+      await scheduler.onLifecycleChanged(AppLifecycleState.paused);
+      expect(service.scheduled, hasLength(1));
+
+      await scheduler.onLifecycleChanged(AppLifecycleState.resumed);
+      expect(service.cancelCount, 1);
+      await scheduler.dispose();
+    });
+
+    test('does not schedule stopwatch sessions and cancels stale alerts',
+        () async {
+      final service = _FakeNotificationService();
+      final scheduler = FocusSessionNotificationScheduler(
+        service: service,
+        onHintChanged: (_) {},
+        clock: () => DateTime.utc(2026, 12, 4, 10),
+      );
+      final countdown = _session();
+      await scheduler.restore(countdown);
+      await scheduler.onLifecycleChanged(AppLifecycleState.paused);
+
+      final stopwatch = FocusSessionState(
+        mode: FocusMode.stopwatch,
+        durationSeconds: 0,
+        remainingSeconds: 0,
+        elapsedSeconds: 20,
+        isRunning: true,
+        isComplete: false,
+        sessionStartedAtUtc: countdown.sessionStartedAtUtc,
+        runStartedAtUtc: DateTime.utc(2026, 12, 4, 10),
+        countdownEndsAtUtc: null,
+      );
+      await scheduler.onSessionChanged(previous: countdown, next: stopwatch);
+
+      expect(service.scheduled, hasLength(1));
+      expect(service.cancelCount, 1);
+      await scheduler.dispose();
+    });
+
+    test('cancels on reset and completion', () async {
+      final service = _FakeNotificationService();
+      final scheduler = FocusSessionNotificationScheduler(
+        service: service,
+        onHintChanged: (_) {},
+        clock: () => DateTime.utc(2026, 12, 4, 10),
+      );
+      final started = _session();
+      await scheduler.restore(started);
+      await scheduler.onLifecycleChanged(AppLifecycleState.paused);
+
+      final reset = FocusSessionState.forMode(FocusMode.pomodoro);
+      await scheduler.onSessionChanged(previous: started, next: reset);
+      expect(service.cancelCount, 1);
+
+      final secondStart = _session();
+      await scheduler.onSessionChanged(previous: reset, next: secondStart);
+      expect(service.scheduled, hasLength(2));
+
+      final completed = _session(isRunning: false, isComplete: true);
+      await scheduler.onSessionChanged(
+        previous: secondStart,
+        next: completed,
+      );
+      expect(service.cancelCount, 2);
+      await scheduler.dispose();
+    });
+
+    test('shows a hint and avoids scheduling when permission is denied',
+        () async {
+      final service = _FakeNotificationService()..enabled = false;
+      final hints = <String?>[];
+      final scheduler = FocusSessionNotificationScheduler(
+        service: service,
+        onHintChanged: hints.add,
+        clock: () => DateTime.utc(2026, 12, 4, 10),
+      );
+      await scheduler.restore(_session());
+      await scheduler.onLifecycleChanged(AppLifecycleState.paused);
+
+      expect(service.scheduled, isEmpty);
+      expect(hints.last, focusSessionNotificationsDisabledHint);
+      expect(service.cancelCount, greaterThan(0));
+      await scheduler.dispose();
+    });
+  });
+}

@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/focusora_app.dart';
 import 'features/focus/application/focus_session_controller.dart';
+import 'features/focus/application/focus_session_notification_service.dart';
+import 'features/focus/data/flutter_local_focus_session_notification_service.dart';
 import 'features/focus/data/sqlite_focus_session_repository.dart';
 import 'features/focus/domain/focus_session_models.dart';
 import 'features/focus/domain/focus_session_repository.dart';
@@ -49,6 +51,14 @@ Future<void> main() async {
         'Local storage is unavailable. Session history and task plans will only remain until the app closes.';
   }
 
+  final notificationService = FlutterLocalFocusSessionNotificationService();
+  try {
+    await notificationService.initialize();
+  } catch (error, stackTrace) {
+    debugPrint('FocusOra notifications could not be initialized: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
+
   runApp(
     ProviderScope(
       overrides: [
@@ -56,9 +66,12 @@ Future<void> main() async {
         focusTaskRepositoryProvider.overrideWithValue(taskRepository),
         initialFocusSessionSnapshotProvider.overrideWithValue(activeSnapshot),
         storageWarningProvider.overrideWithValue(storageWarning),
+        focusSessionNotificationServiceProvider.overrideWithValue(notificationService),
       ],
-      child: FocusOraApp(
-        initialLocation: onboardingComplete ? '/home' : '/onboarding',
+      child: FocusSessionNotificationCoordinator(
+        child: FocusOraApp(
+          initialLocation: onboardingComplete ? '/home' : '/onboarding',
+        ),
       ),
     ),
   );
