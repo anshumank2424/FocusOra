@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/focus_session.dart';
@@ -106,7 +108,9 @@ class FocusStatsStore {
 
     // Serialize local writes so two active focus screens cannot overwrite each
     // other's session, XP, streak, or lifetime totals.
+    if (kDebugMode) debugPrint('FocusOra store: write queued.');
     _writeQueue = _writeQueue.then((_) async {
+      if (kDebugMode) debugPrint('FocusOra store: write started.');
       try {
         final result = await _writeSession(
           minutes: minutes,
@@ -117,8 +121,12 @@ class FocusStatsStore {
           subject: subject,
           note: note,
         );
+        if (kDebugMode) debugPrint('FocusOra store: write completed.');
         completer.complete(result);
       } catch (error, stackTrace) {
+        if (kDebugMode) {
+          debugPrint('FocusOra store: write failed (${error.runtimeType}).');
+        }
         completer.completeError(error, stackTrace);
       }
     });

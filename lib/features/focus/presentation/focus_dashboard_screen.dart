@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:flutter/material.dart';
 
 import '../../../core/branding/focusora_brand.dart';
@@ -94,7 +95,10 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
         _isLoadingStats = false;
       });
       _handleInitialLaunch();
-    } catch (_) {
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint('FocusOra: session save failed (${error.runtimeType}).');
+      }
       if (!mounted) return;
       setState(() => _isLoadingStats = false);
       _handleInitialLaunch();
@@ -312,6 +316,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
         completedAt.subtract(Duration(seconds: elapsedSeconds));
 
     try {
+      if (kDebugMode) debugPrint('FocusOra: session save requested.');
       final updated = await FocusStatsStore.recordSession(
         minutes: minutes,
         startedAt: startedAt,
@@ -321,6 +326,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
         subject: _selectedSubject,
         note: _sessionNote,
       );
+      if (kDebugMode) debugPrint('FocusOra: session save completed.');
       if (!mounted) return;
       setState(() => _stats = updated);
 
