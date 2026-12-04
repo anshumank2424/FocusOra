@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -108,15 +107,13 @@ class FocusSessionNotificationHint extends ConsumerWidget {
 
 class FocusSessionNotificationScheduler {
   FocusSessionNotificationScheduler({
-    required FocusSessionNotificationService service,
-    required ValueChanged<String?> onHintChanged,
+    required this.service,
+    required this.onHintChanged,
     DateTime Function()? clock,
-  })  : _service = service,
-        _onHintChanged = onHintChanged,
-        _clock = clock ?? DateTime.now;
+  }) : _clock = clock ?? DateTime.now;
 
-  final FocusSessionNotificationService _service;
-  final ValueChanged<String?> _onHintChanged;
+  final FocusSessionNotificationService service;
+  final ValueChanged<String?> onHintChanged;
   final DateTime Function() _clock;
 
   Future<void> _operations = Future<void>.value();
@@ -161,7 +158,7 @@ class FocusSessionNotificationScheduler {
     _operations = operation.catchError((Object error, StackTrace stackTrace) {
       debugPrint('FocusOra session notification sync failed: $error');
       debugPrintStack(stackTrace: stackTrace);
-      _onHintChanged(
+      onHintChanged(
         'Session alerts could not be scheduled. Check notification settings.',
       );
     });
@@ -180,18 +177,18 @@ class FocusSessionNotificationScheduler {
 
     if (!hasFutureCountdown) {
       await _cancelIfNeeded(force: true);
-      _onHintChanged(null);
+      onHintChanged(null);
       return;
     }
 
-    final enabled = await _service.areNotificationsEnabled();
+    final enabled = await service.areNotificationsEnabled();
     if (!enabled) {
       await _cancelIfNeeded(force: true);
-      _onHintChanged(focusSessionNotificationsDisabledHint);
+      onHintChanged(focusSessionNotificationsDisabledHint);
       return;
     }
 
-    _onHintChanged(null);
+    onHintChanged(null);
     if (!_isBackground) {
       // Foreground countdowns are completed by the live timer. Cancelling
       // here prevents a scheduled alert appearing over the completed screen.
@@ -206,9 +203,9 @@ class FocusSessionNotificationScheduler {
     }
 
     await _cancelIfNeeded(force: false);
-    await _service.scheduleCompletion(
+    await service.scheduleCompletion(
       mode: session.mode,
-      endsAtUtc: deadline!,
+      endsAtUtc: deadline,
     );
     _hasScheduledNotification = true;
     _scheduledMode = session.mode;
@@ -217,7 +214,7 @@ class FocusSessionNotificationScheduler {
 
   Future<void> _cancelIfNeeded({required bool force}) async {
     if (force || _hasScheduledNotification) {
-      await _service.cancelCompletion();
+      await service.cancelCompletion();
     }
     _hasScheduledNotification = false;
     _scheduledMode = null;
