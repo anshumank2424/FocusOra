@@ -228,6 +228,11 @@ void main() {
     await tester.tap(find.text('This Month').last);
     await tester.pumpAndSettle();
     expect(find.text('This Month'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Daily focus time · this month so far'),
+      260,
+      scrollable: analyticsScroll,
+    );
     expect(find.text('Daily focus time · this month so far'), findsOneWidget);
 
     await tester.tap(find.text('Sessions'));
