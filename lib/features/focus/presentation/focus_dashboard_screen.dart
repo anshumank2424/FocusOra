@@ -37,6 +37,8 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
   bool _isRunning = false;
   bool _isLoadingStats = true;
   FocusStats _stats = const FocusStats.empty();
+  String _selectedSubject = 'Self Study';
+  String _sessionNote = '';
 
   @override
   void initState() {
@@ -77,6 +79,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
 
     setState(() {
       _mode = FocusMode.timer;
+      _sessionNote = '';
       _selectedDuration = Duration(minutes: minutes);
       _remaining = _selectedDuration;
       _stopwatch
@@ -93,6 +96,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
 
     setState(() {
       _mode = FocusMode.stopwatch;
+      _sessionNote = '';
       _stopwatch
         ..stop()
         ..reset();
@@ -459,6 +463,34 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
           ),
           const SizedBox(height: 13),
           _buildModeSelector(),
+          const SizedBox(height: 11),
+          Row(
+            children: [
+              _buildSubjectSelector(),
+              const Spacer(),
+              if (_mode == FocusMode.timer &&
+                  _selectedDuration.inMinutes >= 45)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.brandPurple.withOpacity(0.16),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    'DEEP FOCUS',
+                    style: TextStyle(
+                      color: AppTheme.brandLavender,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ),
+            ],
+          ),
           const SizedBox(height: 12),
           SizedBox(
             height: 126,
@@ -565,6 +597,31 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
               ),
             ],
           ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _editSessionNote,
+              icon: const Icon(Icons.edit_note_rounded, size: 18),
+              label: Text(
+                _sessionNote.isEmpty ? 'Add session note' : 'Edit session note',
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.brandLavender,
+              ),
+            ),
+          ),
+          if (_isRunning)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _confirmEndSession,
+                icon: const Icon(Icons.stop_circle_outlined, size: 18),
+                label: const Text('End session'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppTheme.error,
+                ),
+              ),
+            ),
           if (_mode == FocusMode.stopwatch &&
               _stopwatchElapsed.inSeconds >= 60) ...[
             const SizedBox(height: 10),
@@ -584,6 +641,144 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
         ],
       ),
     );
+  }
+
+  Widget _buildSubjectSelector() {
+    const subjects = [
+      'Self Study',
+      'Physics',
+      'Chemistry',
+      'Mathematics',
+      'Biology',
+      'Reading',
+    ];
+
+    return PopupMenuButton<String>(
+      enabled: !_isRunning,
+      onSelected: (value) => setState(() => _selectedSubject = value),
+      itemBuilder: (context) => subjects
+          .map((subject) => PopupMenuItem<String>(
+                value: subject,
+                child: Text(subject),
+              ))
+          .toList(),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppTheme.background.withOpacity(0.72),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppTheme.borderSubtle),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.menu_book_outlined,
+              color: AppTheme.brandLavender,
+              size: 15,
+            ),
+            const SizedBox(width: 7),
+            Text(
+              _selectedSubject,
+              style: const TextStyle(
+                color: AppTheme.textPrimary,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: AppTheme.textSecondary,
+              size: 16,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editSessionNote() async {
+    final controller = TextEditingController(text: _sessionNote);
+    final note = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTheme.elevatedSurface,
+        title: const Text('Session note'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLines: 3,
+          maxLength: 160,
+          decoration: const InputDecoration(
+            hintText: 'What are you focusing on?',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+            child: const Text('Save note'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (!mounted || note == null) return;
+    setState(() => _sessionNote = note.trim());
+  }
+
+  Future<void> _confirmEndSession() async {
+    final shouldEnd = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTheme.elevatedSurface,
+        title: const Text('End this session?'),
+        content: const Text(
+          'Completed focus time will be saved. Sessions shorter than one minute are not counted.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Keep focusing'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('End session'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || shouldEnd != true) return;
+
+    final elapsed = _mode == FocusMode.timer
+        ? _selectedDuration - _remaining
+        : _stopwatch.elapsed;
+    final minutes = elapsed.inMinutes;
+
+    _ticker?.cancel();
+    _stopwatch.stop();
+    setState(() {
+      _isRunning = false;
+      if (_mode == FocusMode.stopwatch) {
+        _stopwatchElapsed = elapsed;
+      }
+    });
+
+    if (minutes < 1) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Session was too short to add to saved focus time.'),
+        ),
+      );
+      return;
+    }
+
+    await _completeSession(minutes);
   }
 
   Widget _buildModeSelector() {

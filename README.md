@@ -28,46 +28,57 @@ The palette is centralized in `lib/core/theme/app_theme.dart`.
 | Error | `error` | `#FF718A` |
 | Info | `info` | `#83B9FF` |
 
-Brand purple is sampled from the owner-supplied spiral artwork. New UI should use semantic tokens rather than hard-coded hex values.
-
 ## Brand identity — Step 1.3: Typography system
 
 The approved typography system is **Manrope Balanced v1.0**.
 
-- Official Manrope variable font bundled locally (weight axis 200–800); no runtime font download.
-- Font software and redistribution terms are included at `assets/fonts/OFL-Manrope.txt`.
-- Global Material 3 typography is centralized in `AppTheme.typography`.
-- Balanced hierarchy: display 32 px, screen headings 20–24 px, body 14–16 px, compact labels 11–12 px.
-- Timer uses regular-weight Manrope with tabular numerals to prevent digit shifting.
+- Official Manrope variable font is bundled locally; no runtime font download.
+- License is included at `assets/fonts/OFL-Manrope.txt`.
+- Material 3 typography is centralized in `AppTheme.typography`.
+
+## Brand identity — Step 1.4: Android app icon
+
+- Approved transparent FocusOra spiral is reused without redrawing.
+- Adaptive, round, and legacy Android launcher resources are included.
+
+## Brand identity — Step 1.5: Native splash screen
+
+- Branded native launch screen uses the approved purple spiral on the FocusOra dark background.
+- Android 12+ uses platform splash attributes; older Android versions use the launch-window drawable.
+- No artificial loading delay is added.
+
+## Point 2 — UI/UX screen layer
+
+The UI layer now includes:
+
+- First-run onboarding with a locally stored completion flag
+- Five-tab navigation: Home, Focus, Analytics, Blockers, Profile
+- Home dashboard with four quick-start entry points and an honest empty task state
+- Focus workspace with Focus Horizon, timer, stopwatch, subject selection, session note UI, and end-session confirmation
+- Pomodoro setup with Focus, Short Break and Long Break views
+- Analytics overview showing saved lifetime totals and explicit empty states where session-level data is not available
+- App Blocker screen and Focus Mode Active preview
+- Profile/settings and the planned YouTube Study Mode screen
+- Session completion summary based on values actually saved by the current focus store
+
+### UI that is visible but not connected yet
+
+- Automatic Pomodoro work/break cycles
+- Native app interception and app selection
+- YouTube restrictions
+- Notifications and cloud sync
+- Persistent task planning and session-note history
+- Daily, weekly, and subject/category charts
+
+These are intentionally not represented as working features before their implementation stages.
 
 ## Current implementation
 
-This repository is being developed in small, testable stages. The first app foundation currently includes:
-
-- Dark Material 3 interface with a purple visual theme
-- Custom Focus Horizon timer visual (not a circular progress ring)
-- Focus timer presets: 15, 25, 45, and 60 minutes
-- Start, pause, and reset controls
-- Stopwatch mode with manual session saving
-- On-device persistence for completed sessions, focus minutes, XP, and daily streak using `shared_preferences`
-
-## Not implemented yet
-
-The following are planned product areas, not working features in the current build:
-
-- Android app and website blocking
-- YouTube Study Mode
-- Account system, Firebase sync, and cloud backup
-- Detailed analytics charts
-- Notifications, achievements, and advanced gamification
-
-## Tech stack
-
-- Flutter and Dart
-- Material 3
-- `shared_preferences` for the first local persistence layer
-
-The code is organized by feature under `lib/features`, with shared app styling under `lib/core`. Additional architecture and dependencies will be introduced when the relevant features need them.
+- Flutter / Dart with Material 3
+- Deep Space palette and Manrope typography
+- Focus Horizon timer and stopwatch
+- Local aggregate totals for completed sessions, focus minutes, XP and streaks
+- SharedPreferences for the initial local persistence layer
 
 ## Run locally
 
@@ -75,43 +86,11 @@ The code is organized by feature under `lib/features`, with shared app styling u
 flutter pub get
 flutter analyze
 flutter test
-flutter run
+flutter build apk --debug
 ```
 
-## Current development branch
+## Development branch
 
 `feat/focusora-focus-foundation`
 
-This is an early foundation build. Run the checks above on the target Flutter environment before treating it as release-ready.
-
-
-## Brand identity — Step 1.5: Native splash screen
-
-- Branded native launch screen uses the approved purple spiral on the FocusOra dark background.
-- Android 12+ uses the platform SplashScreen theme; earlier Android versions use the compatible launch-window drawable.
-- The splash artwork is a uniformly scaled derivative of the owner-supplied mark; the master logo remains unchanged.
-- No artificial loading delay or additional Flutter startup screen is introduced.
-
-
-## UI/UX implementation — Step 2.1: Dashboard foundation
-
-- Dashboard hierarchy follows the FocusOra reference: greeting, Focus Horizon, four quick-start modes, progress summary, and encouragement card.
-- Quick-start cards launch 25-minute Pomodoro, 50-minute Deep Focus, Stopwatch, or a custom 1–180 minute timer.
-- Existing Focus Horizon timer, pause/reset behavior, XP, streak, and local totals are retained.
-- Analytics and session-history navigation will be connected with their real screens and data in later UI steps; no placeholder navigation is exposed.
-
-
-## Point 2 — UI/UX screen layer
-
-The first UI/UX pass now includes the five-tab app shell (Home, Focus, Analytics, Blockers, Profile) and the documented supporting screens:
-
-- First-run onboarding with a locally stored completion flag
-- Home dashboard with quick-start entry points and honest empty task state
-- Focus workspace with the existing Horizon timer and stopwatch controls
-- Pomodoro setup screen with focus, short-break and long-break views
-- Analytics overview with saved lifetime totals and explicit empty states for data not stored yet
-- App Blocker screen and Focus Mode Active preview
-- Profile/settings and the planned YouTube Study Mode screen
-- Session completion summary based on values actually saved by the current focus store
-
-**UI-only / not connected yet:** app blocking, YouTube restrictions, notifications, cloud sync, task planning, detailed charts, and automatic Pomodoro work/break cycles. These are clearly marked in the UI and remain implementation work for later points.
+The repository includes a GitHub Actions workflow that runs analysis, tests, and a debug Android build on pushes and pull requests.

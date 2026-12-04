@@ -145,16 +145,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
               ),
               const SizedBox(height: 25),
-              const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _ProgressDot(active: true),
-                  SizedBox(width: 7),
-                  _ProgressDot(active: false),
-                  SizedBox(width: 7),
-                  _ProgressDot(active: false),
-                ],
-              ),
+              const _ProgressDot(active: true),
               const SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,

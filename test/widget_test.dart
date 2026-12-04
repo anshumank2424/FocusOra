@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:focusora/main.dart';
 import 'package:focusora/core/theme/app_theme.dart';
+import 'package:focusora/features/focus/presentation/session_completed_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -91,6 +92,18 @@ void main() {
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     expect(find.text('Profile & settings'), findsOneWidget);
+
+    await tester.tap(find.text('YouTube Study Mode'));
+    await tester.pumpAndSettle();
+    expect(find.text('Planned feature · Post-MVP'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Blockers'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Preview focus shield screen'));
+    await tester.pumpAndSettle();
+    expect(find.text('PREVIEW ONLY — APP BLOCKING IS NOT CONNECTED'), findsOneWidget);
   });
 
   testWidgets('Pomodoro setup opens the focus workspace',
@@ -107,5 +120,28 @@ void main() {
     await tester.tap(find.text('Open focus workspace'));
     await tester.pumpAndSettle();
     expect(find.text('FOCUS HORIZON'), findsOneWidget);
+  });
+
+  testWidgets('Session completion screen only displays supplied saved metrics',
+      (WidgetTester tester) async {
+    usePhoneViewport(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        home: const SessionCompletedScreen(
+          focusMinutes: 25,
+          xpEarned: 25,
+          completedSessions: 3,
+          totalFocusMinutes: 95,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Session complete.'), findsOneWidget);
+    expect(find.text('25 min'), findsOneWidget);
+    expect(find.text('+25'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('View analytics'), findsOneWidget);
   });
 }
