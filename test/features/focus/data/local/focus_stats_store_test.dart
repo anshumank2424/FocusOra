@@ -42,7 +42,7 @@ void main() {
 
   test('same-day completion does not increase the streak twice', () async {
     final first = DateTime(2026, 12, 4, 9);
-    final afterFirst = await FocusStatsStore.recordSession(
+    await FocusStatsStore.recordSession(
       minutes: 25,
       startedAt: first,
       completedAt: first.add(const Duration(minutes: 25)),
