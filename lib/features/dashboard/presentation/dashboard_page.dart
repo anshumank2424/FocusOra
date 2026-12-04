@@ -325,40 +325,64 @@ class DashboardPage extends ConsumerWidget {
   }
 
   Widget _buildHeader() {
-    return Row(
-      children: <Widget>[
-        const FocusOraBrandLockup(
-          key: ValueKey<String>('focusora-brand-lockup'),
-          iconSize: 37,
-          fontSize: 22,
-          spacing: 8,
-        ),
-        const Spacer(),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-          decoration: BoxDecoration(
-            color: FocusOraColors.surface,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white.withAlpha(20)),
-          ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(Icons.bolt_rounded, color: FocusOraColors.secondary, size: 15),
-              SizedBox(width: 5),
-              Text(
-                'FOCUS MODE',
-                style: TextStyle(
-                  color: FocusOraColors.textSecondary,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.7,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 380;
+        return Row(
+          children: <Widget>[
+            FocusOraBrandLockup(
+              key: const ValueKey<String>('focusora-brand-lockup'),
+              iconSize: compact ? 32 : 37,
+              fontSize: compact ? 20 : 22,
+              spacing: compact ? 7 : 8,
+            ),
+            const Spacer(),
+            if (compact)
+              Semantics(
+                label: 'Focus mode',
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: FocusOraColors.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.white.withAlpha(20)),
+                  ),
+                  child: const Icon(
+                    Icons.bolt_rounded,
+                    color: FocusOraColors.secondary,
+                    size: 18,
+                  ),
+                ),
+              )
+            else
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                decoration: BoxDecoration(
+                  color: FocusOraColors.surface,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: Colors.white.withAlpha(20)),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(Icons.bolt_rounded, color: FocusOraColors.secondary, size: 15),
+                    SizedBox(width: 5),
+                    Text(
+                      'FOCUS MODE',
+                      style: TextStyle(
+                        color: FocusOraColors.textSecondary,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.7,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
