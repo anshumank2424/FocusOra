@@ -83,3 +83,11 @@ flutter run
 `feat/focusora-focus-foundation`
 
 This is an early foundation build. Run the checks above on the target Flutter environment before treating it as release-ready.
+
+
+## Brand identity — Step 1.5: Native splash screen
+
+- Branded native launch screen uses the approved purple spiral on the FocusOra dark background.
+- Android 12+ uses the platform SplashScreen theme; earlier Android versions use the compatible launch-window drawable.
+- The splash artwork is a uniformly scaled derivative of the owner-supplied mark; the master logo remains unchanged.
+- No artificial loading delay or additional Flutter startup screen is introduced.
