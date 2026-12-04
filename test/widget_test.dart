@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focusora/app/focusora_app.dart';
 import 'package:focusora/features/focus/application/focus_session_controller.dart';
+import 'package:focusora/core/widgets/focusora_horizon_visual.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -98,6 +99,41 @@ void main() {
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getBool('focusora_onboarding_complete_v1'), isTrue);
     expect(find.text('Ready to focus?'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Home remains free of layout overflows on a narrow phone',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('focusora-home-dashboard')), findsOneWidget);
+    expect(find.text('YOUR FOCUS HORIZON'), findsOneWidget);
+    expect(find.text('Quick Start'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Pomodoro uses Focus Horizon without a false Home tab selection',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: FocusOraApp(initialLocation: '/pomodoro'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FocusOraHorizonVisual), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('focusora-bottom-navigation')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
