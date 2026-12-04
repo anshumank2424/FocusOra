@@ -19,6 +19,9 @@ void main() {
     final ThemeData appTheme = Theme.of(screenContext);
     expect(appTheme.colorScheme.primary, AppTheme.brandPurple);
     expect(appTheme.scaffoldBackgroundColor, AppTheme.background);
+    expect(appTheme.fontFamily, AppTheme.fontFamily);
+    expect(appTheme.textTheme.bodyMedium?.fontFamily, AppTheme.fontFamily);
+    expect(appTheme.textTheme.displayLarge?.fontWeight, FontWeight.w700);
     await tester.pumpAndSettle();
 
     expect(find.text('FocusOra'), findsOneWidget);

@@ -347,11 +347,13 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
                       Text(
                         _formatDuration(displayedDuration),
                         style: const TextStyle(
+                          fontFamily: AppTheme.fontFamily,
                           fontSize: 48,
                           height: 1,
-                          fontWeight: FontWeight.w300,
+                          fontWeight: FontWeight.w400,
                           letterSpacing: -2.3,
-                          fontFeatures: [],
+                          fontFeatures: [FontFeature.tabularFigures()],
+                          fontVariations: [FontVariation('wght', 400)],
                         ),
                       ),
                       const SizedBox(height: 7),

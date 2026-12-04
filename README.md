@@ -30,6 +30,16 @@ The palette is centralized in `lib/core/theme/app_theme.dart`.
 
 Brand purple is sampled from the owner-supplied spiral artwork. New UI should use semantic tokens rather than hard-coded hex values.
 
+## Brand identity — Step 1.3: Typography system
+
+The approved typography system is **Manrope Balanced v1.0**.
+
+- Official Manrope variable font bundled locally (weight axis 200–800); no runtime font download.
+- Font software and redistribution terms are included at `assets/fonts/OFL-Manrope.txt`.
+- Global Material 3 typography is centralized in `AppTheme.typography`.
+- Balanced hierarchy: display 32 px, screen headings 20–24 px, body 14–16 px, compact labels 11–12 px.
+- Timer uses regular-weight Manrope with tabular numerals to prevent digit shifting.
+
 ## Current implementation
 
 This repository is being developed in small, testable stages. The first app foundation currently includes:
