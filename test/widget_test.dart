@@ -174,10 +174,20 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Analytics'));
+    final analyticsTab = find.descendant(
+      of: find.byKey(const ValueKey<String>('focusora-bottom-navigation')),
+      matching: find.text('Analytics'),
+    );
+    await tester.tap(analyticsTab);
     await tester.pumpAndSettle();
 
-    expect(find.text('Analytics'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Analytics'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Your momentum'), findsOneWidget);
     expect(find.text('Lifetime XP'), findsOneWidget);
 
