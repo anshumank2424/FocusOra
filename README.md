@@ -36,6 +36,7 @@ The code is organized by feature under `lib/features`, with shared app styling u
 ```bash
 flutter pub get
 flutter analyze
+flutter test
 flutter run
 ```
 
