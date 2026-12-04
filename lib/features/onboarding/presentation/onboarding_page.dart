@@ -101,7 +101,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Designed to help you eliminate distractions and build better study habits.',
+                          'Start a focused session, keep a record of your effort, and build a steadier study routine.',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                 color: FocusOraColors.textSecondary,
                                 height: 1.45,
@@ -119,15 +119,16 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           ),
                         ],
                         const SizedBox(height: 21),
-                        const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: <Widget>[
-                            _OnboardingDot(active: true),
-                            SizedBox(width: 8),
-                            _OnboardingDot(active: false),
-                            SizedBox(width: 8),
-                            _OnboardingDot(active: false),
-                          ],
+                        const Center(
+                          child: Text(
+                            'OFFLINE FIRST  ·  MADE FOR FOCUS',
+                            style: TextStyle(
+                              color: FocusOraColors.textSecondary,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.05,
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 20),
                         SizedBox(
@@ -167,21 +168,3 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 }
 
-class _OnboardingDot extends StatelessWidget {
-  const _OnboardingDot({required this.active});
-
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      width: active ? 19 : 6,
-      height: 6,
-      decoration: BoxDecoration(
-        color: active ? FocusOraColors.primary : Colors.white.withAlpha(95),
-        borderRadius: BorderRadius.circular(12),
-      ),
-    );
-  }
-}
