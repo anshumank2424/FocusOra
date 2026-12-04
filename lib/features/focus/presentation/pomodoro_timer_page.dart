@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focusora_bottom_navigation.dart';
+import '../../../core/widgets/focusora_horizon_visual.dart';
 import '../../analytics/application/focus_analytics_provider.dart';
 import '../../focus/application/focus_session_controller.dart';
 import '../../tasks/domain/focus_task.dart';
@@ -175,78 +176,53 @@ class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
                   ],
                   const SizedBox(height: 30),
                   SizedBox(
-                    width: 282,
-                    height: 282,
-                    child: Stack(
-                      alignment: Alignment.center,
+                    width: double.infinity,
+                    child: Column(
                       children: <Widget>[
-                        SizedBox.expand(
-                          child: CircularProgressIndicator(
-                            value: progress,
-                            strokeWidth: 8,
-                            strokeCap: StrokeCap.round,
-                            backgroundColor: FocusOraColors.surfaceHighest,
-                            valueColor: const AlwaysStoppedAnimation<Color>(
-                              FocusOraColors.primary,
-                            ),
+                        FocusOraHorizonVisual(
+                          progress: progress,
+                          height: 126,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          _timerLabel(session.mode),
+                          style: const TextStyle(
+                            color: FocusOraColors.textSecondary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                        Container(
-                          width: 250,
-                          height: 250,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: RadialGradient(
-                              colors: <Color>[
-                                FocusOraColors.primary.withAlpha(18),
-                                FocusOraColors.background.withAlpha(0),
-                              ],
-                            ),
+                        const SizedBox(height: 9),
+                        Text(
+                          _formatTime(session.remainingSeconds),
+                          key: const ValueKey<String>('pomodoro-countdown'),
+                          style: const TextStyle(
+                            fontSize: 52,
+                            height: 1,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -1.8,
+                            fontFeatures: <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
                           ),
                         ),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Text(
-                              _timerLabel(session.mode),
-                              style: const TextStyle(
-                                color: FocusOraColors.textPrimary,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              _formatTime(session.remainingSeconds),
-                              key: const ValueKey<String>('pomodoro-countdown'),
-                              style: const TextStyle(
-                                fontSize: 43,
-                                height: 1,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -1.7,
-                                fontFeatures: <FontFeature>[
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              _statusMessage(
-                                session.mode,
-                                session.isComplete,
-                                session.isRunning,
-                              ),
-                              style: const TextStyle(
-                                color: FocusOraColors.textSecondary,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: 9),
+                        Text(
+                          _statusMessage(
+                            session.mode,
+                            session.isComplete,
+                            session.isRunning,
+                          ),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: FocusOraColors.textSecondary,
+                            fontSize: 12,
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 23),
+                  const SizedBox(height: 20),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: <Widget>[
