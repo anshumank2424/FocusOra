@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/theme/focusora_colors.dart';
+import '../../../core/widgets/focusora_brand_lockup.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
@@ -58,13 +59,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Center(
-                          child: Image.asset(
-                            'assets/branding/focusora-lockup.webp',
-                            key: const ValueKey<String>('onboarding-brand-lockup'),
-                            width: 248,
-                            height: 62,
-                            fit: BoxFit.contain,
+                        const Center(
+                          child: FocusOraBrandLockup(
+                            key: ValueKey<String>('onboarding-brand-lockup'),
+                            iconSize: 48,
+                            fontSize: 28,
+                            spacing: 10,
                           ),
                         ),
                         SizedBox(height: compact ? 13 : 19),
