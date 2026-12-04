@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/constants/app_preferences.dart';
 import 'core/navigation/focusora_shell.dart';
 import 'core/theme/app_theme.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
-
-const onboardingCompletedKey = 'focusora_onboarding_completed';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

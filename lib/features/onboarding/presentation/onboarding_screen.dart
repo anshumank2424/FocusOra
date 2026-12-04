@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/branding/focusora_brand.dart';
+import '../../../core/constants/app_preferences.dart';
 import '../../../core/navigation/focusora_shell.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../main.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});

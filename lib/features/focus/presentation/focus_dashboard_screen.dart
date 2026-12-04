@@ -5,12 +5,20 @@ import 'package:flutter/material.dart';
 import '../../../core/branding/focusora_brand.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/local/focus_stats_store.dart';
+import 'session_completed_screen.dart';
 import 'widgets/focus_horizon_painter.dart';
 
 enum FocusMode { timer, stopwatch }
 
 class FocusDashboardScreen extends StatefulWidget {
-  const FocusDashboardScreen({super.key});
+  const FocusDashboardScreen({
+    super.key,
+    this.onOpenAnalytics,
+    this.onBackHome,
+  });
+
+  final VoidCallback? onOpenAnalytics;
+  final VoidCallback? onBackHome;
 
   @override
   State<FocusDashboardScreen> createState() => _FocusDashboardScreenState();
@@ -237,9 +245,17 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
       );
       if (!mounted) return;
       setState(() => _stats = updated);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Session complete. You earned $minutes XP.'),
+
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => SessionCompletedScreen(
+            focusMinutes: minutes,
+            xpEarned: minutes,
+            completedSessions: updated.completedSessions,
+            totalFocusMinutes: updated.totalFocusMinutes,
+            onViewAnalytics: widget.onOpenAnalytics,
+            onBackHome: widget.onBackHome,
+          ),
         ),
       );
     } catch (_) {

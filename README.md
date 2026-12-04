@@ -99,3 +99,19 @@ This is an early foundation build. Run the checks above on the target Flutter en
 - Quick-start cards launch 25-minute Pomodoro, 50-minute Deep Focus, Stopwatch, or a custom 1–180 minute timer.
 - Existing Focus Horizon timer, pause/reset behavior, XP, streak, and local totals are retained.
 - Analytics and session-history navigation will be connected with their real screens and data in later UI steps; no placeholder navigation is exposed.
+
+
+## Point 2 — UI/UX screen layer
+
+The first UI/UX pass now includes the five-tab app shell (Home, Focus, Analytics, Blockers, Profile) and the documented supporting screens:
+
+- First-run onboarding with a locally stored completion flag
+- Home dashboard with quick-start entry points and honest empty task state
+- Focus workspace with the existing Horizon timer and stopwatch controls
+- Pomodoro setup screen with focus, short-break and long-break views
+- Analytics overview with saved lifetime totals and explicit empty states for data not stored yet
+- App Blocker screen and Focus Mode Active preview
+- Profile/settings and the planned YouTube Study Mode screen
+- Session completion summary based on values actually saved by the current focus store
+
+**UI-only / not connected yet:** app blocking, YouTube restrictions, notifications, cloud sync, task planning, detailed charts, and automatic Pomodoro work/break cycles. These are clearly marked in the UI and remain implementation work for later points.

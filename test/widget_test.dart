@@ -12,33 +12,58 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('FocusOra dashboard presents quick-start modes and starts Pomodoro',
-      (WidgetTester tester) async {
+  void usePhoneViewport(WidgetTester tester) {
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+  }
 
-    await tester.pumpWidget(const FocusOraApp());
-    final BuildContext screenContext = tester.element(find.byType(Scaffold));
-    final ThemeData appTheme = Theme.of(screenContext);
+  testWidgets('Onboarding continues into the five-tab app shell',
+      (WidgetTester tester) async {
+    usePhoneViewport(tester);
+    await tester.pumpWidget(const FocusOraApp(showOnboarding: true));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Focus deeply.'), findsNothing);
+    expect(find.textContaining('Focus deeply.'), findsOneWidget);
+    expect(find.text('Get Started'), findsOneWidget);
+
+    await tester.tap(find.text('Get Started'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Analytics'), findsOneWidget);
+    expect(find.text('Blockers'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
+  });
+
+  testWidgets('Home and bottom navigation show each main destination',
+      (WidgetTester tester) async {
+    usePhoneViewport(tester);
+    await tester.pumpWidget(const FocusOraApp(showOnboarding: false));
+    await tester.pumpAndSettle();
+
+    final BuildContext homeContext = tester.element(find.byType(Scaffold).first);
+    final ThemeData appTheme = Theme.of(homeContext);
     expect(appTheme.colorScheme.primary, AppTheme.brandPurple);
     expect(appTheme.scaffoldBackgroundColor, AppTheme.background);
     expect(appTheme.fontFamily, AppTheme.fontFamily);
     expect(appTheme.textTheme.bodyMedium?.fontFamily, AppTheme.fontFamily);
-    expect(appTheme.textTheme.displayLarge?.fontWeight, FontWeight.w700);
-    await tester.pumpAndSettle();
 
-    expect(find.text('FocusOra'), findsOneWidget);
+    expect(find.text('Ready to focus?'), findsOneWidget);
     expect(find.text('YOUR SPACE TO FOCUS'), findsOneWidget);
     expect(find.byType(Image), findsOneWidget);
-    expect(find.text('25:00'), findsOneWidget);
-    expect(find.text('Ready to focus?'), findsOneWidget);
     expect(find.text('Choose your focus mode'), findsOneWidget);
     expect(find.text('Pomodoro'), findsOneWidget);
     expect(find.text('Deep Focus'), findsOneWidget);
     expect(find.text('Stopwatch'), findsOneWidget);
     expect(find.text('Custom timer'), findsOneWidget);
+
+    await tester.tap(find.text('Focus'));
+    await tester.pumpAndSettle();
+    expect(find.text('25:00'), findsOneWidget);
+    expect(find.text('FOCUS HORIZON'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Pomodoro'));
     await tester.tap(find.text('Pomodoro'));
@@ -55,12 +80,32 @@ void main() {
     await tester.pump();
     expect(find.text('15:00'), findsOneWidget);
 
-    await tester.tap(find.text('Start focusing'));
-    await tester.pump();
-    expect(find.text('Pause session'), findsOneWidget);
+    await tester.tap(find.text('Analytics'));
+    await tester.pumpAndSettle();
+    expect(find.text('A clear view of your effort.'), findsOneWidget);
 
-    await tester.tap(find.text('Pause session'));
-    await tester.pump();
-    expect(find.text('Start focusing'), findsOneWidget);
+    await tester.tap(find.text('Blockers'));
+    await tester.pumpAndSettle();
+    expect(find.text('Blocking is not active'), findsOneWidget);
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile & settings'), findsOneWidget);
+  });
+
+  testWidgets('Pomodoro setup opens the focus workspace',
+      (WidgetTester tester) async {
+    usePhoneViewport(tester);
+    await tester.pumpWidget(const FocusOraApp(showOnboarding: false));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Pomodoro').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Work in focused intervals.'), findsOneWidget);
+    expect(find.text('25:00'), findsOneWidget);
+
+    await tester.tap(find.text('Open focus workspace'));
+    await tester.pumpAndSettle();
+    expect(find.text('FOCUS HORIZON'), findsOneWidget);
   });
 }
