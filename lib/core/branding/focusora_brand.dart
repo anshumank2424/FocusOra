@@ -38,7 +38,7 @@ class FocusOraBrand extends StatelessWidget {
                     ),
                     TextSpan(
                       text: 'Ora',
-                      style: TextStyle(color: AppTheme.primarySoft),
+                      style: TextStyle(color: AppTheme.brandLavender),
                     ),
                   ],
                 ),
