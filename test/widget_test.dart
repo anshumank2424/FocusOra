@@ -89,7 +89,8 @@ void main() {
     await tester.tap(find.text('View session history'));
     await tester.pumpAndSettle();
     expect(find.text('Your focus, over time.'), findsOneWidget);
-    expect(find.text('Detailed history is not available yet'), findsOneWidget);
+    expect(find.text('RECENT SESSIONS'), findsOneWidget);
+    expect(find.text('No completed sessions yet'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 

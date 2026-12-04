@@ -44,6 +44,8 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
 
   bool _isRunning = false;
   bool _isLoadingStats = true;
+  bool _isSavingSession = false;
+  DateTime? _sessionStartedAt;
   FocusStats _stats = const FocusStats.empty();
   String _selectedSubject = 'Self Study';
   String _sessionNote = '';
@@ -118,6 +120,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
         ..stop()
         ..reset();
       _stopwatchElapsed = Duration.zero;
+      _sessionStartedAt = null;
     });
 
     _toggleTimer();
@@ -133,6 +136,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
         ..stop()
         ..reset();
       _stopwatchElapsed = Duration.zero;
+      _sessionStartedAt = null;
     });
 
     _toggleTimer();
@@ -203,8 +207,11 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
     setState(() {
       _mode = mode;
       _remaining = _selectedDuration;
-      _stopwatch.reset();
+      _stopwatch
+        ..stop()
+        ..reset();
       _stopwatchElapsed = Duration.zero;
+      _sessionStartedAt = null;
     });
   }
 
@@ -213,52 +220,71 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
     setState(() {
       _selectedDuration = Duration(minutes: minutes);
       _remaining = _selectedDuration;
+      _sessionStartedAt = null;
+      _stopwatch
+        ..stop()
+        ..reset();
+      _stopwatchElapsed = Duration.zero;
     });
   }
 
   void _toggleTimer() {
-    if (_isLoadingStats) return;
+    if (_isLoadingStats || _isSavingSession) return;
 
     if (_isRunning) {
       _ticker?.cancel();
-      if (_mode == FocusMode.stopwatch) _stopwatch.stop();
-      setState(() => _isRunning = false);
+      _stopwatch.stop();
+      final elapsed = _stopwatch.elapsed;
+      setState(() {
+        _isRunning = false;
+        if (_mode == FocusMode.timer) {
+          _remaining = _selectedDuration - elapsed;
+          if (_remaining.isNegative) _remaining = Duration.zero;
+        } else {
+          _stopwatchElapsed = elapsed;
+        }
+      });
       return;
     }
 
     if (_mode == FocusMode.timer && _remaining == Duration.zero) {
       _remaining = _selectedDuration;
+      _stopwatch
+        ..stop()
+        ..reset();
+      _sessionStartedAt = null;
     }
 
-    if (_mode == FocusMode.stopwatch) _stopwatch.start();
-
+    _sessionStartedAt ??= DateTime.now();
+    _stopwatch.start();
     setState(() => _isRunning = true);
-    _ticker = Timer.periodic(
-      _mode == FocusMode.timer
-          ? const Duration(seconds: 1)
-          : const Duration(milliseconds: 200),
-      (_) {
-        if (!mounted) return;
-        if (_mode == FocusMode.timer) {
-          if (_remaining.inSeconds <= 1) {
-            _ticker?.cancel();
-            setState(() {
-              _remaining = Duration.zero;
-              _isRunning = false;
-            });
-            _completeSession(_selectedDuration.inMinutes);
-          } else {
-            setState(() {
-              _remaining -= const Duration(seconds: 1);
-            });
-          }
-        } else {
+
+    // A monotonic Stopwatch is the source of truth. The periodic timer only
+    // refreshes the UI, so background delays do not accumulate as timer drift.
+    _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) {
+      if (!mounted || !_isRunning) return;
+      final elapsed = _stopwatch.elapsed;
+
+      if (_mode == FocusMode.timer) {
+        final remaining = _selectedDuration - elapsed;
+        if (remaining <= Duration.zero) {
+          _ticker?.cancel();
+          _stopwatch.stop();
           setState(() {
-            _stopwatchElapsed = _stopwatch.elapsed;
+            _remaining = Duration.zero;
+            _isRunning = false;
           });
+          _completeSession(
+            minutes: _selectedDuration.inMinutes,
+            elapsedSeconds: _selectedDuration.inSeconds,
+          );
+        } else {
+          setState(() => _remaining = remaining);
         }
-      },
-    );
+      } else {
+        setState(() => _stopwatchElapsed = elapsed);
+      }
+    });
   }
 
   void _resetTimer() {
@@ -270,14 +296,31 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
       _isRunning = false;
       _remaining = _selectedDuration;
       _stopwatchElapsed = Duration.zero;
+      _sessionStartedAt = null;
     });
   }
 
-  Future<void> _completeSession(int minutes) async {
+  Future<void> _completeSession({
+    required int minutes,
+    required int elapsedSeconds,
+  }) async {
+    if (_isSavingSession || minutes < 1) return;
+
+    setState(() => _isSavingSession = true);
+    final completedAt = DateTime.now();
+    final startedAt = _sessionStartedAt ??
+        completedAt.subtract(Duration(seconds: elapsedSeconds));
+
     try {
       final updated = await FocusStatsStore.recordSession(
         current: _stats,
         minutes: minutes,
+        startedAt: startedAt,
+        completedAt: completedAt,
+        elapsedSeconds: elapsedSeconds,
+        mode: _mode == FocusMode.stopwatch ? 'stopwatch' : 'timer',
+        subject: _selectedSubject,
+        note: _sessionNote,
       );
       if (!mounted) return;
       setState(() => _stats = updated);
@@ -301,23 +344,40 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
           content: Text('Session finished, but stats could not be saved.'),
         ),
       );
+    } finally {
+      if (mounted) {
+        _ticker?.cancel();
+        _stopwatch
+          ..stop()
+          ..reset();
+        setState(() {
+          _isRunning = false;
+          _isSavingSession = false;
+          _remaining = _selectedDuration;
+          _stopwatchElapsed = Duration.zero;
+          _sessionStartedAt = null;
+          _sessionNote = '';
+        });
+      }
     }
   }
 
   Future<void> _saveStopwatchSession() async {
-    final minutes = (_stopwatchElapsed.inSeconds / 60).round();
+    final elapsed = _stopwatch.elapsed;
+    final minutes = elapsed.inMinutes;
     if (minutes < 1) return;
 
     _ticker?.cancel();
-    _stopwatch
-      ..stop()
-      ..reset();
+    _stopwatch.stop();
     setState(() {
       _isRunning = false;
-      _stopwatchElapsed = Duration.zero;
+      _stopwatchElapsed = elapsed;
     });
 
-    await _completeSession(minutes);
+    await _completeSession(
+      minutes: minutes,
+      elapsedSeconds: elapsed.inSeconds,
+    );
   }
 
   String _formatDuration(Duration duration) {
@@ -756,7 +816,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'This note stays on this screen only. Saving it with session history is part of the next data implementation step.',
+              'This note will be saved with the completed session in your local history.',
               style: TextStyle(
                 color: AppTheme.textSecondary,
                 fontSize: 11,
@@ -783,6 +843,20 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
   }
 
   Future<void> _confirmEndSession() async {
+    if (_isSavingSession || !_isRunning) return;
+    _ticker?.cancel();
+    _stopwatch.stop();
+    final elapsedAtPrompt = _stopwatch.elapsed;
+    setState(() {
+      _isRunning = false;
+      if (_mode == FocusMode.timer) {
+        _remaining = _selectedDuration - elapsedAtPrompt;
+        if (_remaining.isNegative) _remaining = Duration.zero;
+      } else {
+        _stopwatchElapsed = elapsedAtPrompt;
+      }
+    });
+
     final shouldEnd = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -804,21 +878,14 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
       ),
     );
 
-    if (!mounted || shouldEnd != true) return;
+    if (!mounted) return;
+    if (shouldEnd != true) {
+      _toggleTimer();
+      return;
+    }
 
-    final elapsed = _mode == FocusMode.timer
-        ? _selectedDuration - _remaining
-        : _stopwatch.elapsed;
+    final elapsed = _stopwatch.elapsed;
     final minutes = elapsed.inMinutes;
-
-    _ticker?.cancel();
-    _stopwatch.stop();
-    setState(() {
-      _isRunning = false;
-      if (_mode == FocusMode.stopwatch) {
-        _stopwatchElapsed = elapsed;
-      }
-    });
 
     if (minutes < 1) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -829,7 +896,10 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
       return;
     }
 
-    await _completeSession(minutes);
+    await _completeSession(
+      minutes: minutes,
+      elapsedSeconds: elapsed.inSeconds,
+    );
   }
 
   Widget _buildModeSelector() {
