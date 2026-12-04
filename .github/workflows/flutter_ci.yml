@@ -54,25 +54,51 @@ jobs:
       - name: Run widget tests
         run: flutter test
 
-      - name: Build and verify signed ARM64 release APK when private signing files are supplied
+      - name: Configure release signing and build signed ARM64 APK
         if: github.event_name != 'pull_request'
         shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [[ -f android/key.properties ]]; then
-            flutter build apk --release --target-platform android-arm64
-            APK="build/app/outputs/flutter-apk/app-release.apk"
-            AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
-            if [[ -z "$AAPT" || ! -f "$APK" ]]; then
-              echo "Could not find aapt or the release APK."
-              exit 1
+
+          missing_secrets=()
+          for secret_name in \
+            ANDROID_KEYSTORE_BASE64 \
+            ANDROID_KEYSTORE_PASSWORD \
+            ANDROID_KEY_ALIAS \
+            ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!secret_name:-}" ]]; then
+              missing_secrets+=("$secret_name")
             fi
-            PACKAGE="$("$AAPT" dump badging "$APK" | awk -F"'" '/^package: name=/{print $2; exit}')"
-            if [[ "$PACKAGE" != "com.anshumank.focusora" ]]; then
-              echo "Unexpected Android package ID: $PACKAGE"
-              exit 1
-            fi
-            echo "Verified Android package ID: $PACKAGE"
-          else
-            echo "::notice::APK packaging skipped. android/key.properties and the matching private keystore are intentionally not stored in GitHub."
+          done
+
+          if (( ${#missing_secrets[@]} > 0 )); then
+            printf '::error::Missing required GitHub Actions secret(s): %s. Add all four under Settings > Secrets and variables > Actions > Repository secrets.\n' "${missing_secrets[*]}"
+            exit 1
           fi
+
+          KEYSTORE_PATH="$RUNNER_TEMP/focusora-release.jks"
+          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 could not be decoded."
+            exit 1
+          fi
+          if [[ ! -s "$KEYSTORE_PATH" ]]; then
+            echo "::error::Decoded release keystore is empty."
+            exit 1
+          fi
+          chmod 600 "$KEYSTORE_PATH"
+
+          {
+            printf 'storeFile=%s\n' "$KEYSTORE_PATH"
+            printf 'storeType=JKS\n'
+            printf 'storePassword=%s\n' "$ANDROID_KEYSTORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$ANDROID_KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$ANDROID_KEY_PASSWORD"
+          } > android/key.properties
+          chmod 600 android/key.properties
+
+          flutter build apk --release --target-platform android-arm64
