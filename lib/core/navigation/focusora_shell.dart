@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../features/analytics/presentation/analytics_screen.dart';
-import '../../features/blocking/presentation/app_blocker_screen.dart';
 import '../../features/focus/presentation/focus_dashboard_screen.dart';
 import '../../features/focus/presentation/pomodoro_screen.dart';
 import '../../features/focus/presentation/session_history_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/settings/presentation/profile_screen.dart';
-import '../../features/settings/presentation/youtube_study_mode_screen.dart';
 import '../theme/app_theme.dart';
 
 class FocusOraShell extends StatefulWidget {
@@ -67,26 +65,6 @@ class _FocusOraShellState extends State<FocusOraShell> {
     );
   }
 
-  void _openYouTubeStudyMode() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const YouTubeStudyModeScreen(),
-      ),
-    );
-  }
-
-  void _openFocusShieldPreview() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => FocusModeActiveScreen(
-          onReturnToFocus: () {
-            Navigator.of(context).pop();
-            _selectTab(1);
-          },
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +81,7 @@ class _FocusOraShellState extends State<FocusOraShell> {
         ),
         onOpenCustomTimer: () => _launchFocus(openCustomTimer: true),
         onOpenAnalytics: () => _selectTab(2),
-        onOpenBlockers: () => _selectTab(3),
+        onOpenHistory: _openHistory,
       ),
       FocusDashboardScreen(
         key: ValueKey<int>(_focusLaunchVersion),
@@ -115,11 +93,7 @@ class _FocusOraShellState extends State<FocusOraShell> {
         onBackHome: () => _selectTab(0),
       ),
       AnalyticsScreen(onOpenHistory: _openHistory),
-      AppBlockerScreen(onPreviewShield: _openFocusShieldPreview),
-      ProfileScreen(
-        onOpenBlockers: () => _selectTab(3),
-        onOpenYouTubeStudyMode: _openYouTubeStudyMode,
-      ),
+      const ProfileScreen(),
     ];
 
     return Scaffold(
@@ -144,11 +118,6 @@ class _FocusOraShellState extends State<FocusOraShell> {
             icon: Icon(Icons.insights_outlined),
             selectedIcon: Icon(Icons.insights_rounded),
             label: 'Analytics',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.shield_outlined),
-            selectedIcon: Icon(Icons.shield_rounded),
-            label: 'Blockers',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),

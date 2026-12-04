@@ -47,30 +47,21 @@ The approved typography system is **Manrope Balanced v1.0**.
 - Android 12+ uses platform splash attributes; older Android versions use the launch-window drawable.
 - No artificial loading delay is added.
 
-## Point 2 — UI/UX screen layer
+## Approved product scope
 
-The UI layer now includes:
+FocusOra is a study-focus and productivity app. Its approved UI and feature scope includes:
 
-- First-run onboarding with a locally stored completion flag
-- Five-tab navigation: Home, Focus, Analytics, Blockers, Profile
-- Home dashboard with four quick-start entry points and an honest empty task state
-- Focus workspace with Focus Horizon, timer, stopwatch, subject selection, session note UI, and end-session confirmation
-- Pomodoro setup with Focus, Short Break and Long Break views
-- Analytics overview showing saved lifetime totals and explicit empty states where session-level data is not available
-- App Blocker screen and Focus Mode Active preview
-- Profile/settings and the planned YouTube Study Mode screen
-- Session completion summary based on values actually saved by the current focus store
+- First-run onboarding and four-tab navigation: Home, Focus, Analytics, Profile
+- Home dashboard with Pomodoro, Deep Focus, Stopwatch, and Custom Timer quick starts
+- Focus Horizon timer and stopwatch workspace
+- Pomodoro focus / short break / long break cycles
+- Session completion, subject notes, and local session records
+- Session history, XP, streaks, weekly activity, and subject analytics
+- Profile and timer preferences
 
-### UI that is visible but not connected yet
+**Explicit exclusions:** app blocking, website blocking, Accessibility Service, VPN-based blocking, and YouTube restrictions / YouTube Study Mode. Do not add screens, routes, permissions, native services, or dependencies for these features.
 
-- Automatic Pomodoro work/break cycles
-- Native app interception and app selection
-- YouTube restrictions
-- Notifications and cloud sync
-- Persistent task planning and session-note history
-- Daily, weekly, and subject/category charts
-
-These are intentionally not represented as working features before their implementation stages.
+Cloud sync, backup/export, notifications, and task planning are not assumed MVP features; each needs a separate product decision.
 
 ## Current implementation
 
@@ -99,6 +90,5 @@ The repository includes a GitHub Actions workflow that runs analysis, tests, and
 ## UI/UX completion additions
 
 - Home quick-start cards now send Deep Focus, Stopwatch, and Custom Timer into the matching focus mode instead of merely opening a generic timer.
-- Analytics includes a Session History route. Its page displays saved aggregate totals and explicitly explains that individual session entries are not yet stored.
-- Session notes are explicitly temporary until the session-record model is introduced.
+- Analytics and Session History are connected to locally saved session records.
 - CI treats analyzer infos as non-fatal while preserving failure on warnings and errors; tests and Android debug build remain required.

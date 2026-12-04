@@ -4,14 +4,7 @@ import '../../../core/branding/focusora_brand.dart';
 import '../../../core/theme/app_theme.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({
-    super.key,
-    required this.onOpenBlockers,
-    required this.onOpenYouTubeStudyMode,
-  });
-
-  final VoidCallback onOpenBlockers;
-  final VoidCallback onOpenYouTubeStudyMode;
+  const ProfileScreen({super.key});
 
   void _showNotReady(BuildContext context, String feature) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -85,12 +78,6 @@ class ProfileScreen extends StatelessWidget {
             onTap: () => _showNotReady(context, 'Timer preferences'),
           ),
           _SettingsTile(
-            icon: Icons.shield_outlined,
-            title: 'Blocked apps',
-            subtitle: 'Manage your distraction list',
-            onTap: onOpenBlockers,
-          ),
-          _SettingsTile(
             icon: Icons.notifications_none_rounded,
             title: 'Notifications',
             subtitle: 'Session alerts and reminders',
@@ -107,15 +94,6 @@ class ProfileScreen extends StatelessWidget {
               size: 18,
             ),
             onTap: () => _showNotReady(context, 'Theme selection'),
-          ),
-          const SizedBox(height: 18),
-          const _SettingsSectionTitle('Study tools'),
-          _SettingsTile(
-            icon: Icons.play_circle_outline_rounded,
-            title: 'YouTube Study Mode',
-            subtitle: 'Hide distracting parts of YouTube',
-            trailing: const _PlannedTag(),
-            onTap: onOpenYouTubeStudyMode,
           ),
           const SizedBox(height: 18),
           const _SettingsSectionTitle('Data & support'),
@@ -240,17 +218,3 @@ class _ComingSoonTag extends StatelessWidget {
       );
 }
 
-class _PlannedTag extends StatelessWidget {
-  const _PlannedTag();
-
-  @override
-  Widget build(BuildContext context) => const Text(
-        'PLANNED',
-        style: TextStyle(
-          color: AppTheme.warning,
-          fontSize: 8,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.6,
-        ),
-      );
-}

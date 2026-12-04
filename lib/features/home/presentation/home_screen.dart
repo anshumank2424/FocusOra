@@ -12,7 +12,7 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenStopwatch,
     required this.onOpenCustomTimer,
     required this.onOpenAnalytics,
-    required this.onOpenBlockers,
+    required this.onOpenHistory,
   });
 
   final VoidCallback onOpenPomodoro;
@@ -20,7 +20,7 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onOpenStopwatch;
   final VoidCallback onOpenCustomTimer;
   final VoidCallback onOpenAnalytics;
-  final VoidCallback onOpenBlockers;
+  final VoidCallback onOpenHistory;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -201,9 +201,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: widget.onOpenBlockers,
-                      icon: const Icon(Icons.shield_outlined, size: 18),
-                      label: const Text('Blockers'),
+                      onPressed: widget.onOpenHistory,
+                      icon: const Icon(Icons.history_rounded, size: 18),
+                      label: const Text('Session history'),
                     ),
                   ),
                 ],
