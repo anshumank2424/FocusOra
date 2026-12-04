@@ -54,91 +54,13 @@ jobs:
       - name: Run widget tests
         run: flutter test
 
-      # This is a development signing key, not the production Play Store key.
-      # Persist it across CI runs so APK updates keep the same signature.
-      - name: Restore stable development signing key
-        if: github.event_name != 'pull_request'
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: focusora-dev-signing-key-v1
-
-      - name: Regenerate launcher icons from the verified brand mark
+      - name: Build signed ARM64 release APK when private signing files are supplied
         if: github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y imagemagick
-
-          # The previous launcher foreground and wordmark files were corrupt.
-          # Use the verified, bundled FocusOra mark and rebuild both Android
-          # launcher resources with valid image files.
-          magick identify assets/branding/focusora-mark.webp
-          magick -size 192x192 xc:none \
-            \( assets/branding/focusora-mark.webp -resize 124x124 \) \
-            -gravity center -composite -quality 100 \
-            android/app/src/main/res/drawable-nodpi/focusora_launcher_foreground.webp
-          magick -size 192x192 xc:'#03040D' \
-            \( assets/branding/focusora-mark.webp -resize 146x146 \) \
-            -gravity center -composite \
-            PNG32:android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-
-          magick identify android/app/src/main/res/drawable-nodpi/focusora_launcher_foreground.webp
-          magick identify android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-
-      - name: Build safe sideload preview APKs
-        if: github.event_name != 'pull_request'
-        run: |
-          flutter build apk \
-            --flavor sideload \
-            --release \
-            --split-per-abi \
-            --target-platform android-arm,android-arm64
-
-      - name: Verify preview APK contains no app-blocker code or AccessibilityService
-        if: github.event_name != 'pull_request'
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK="build/app/outputs/flutter-apk/app-arm64-v8a-sideload-release.apk"
-          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
-          if [[ -z "$AAPT" || ! -f "$APK" ]]; then
-            echo "Could not find aapt or the ARM64 preview APK."
-            exit 1
+          if [[ -f android/key.properties ]]; then
+            flutter build apk --release --target-platform android-arm64
+          else
+            echo "::notice::APK packaging skipped. android/key.properties and the matching private keystore are intentionally not stored in GitHub."
           fi
-
-          MANIFEST="$("$AAPT" dump xmltree "$APK" AndroidManifest.xml)"
-          if grep -E "FocusOraAccessibilityService|FocusOraBlockingActivity|BIND_ACCESSIBILITY_SERVICE|focusora_accessibility_service" <<< "$MANIFEST"; then
-            echo "Preview APK is unsafe: AccessibilityService metadata was found."
-            exit 1
-          fi
-
-          if unzip -p "$APK" classes.dex | strings | grep -E "FocusOraAccessibilityService|FocusOraBlockingActivity"; then
-            echo "Preview APK is unsafe: app-blocker classes were compiled into the APK."
-            exit 1
-          fi
-
-          PACKAGE="$("$AAPT" dump badging "$APK" | awk -F"'" '/^package: name=/{print $2; exit}')"
-          if [[ "$PACKAGE" != "com.example.focusora.preview" ]]; then
-            echo "Unexpected preview package ID: $PACKAGE"
-            exit 1
-          fi
-
-          echo "Verified: preview APK has no AccessibilityService, blocker classes, or blocker manifest registration."
-
-      - name: Upload ARM64 release APK
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: focusora-sideload-preview-arm64-apk
-          path: build/app/outputs/flutter-apk/app-arm64-v8a-sideload-release.apk
-          retention-days: 7
-
-      - name: Upload ARMv7 release APK
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: focusora-sideload-preview-armeabi-v7a-apk
-          path: build/app/outputs/flutter-apk/app-armeabi-v7a-sideload-release.apk
-          retention-days: 7

@@ -1,0 +1,7 @@
+# Copy this file to android/key.properties and fill in your local values.
+# Keep android/key.properties and the referenced keystore out of version control.
+storeFile=focusora-release.jks
+storeType=JKS
+storePassword=REPLACE_WITH_YOUR_STORE_PASSWORD
+keyAlias=focusora-release
+keyPassword=REPLACE_WITH_YOUR_KEY_PASSWORD
