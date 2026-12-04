@@ -94,3 +94,11 @@ flutter build apk --debug
 `feat/focusora-focus-foundation`
 
 The repository includes a GitHub Actions workflow that runs analysis, tests, and a debug Android build on pushes and pull requests.
+
+
+## UI/UX completion additions
+
+- Home quick-start cards now send Deep Focus, Stopwatch, and Custom Timer into the matching focus mode instead of merely opening a generic timer.
+- Analytics includes a Session History route. Its page displays saved aggregate totals and explicitly explains that individual session entries are not yet stored.
+- Session notes are explicitly temporary until the session-record model is introduced.
+- CI treats analyzer infos as non-fatal while preserving failure on warnings and errors; tests and Android debug build remain required.

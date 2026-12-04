@@ -83,6 +83,13 @@ void main() {
     await tester.tap(find.text('Analytics'));
     await tester.pumpAndSettle();
     expect(find.text('A clear view of your effort.'), findsOneWidget);
+    await tester.ensureVisible(find.text('View session history'));
+    await tester.tap(find.text('View session history'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your focus, over time.'), findsOneWidget);
+    expect(find.text('Detailed history is not available yet'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Blockers'));
     await tester.pumpAndSettle();

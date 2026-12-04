@@ -4,7 +4,12 @@ import '../../../core/theme/app_theme.dart';
 import '../../focus/data/local/focus_stats_store.dart';
 
 class AnalyticsScreen extends StatefulWidget {
-  const AnalyticsScreen({super.key});
+  const AnalyticsScreen({
+    super.key,
+    required this.onOpenHistory,
+  });
+
+  final VoidCallback onOpenHistory;
 
   @override
   State<AnalyticsScreen> createState() => _AnalyticsScreenState();
@@ -94,6 +99,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   ],
                 );
               },
+            ),
+            const SizedBox(height: 17),
+            OutlinedButton.icon(
+              onPressed: widget.onOpenHistory,
+              icon: const Icon(Icons.history_rounded, size: 18),
+              label: const Text('View session history'),
             ),
             const SizedBox(height: 20),
             const _ChartPlaceholder(

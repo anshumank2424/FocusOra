@@ -15,10 +15,18 @@ class FocusDashboardScreen extends StatefulWidget {
     super.key,
     this.onOpenAnalytics,
     this.onBackHome,
+    this.initialDurationMinutes = 25,
+    this.initialStopwatch = false,
+    this.startImmediately = false,
+    this.openCustomTimerOnStart = false,
   });
 
   final VoidCallback? onOpenAnalytics;
   final VoidCallback? onBackHome;
+  final int initialDurationMinutes;
+  final bool initialStopwatch;
+  final bool startImmediately;
+  final bool openCustomTimerOnStart;
 
   @override
   State<FocusDashboardScreen> createState() => _FocusDashboardScreenState();
@@ -40,10 +48,32 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
   String _selectedSubject = 'Self Study';
   String _sessionNote = '';
 
+  bool _initialLaunchHandled = false;
+
   @override
   void initState() {
     super.initState();
+    _mode = widget.initialStopwatch ? FocusMode.stopwatch : FocusMode.timer;
+    _selectedDuration = Duration(minutes: widget.initialDurationMinutes);
+    _remaining = _selectedDuration;
     _loadStats();
+  }
+
+  void _handleInitialLaunch() {
+    if (_initialLaunchHandled) return;
+    _initialLaunchHandled = true;
+    if (!widget.startImmediately && !widget.openCustomTimerOnStart) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (widget.openCustomTimerOnStart) {
+        _chooseCustomTimer();
+      } else if (widget.initialStopwatch) {
+        _startStopwatch();
+      } else {
+        _startTimerForMinutes(widget.initialDurationMinutes);
+      }
+    });
   }
 
   @override
@@ -61,9 +91,11 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
         _stats = stats;
         _isLoadingStats = false;
       });
+      _handleInitialLaunch();
     } catch (_) {
       if (!mounted) return;
       setState(() => _isLoadingStats = false);
+      _handleInitialLaunch();
     }
   }
 
@@ -705,14 +737,29 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppTheme.elevatedSurface,
         title: const Text('Session note'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLines: 3,
-          maxLength: 160,
-          decoration: const InputDecoration(
-            hintText: 'What are you focusing on?',
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: controller,
+              autofocus: true,
+              maxLines: 3,
+              maxLength: 160,
+              decoration: const InputDecoration(
+                hintText: 'What are you focusing on?',
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'This note stays on this screen only. Saving it with session history is part of the next data implementation step.',
+              style: TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 11,
+                height: 1.4,
+              ),
+            ),
+          ],
         ),
         actions: [
           TextButton(

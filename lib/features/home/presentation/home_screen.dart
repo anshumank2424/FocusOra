@@ -7,14 +7,18 @@ import '../../focus/data/local/focus_stats_store.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
-    required this.onOpenFocus,
     required this.onOpenPomodoro,
+    required this.onOpenDeepFocus,
+    required this.onOpenStopwatch,
+    required this.onOpenCustomTimer,
     required this.onOpenAnalytics,
     required this.onOpenBlockers,
   });
 
-  final VoidCallback onOpenFocus;
   final VoidCallback onOpenPomodoro;
+  final VoidCallback onOpenDeepFocus;
+  final VoidCallback onOpenStopwatch;
+  final VoidCallback onOpenCustomTimer;
   final VoidCallback onOpenAnalytics;
   final VoidCallback onOpenBlockers;
 
@@ -128,19 +132,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     icon: Icons.auto_awesome_rounded,
                     title: 'Deep Focus',
                     subtitle: 'Longer focus sessions',
-                    onTap: widget.onOpenFocus,
+                    onTap: widget.onOpenDeepFocus,
                   ),
                   _QuickStartCard(
                     icon: Icons.av_timer_rounded,
                     title: 'Stopwatch',
                     subtitle: 'Open-ended focus',
-                    onTap: widget.onOpenFocus,
+                    onTap: widget.onOpenStopwatch,
                   ),
                   _QuickStartCard(
                     icon: Icons.tune_rounded,
                     title: 'Custom timer',
                     subtitle: 'Set your own duration',
-                    onTap: widget.onOpenFocus,
+                    onTap: widget.onOpenCustomTimer,
                   ),
                 ],
               ),

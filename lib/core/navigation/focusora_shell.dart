@@ -4,6 +4,7 @@ import '../../features/analytics/presentation/analytics_screen.dart';
 import '../../features/blocking/presentation/app_blocker_screen.dart';
 import '../../features/focus/presentation/focus_dashboard_screen.dart';
 import '../../features/focus/presentation/pomodoro_screen.dart';
+import '../../features/focus/presentation/session_history_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/settings/presentation/profile_screen.dart';
 import '../../features/settings/presentation/youtube_study_mode_screen.dart';
@@ -18,9 +19,38 @@ class FocusOraShell extends StatefulWidget {
 
 class _FocusOraShellState extends State<FocusOraShell> {
   int _selectedIndex = 0;
+  int _focusLaunchVersion = 0;
+  int _focusLaunchDuration = 25;
+  bool _focusLaunchStopwatch = false;
+  bool _focusLaunchImmediately = false;
+  bool _focusLaunchCustom = false;
 
   void _selectTab(int index) {
     if (mounted) setState(() => _selectedIndex = index);
+  }
+
+  void _launchFocus({
+    int durationMinutes = 25,
+    bool stopwatch = false,
+    bool startImmediately = false,
+    bool openCustomTimer = false,
+  }) {
+    setState(() {
+      _selectedIndex = 1;
+      _focusLaunchVersion++;
+      _focusLaunchDuration = durationMinutes;
+      _focusLaunchStopwatch = stopwatch;
+      _focusLaunchImmediately = startImmediately;
+      _focusLaunchCustom = openCustomTimer;
+    });
+  }
+
+  void _openHistory() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const SessionHistoryScreen(),
+      ),
+    );
   }
 
   void _openPomodoro() {
@@ -29,7 +59,7 @@ class _FocusOraShellState extends State<FocusOraShell> {
         builder: (_) => PomodoroScreen(
           onUseFocusTimer: () {
             Navigator.of(context).pop();
-            _selectTab(1);
+            _launchFocus(durationMinutes: 25);
           },
         ),
       ),
@@ -61,16 +91,29 @@ class _FocusOraShellState extends State<FocusOraShell> {
   Widget build(BuildContext context) {
     final pages = <Widget>[
       HomeScreen(
-        onOpenFocus: () => _selectTab(1),
         onOpenPomodoro: _openPomodoro,
+        onOpenDeepFocus: () => _launchFocus(
+          durationMinutes: 50,
+          startImmediately: true,
+        ),
+        onOpenStopwatch: () => _launchFocus(
+          stopwatch: true,
+          startImmediately: true,
+        ),
+        onOpenCustomTimer: () => _launchFocus(openCustomTimer: true),
         onOpenAnalytics: () => _selectTab(2),
         onOpenBlockers: () => _selectTab(3),
       ),
       FocusDashboardScreen(
+        key: ValueKey<int>(_focusLaunchVersion),
+        initialDurationMinutes: _focusLaunchDuration,
+        initialStopwatch: _focusLaunchStopwatch,
+        startImmediately: _focusLaunchImmediately,
+        openCustomTimerOnStart: _focusLaunchCustom,
         onOpenAnalytics: () => _selectTab(2),
         onBackHome: () => _selectTab(0),
       ),
-      const AnalyticsScreen(),
+      AnalyticsScreen(onOpenHistory: _openHistory),
       AppBlockerScreen(onPreviewShield: _openFocusShieldPreview),
       ProfileScreen(
         onOpenBlockers: () => _selectTab(3),
