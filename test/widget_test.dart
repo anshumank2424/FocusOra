@@ -190,8 +190,9 @@ void main() {
     );
     expect(find.text('Your progress, at a glance.'), findsOneWidget);
 
-    final analyticsScroll = find.byKey(
-      const ValueKey<String>('focusora-analytics-scroll'),
+    final analyticsScroll = find.descendant(
+      of: find.byKey(const ValueKey<String>('focusora-analytics-scroll')),
+      matching: find.byType(Scrollable),
     );
     await tester.scrollUntilVisible(
       find.text('Lifetime XP'),
