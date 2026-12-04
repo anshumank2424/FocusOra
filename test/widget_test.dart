@@ -126,7 +126,7 @@ void main() {
       find.byKey(const ValueKey<String>('focusora-brand-mark')),
       findsOneWidget,
     );
-    expect(find.text('Today’s Focus'), findsOneWidget);
+    expect(find.text('YOUR FOCUS HORIZON'), findsOneWidget);
     expect(find.text('Quick Start'), findsOneWidget);
     expect(find.text('Pomodoro'), findsOneWidget);
     expect(find.text('Plan'), findsOneWidget);
@@ -245,7 +245,7 @@ void main() {
 
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
-    expect(find.text('Today’s Focus'), findsOneWidget);
+    expect(find.text('YOUR FOCUS HORIZON'), findsOneWidget);
   });
 
   testWidgets('custom focus duration can be entered without a disposal error',
