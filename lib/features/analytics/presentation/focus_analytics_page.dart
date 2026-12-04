@@ -140,7 +140,7 @@ class _FocusAnalyticsPageState extends ConsumerState<FocusAnalyticsPage> {
                     const Text(
                       'Breaks, paused sessions and unfinished sessions are not included in focus totals.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: FocusOraColors.textSecondary, fontSize: 10, height: 1.4),
+                      style: TextStyle(color: FocusOraColors.textSecondary, fontSize: 11, height: 1.4),
                     ),
                   ],
                 );
@@ -182,7 +182,7 @@ class _PeriodSelector extends StatelessWidget {
           children: <Widget>[
             Text(
               period == _AnalyticsPeriod.week ? 'This Week' : 'This Month',
-              style: const TextStyle(color: FocusOraColors.textPrimary, fontSize: 10, fontWeight: FontWeight.w700),
+              style: const TextStyle(color: FocusOraColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w700),
             ),
             const SizedBox(width: 5),
             const Icon(Icons.keyboard_arrow_down_rounded, size: 15, color: FocusOraColors.textSecondary),
@@ -225,7 +225,7 @@ class _FocusTimeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('Focus Time · $periodLabel', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+          Text('Focus Time · $periodLabel', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Text(
             focusDuration,
@@ -237,7 +237,7 @@ class _FocusTimeCard extends StatelessWidget {
             children: <Widget>[
               const Icon(Icons.trending_up_rounded, size: 13, color: FocusOraColors.success),
               const SizedBox(width: 4),
-              Expanded(child: Text(comparison, style: const TextStyle(color: FocusOraColors.success, fontSize: 10, fontWeight: FontWeight.w600))),
+              Expanded(child: Text(comparison, style: const TextStyle(color: FocusOraColors.success, fontSize: 11, fontWeight: FontWeight.w600))),
               Text('$sessions sessions', style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 10)),
             ],
           ),
@@ -459,7 +459,7 @@ class _CategoryBreakdown extends StatelessWidget {
                     Container(width: 8, height: 8, decoration: BoxDecoration(color: _colors[index % _colors.length], shape: BoxShape.circle)),
                     const SizedBox(width: 7),
                     Expanded(child: Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10))),
-                    Text('${(item.share * 100).round()}%', style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 10, fontWeight: FontWeight.w700)),
+                    Text('${(item.share * 100).round()}%', style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
                   ],
                 ),
               );
@@ -511,7 +511,7 @@ class _MetricTile extends StatelessWidget {
         const SizedBox(height: 6),
         Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
-        Text(detail, style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 9, height: 1.3)),
+        Text(detail, style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 11, height: 1.3)),
       ],
     ),
   );
@@ -640,7 +640,7 @@ class _NoticeCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       border: Border.all(color: FocusOraColors.accent.withAlpha(45)),
     ),
-    child: Text(message, style: const TextStyle(color: FocusOraColors.accent, fontSize: 10, height: 1.4)),
+    child: Text(message, style: const TextStyle(color: FocusOraColors.accent, fontSize: 11, height: 1.4)),
   );
 }
 
