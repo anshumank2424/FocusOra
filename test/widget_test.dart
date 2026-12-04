@@ -117,34 +117,6 @@ void main() {
     expect(find.text('YOUR FOCUS HORIZON'), findsOneWidget);
     expect(find.text('Quick Start'), findsOneWidget);
 
-    final overflowingRows = <String>[];
-    for (final element in tester.allElements) {
-      final renderObject = element.renderObject;
-      if (renderObject is! RenderFlex || renderObject.direction != Axis.horizontal) {
-        continue;
-      }
-      RenderBox? child = renderObject.firstChild;
-      while (child != null) {
-        final data = child.parentData! as FlexParentData;
-        final right = data.offset.dx + child.size.width;
-        if (right > renderObject.size.width + 0.5) {
-          final path = <String>[];
-          var ancestorCount = 0;
-          element.visitAncestorElements((ancestor) {
-            path.add(ancestor.widget.runtimeType.toString());
-            ancestorCount += 1;
-            return ancestorCount < 12;
-          });
-          overflowingRows.add(
-            'ROW ${renderObject.size} childRight=$right '
-            'childSize=${child.size} path=${path.join(' > ')}',
-          );
-          break;
-        }
-        child = data.nextSibling;
-      }
-    }
-    debugPrint('FOCUSORA OVERFLOW ROWS: ${overflowingRows.join('\n')}');
     expect(tester.takeException(), isNull);
   });
 
@@ -175,8 +147,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      const ProviderScope(
-        child: FocusOraApp(initialLocation: '/analytics'),
+      ProviderScope(
+        key: const ValueKey<String>('analytics-root'),
+        child: const FocusOraApp(initialLocation: '/analytics'),
       ),
     );
     await tester.pumpAndSettle();
@@ -184,8 +157,9 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(
-      const ProviderScope(
-        child: FocusOraApp(initialLocation: '/history'),
+      ProviderScope(
+        key: const ValueKey<String>('history-root'),
+        child: const FocusOraApp(initialLocation: '/history'),
       ),
     );
     await tester.pumpAndSettle();
