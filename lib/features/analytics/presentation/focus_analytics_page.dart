@@ -238,7 +238,7 @@ class _FocusTimeCard extends StatelessWidget {
               const Icon(Icons.trending_up_rounded, size: 13, color: FocusOraColors.success),
               const SizedBox(width: 4),
               Expanded(child: Text(comparison, style: const TextStyle(color: FocusOraColors.success, fontSize: 11, fontWeight: FontWeight.w600))),
-              Text('$sessions sessions', style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 10)),
+              Text('$sessions sessions', style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 11)),
             ],
           ),
           const SizedBox(height: 14),
@@ -262,7 +262,7 @@ class _ChartDayLabels extends StatelessWidget {
     if (!monthly) {
       return Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: days.map((day) => Text(day.shortLabel.substring(0, 1), style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 9))).toList(growable: false),
+        children: days.map((day) => Text(day.shortLabel.substring(0, 1), style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 11))).toList(growable: false),
       );
     }
     final labels = <Widget>[];
@@ -273,7 +273,7 @@ class _ChartDayLabels extends StatelessWidget {
         child: Text(
           visible ? day.toString() : '',
           textAlign: TextAlign.center,
-          style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 8),
+          style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 11),
         ),
       ));
     }
@@ -329,7 +329,7 @@ class _SectionCard extends StatelessWidget {
       children: <Widget>[
         Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
         const SizedBox(height: 3),
-        Text(subtitle, style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 10)),
+        Text(subtitle, style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 11)),
         const SizedBox(height: 14),
         child,
       ],
@@ -357,8 +357,8 @@ class _FocusTrendChart extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            Text(monthly ? 'Day 1' : 'Mon', style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 9)),
-            Text(monthly ? 'Day ${days.length}' : 'Sun', style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 9)),
+            Text(monthly ? 'Day 1' : 'Mon', style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 11)),
+            Text(monthly ? 'Day ${days.length}' : 'Sun', style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 11)),
           ],
         ),
       ],
@@ -441,7 +441,7 @@ class _CategoryBreakdown extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Text(categories.length.toString(), style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
-                  const Text('categories', style: TextStyle(color: FocusOraColors.textSecondary, fontSize: 9)),
+                  const Text('categories', style: TextStyle(color: FocusOraColors.textSecondary, fontSize: 11)),
                 ],
               ),
             ),
@@ -458,7 +458,7 @@ class _CategoryBreakdown extends StatelessWidget {
                   children: <Widget>[
                     Container(width: 8, height: 8, decoration: BoxDecoration(color: _colors[index % _colors.length], shape: BoxShape.circle)),
                     const SizedBox(width: 7),
-                    Expanded(child: Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10))),
+                    Expanded(child: Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11))),
                     Text('${(item.share * 100).round()}%', style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
                   ],
                 ),
@@ -507,7 +507,7 @@ class _MetricTile extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(label, style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 10)),
+        Text(label, style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 11)),
         const SizedBox(height: 6),
         Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
@@ -557,14 +557,14 @@ class _AchievementList extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 3),
-                  Text(item.description, style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 9)),
+                  Text(item.description, style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 11)),
                   const SizedBox(height: 7),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: LinearProgressIndicator(value: item.progress, minHeight: 5, backgroundColor: FocusOraColors.surfaceHighest, valueColor: AlwaysStoppedAnimation<Color>(accent)),
                   ),
                   const SizedBox(height: 3),
-                  Text(item.progressLabel, style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 8)),
+                  Text(item.progressLabel, style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 11)),
                 ],
               ),
             ),
@@ -597,7 +597,7 @@ class _ModeBreakdown extends StatelessWidget {
             Row(
               children: <Widget>[
                 Expanded(child: Text(mode.mode.label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700))),
-                Text(formatDuration(mode.focusSeconds), style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 10)),
+                Text(formatDuration(mode.focusSeconds), style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 11)),
               ],
             ),
             const SizedBox(height: 6),
@@ -606,7 +606,7 @@ class _ModeBreakdown extends StatelessWidget {
               child: LinearProgressIndicator(value: mode.focusSeconds / maximum, minHeight: 6, backgroundColor: FocusOraColors.surfaceHighest, valueColor: const AlwaysStoppedAnimation<Color>(FocusOraColors.secondary)),
             ),
             const SizedBox(height: 4),
-            Text('${mode.completedSessions} completed', style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 9)),
+            Text('${mode.completedSessions} completed', style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 11)),
           ],
         ),
       )).toList(growable: false),
