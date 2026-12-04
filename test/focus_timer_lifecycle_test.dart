@@ -242,7 +242,7 @@ void main() {
       // The callback persists asynchronously. Pump real event-loop time and
       // Flutter frames until the completion route is actually mounted.
       for (var attempt = 0;
-          attempt < 10 &&
+          attempt < 50 &&
               find.byType(SessionCompletedScreen).evaluate().isEmpty;
           attempt++) {
         await tester.runAsync(
@@ -251,6 +251,12 @@ void main() {
         await tester.pump();
       }
 
+      // A persistence failure is surfaced by this screen-level message.
+      // Check it after the async operation has had time to complete.
+      expect(
+        find.text('Session finished, but stats could not be saved.'),
+        findsNothing,
+      );
       final sessions = await FocusStatsStore.loadSessions(limit: 10);
       expect(sessions, hasLength(1));
       await tester.pumpAndSettle();
