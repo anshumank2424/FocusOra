@@ -287,12 +287,13 @@ class DashboardPage extends ConsumerWidget {
                             );
                           },
                         ),
-                        if (session.isRunning) ...<Widget>[
+                        if (session.sessionStartedAtUtc != null && !session.isComplete) ...<Widget>[
                           const SizedBox(height: 19),
                           _ResumeSessionCard(
                             time: session.mode.isCountdown
                                 ? _formatDuration(session.remainingSeconds)
                                 : _formatDuration(session.elapsedSeconds),
+                            label: session.isRunning ? 'Return to active session' : 'Resume paused session',
                             onTap: () => context.push('/focus'),
                           ),
                         ],
@@ -303,7 +304,7 @@ class DashboardPage extends ConsumerWidget {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: FocusOraColors.textSecondary,
-                              fontSize: 9,
+                              fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.15,
                             ),
@@ -325,15 +326,11 @@ class DashboardPage extends ConsumerWidget {
   Widget _buildHeader() {
     return Row(
       children: <Widget>[
-        SizedBox(
-          width: 230,
-          height: 57,
-          child: const FocusOraBrandLockup(
-            key: ValueKey<String>('focusora-brand-lockup'),
-            iconSize: 39,
-            fontSize: 23,
-            spacing: 9,
-          ),
+        const FocusOraBrandLockup(
+          key: ValueKey<String>('focusora-brand-lockup'),
+          iconSize: 37,
+          fontSize: 22,
+          spacing: 8,
         ),
         const Spacer(),
         Container(
@@ -392,109 +389,245 @@ class _TodayFocusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(17, 16, 17, 16),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(19, 18, 19, 16),
       decoration: BoxDecoration(
-        color: FocusOraColors.surface,
-        borderRadius: BorderRadius.circular(21),
-        border: Border.all(color: Colors.white.withAlpha(17)),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            Color(0xFF19152A),
+            FocusOraColors.surface,
+            Color(0xFF11111D),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: FocusOraColors.secondary.withAlpha(32)),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: FocusOraColors.primary.withAlpha(17),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: FocusOraColors.primary.withAlpha(22),
+            blurRadius: 26,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                const Text(
-                  'Today’s Focus',
+          Row(
+            children: <Widget>[
+              const Icon(
+                Icons.wb_twilight_rounded,
+                color: FocusOraColors.secondary,
+                size: 17,
+              ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'YOUR FOCUS HORIZON',
                   style: TextStyle(
                     color: FocusOraColors.textSecondary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  focusDuration,
-                  key: const ValueKey<String>('today-focus-duration'),
-                  style: const TextStyle(
-                    fontSize: 26,
+                    fontSize: 10,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -0.8,
+                    letterSpacing: 1.15,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'of ${_formatGoal(goalMinutes)} goal',
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: FocusOraColors.primary.withAlpha(34),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: FocusOraColors.primary.withAlpha(65)),
+                ),
+                child: Text(
+                  '$percentage% OF GOAL',
                   style: const TextStyle(
-                    color: FocusOraColors.textSecondary,
-                    fontSize: 11,
+                    color: FocusOraColors.secondary,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.35,
                   ),
                 ),
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: onEditGoal,
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(0, 30),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    foregroundColor: FocusOraColors.secondary,
-                  ),
-                  child: const Text('Edit daily goal'),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 83,
-            height: 83,
-            child: Stack(
-              alignment: Alignment.center,
-              children: <Widget>[
-                SizedBox.expand(
-                  child: CircularProgressIndicator(
-                    value: progress,
-                    strokeWidth: 6,
-                    backgroundColor: FocusOraColors.surfaceHighest,
-                    valueColor: const AlwaysStoppedAnimation<Color>(
-                      FocusOraColors.primary,
-                    ),
-                    strokeCap: StrokeCap.round,
-                  ),
-                ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
+          const SizedBox(height: 15),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      '$percentage%',
+                      focusDuration,
+                      key: const ValueKey<String>('today-focus-duration'),
                       style: const TextStyle(
-                        fontSize: 19,
+                        fontSize: 31,
+                        height: 1.05,
                         fontWeight: FontWeight.w800,
+                        letterSpacing: -1.1,
+                        fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
                       ),
                     ),
-                    const Text(
-                      'of goal',
-                      style: TextStyle(
+                    const SizedBox(height: 5),
+                    Text(
+                      'of ${_formatGoal(goalMinutes)} daily goal',
+                      style: const TextStyle(
                         color: FocusOraColors.textSecondary,
-                        fontSize: 8,
+                        fontSize: 12,
                       ),
                     ),
                   ],
                 ),
-              ],
+              ),
+              TextButton(
+                onPressed: onEditGoal,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  minimumSize: const Size(0, 38),
+                  tapTargetSize: MaterialTapTargetSize.padded,
+                ),
+                child: const Text('Edit goal'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            height: 70,
+            child: CustomPaint(
+              painter: _FocusHorizonPainter(progress: progress),
             ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: <Widget>[
+              const Expanded(
+                child: Text(
+                  'TODAY',
+                  style: TextStyle(
+                    color: FocusOraColors.textSecondary,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.9,
+                  ),
+                ),
+              ),
+              Text(
+                '$completedMinutes / $goalMinutes min',
+                style: const TextStyle(
+                  color: FocusOraColors.textSecondary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
+}
+
+class _FocusHorizonPainter extends CustomPainter {
+  const _FocusHorizonPainter({required this.progress});
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+
+    final bounds = Offset.zero & size;
+    final horizon = Path()
+      ..moveTo(0, size.height * 0.78)
+      ..cubicTo(
+        size.width * 0.20,
+        size.height * 0.78,
+        size.width * 0.29,
+        size.height * 0.22,
+        size.width * 0.51,
+        size.height * 0.43,
+      )
+      ..cubicTo(
+        size.width * 0.72,
+        size.height * 0.65,
+        size.width * 0.82,
+        size.height * 0.18,
+        size.width,
+        size.height * 0.24,
+      );
+
+    final glowArea = Path.from(horizon)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+
+    canvas.drawPath(
+      glowArea,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            FocusOraColors.primary.withAlpha(42),
+            FocusOraColors.primary.withAlpha(0),
+          ],
+        ).createShader(bounds),
+    );
+
+    canvas.drawPath(
+      horizon,
+      Paint()
+        ..color = FocusOraColors.surfaceHighest
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round,
+    );
+
+    final metrics = horizon.computeMetrics().toList(growable: false);
+    if (metrics.isEmpty) return;
+    final metric = metrics.first;
+    final safeProgress = progress.clamp(0.0, 1.0).toDouble();
+    final activePath = metric.extractPath(0, metric.length * safeProgress);
+
+    canvas.drawPath(
+      activePath,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: <Color>[
+            FocusOraColors.primary,
+            FocusOraColors.secondary,
+          ],
+        ).createShader(bounds)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.4
+        ..strokeCap = StrokeCap.round,
+    );
+
+    if (safeProgress > 0) {
+      final tangent = metric.getTangentForOffset(metric.length * safeProgress);
+      if (tangent != null) {
+        canvas.drawCircle(
+          tangent.position,
+          7,
+          Paint()..color = FocusOraColors.secondary.withAlpha(38),
+        );
+        canvas.drawCircle(
+          tangent.position,
+          4,
+          Paint()..color = FocusOraColors.secondary,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _FocusHorizonPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
 
 class _SectionHeading extends StatelessWidget {
@@ -510,14 +643,14 @@ class _SectionHeading extends StatelessWidget {
       children: <Widget>[
         Text(
           title,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 3),
         Text(
           subtitle,
           style: const TextStyle(
             color: FocusOraColors.textSecondary,
-            fontSize: 11,
+            fontSize: 12,
           ),
         ),
       ],
@@ -556,8 +689,8 @@ class _QuickModeCard extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(17),
           child: Container(
-            height: 85,
-            padding: const EdgeInsets.fromLTRB(11, 12, 11, 10),
+            height: 96,
+            padding: const EdgeInsets.fromLTRB(13, 13, 12, 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(17),
               border: Border.all(color: Colors.white.withAlpha(18)),
@@ -565,8 +698,8 @@ class _QuickModeCard extends StatelessWidget {
             child: Row(
               children: <Widget>[
                 Container(
-                  width: 34,
-                  height: 34,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
                     color: iconBackground,
                     borderRadius: BorderRadius.circular(10),
@@ -584,7 +717,7 @@ class _QuickModeCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: 13,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -643,7 +776,7 @@ class _TasksCard extends StatelessWidget {
                   'Tasks for today',
                   style: TextStyle(
                     color: FocusOraColors.textSecondary,
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -740,7 +873,7 @@ class _TaskRow extends StatelessWidget {
                       task.category,
                       style: const TextStyle(
                         color: FocusOraColors.textSecondary,
-                        fontSize: 9,
+                        fontSize: 10,
                       ),
                     ),
                   ],
@@ -832,9 +965,10 @@ class _TasksLoadingCard extends StatelessWidget {
 }
 
 class _ResumeSessionCard extends StatelessWidget {
-  const _ResumeSessionCard({required this.time, required this.onTap});
+  const _ResumeSessionCard({required this.time, required this.label, required this.onTap});
 
   final String time;
+  final String label;
   final VoidCallback onTap;
 
   @override
@@ -842,7 +976,7 @@ class _ResumeSessionCard extends StatelessWidget {
     return OutlinedButton.icon(
       onPressed: onTap,
       icon: const Icon(Icons.play_arrow_rounded),
-      label: Text('Resume active session · $time'),
+      label: Text('$label · $time'),
     );
   }
 }
