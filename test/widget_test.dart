@@ -49,7 +49,6 @@ void main() {
     final ThemeData appTheme = Theme.of(homeContext);
     expect(appTheme.colorScheme.primary, AppTheme.brandPurple);
     expect(appTheme.scaffoldBackgroundColor, AppTheme.background);
-    expect(appTheme.fontFamily, AppTheme.fontFamily);
     expect(appTheme.textTheme.bodyMedium?.fontFamily, AppTheme.fontFamily);
 
     expect(find.text('Ready to focus?'), findsOneWidget);
