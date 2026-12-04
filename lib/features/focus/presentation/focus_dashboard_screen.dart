@@ -97,7 +97,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
       _handleInitialLaunch();
     } catch (error) {
       if (kDebugMode) {
-        debugPrint('FocusOra: session save failed (${error.runtimeType}).');
+        debugPrint('FocusOra: stats load failed (${error.runtimeType}).');
       }
       if (!mounted) return;
       setState(() => _isLoadingStats = false);
@@ -342,7 +342,10 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
           ),
         ),
       );
-    } catch (_) {
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint('FocusOra: session save failed (${error.runtimeType}).');
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

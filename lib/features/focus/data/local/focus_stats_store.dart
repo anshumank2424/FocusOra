@@ -104,34 +104,34 @@ class FocusStatsStore {
     String subject = 'Self Study',
     String note = '',
   }) {
-    final completer = Completer<FocusStats>();
-
-    // Serialize local writes so two active focus screens cannot overwrite each
-    // other's session, XP, streak, or lifetime totals.
+    // Return the actual queued operation to the caller. The queue tail absorbs
+    // failures so one rejected write never blocks all later session writes.
     if (kDebugMode) debugPrint('FocusOra store: write queued.');
-    _writeQueue = _writeQueue.then((_) async {
+    final operation = _writeQueue.then((_) async {
       if (kDebugMode) debugPrint('FocusOra store: write started.');
-      try {
-        final result = await _writeSession(
-          minutes: minutes,
-          startedAt: startedAt,
-          completedAt: completedAt,
-          elapsedSeconds: elapsedSeconds,
-          mode: mode,
-          subject: subject,
-          note: note,
-        );
-        if (kDebugMode) debugPrint('FocusOra store: write completed.');
-        completer.complete(result);
-      } catch (error, stackTrace) {
+      final result = await _writeSession(
+        minutes: minutes,
+        startedAt: startedAt,
+        completedAt: completedAt,
+        elapsedSeconds: elapsedSeconds,
+        mode: mode,
+        subject: subject,
+        note: note,
+      );
+      if (kDebugMode) debugPrint('FocusOra store: write completed.');
+      return result;
+    });
+
+    _writeQueue = operation.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {
         if (kDebugMode) {
           debugPrint('FocusOra store: write failed (${error.runtimeType}).');
         }
-        completer.completeError(error, stackTrace);
-      }
-    });
+      },
+    );
 
-    return completer.future;
+    return operation;
   }
 
   static Future<FocusStats> _writeSession({
