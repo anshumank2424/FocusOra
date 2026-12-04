@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -250,7 +248,10 @@ class _WeeklyActivityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxMinutes = values.fold<int>(0, math.max);
+    final maxMinutes = values.fold<int>(
+      0,
+      (maximum, value) => value > maximum ? value : maximum,
+    );
     return Container(
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
@@ -314,9 +315,9 @@ class _WeeklyActivityCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: List<Widget>.generate(7, (index) {
                   final value = values[index];
-                  final barHeight = maxMinutes == 0
+                  final double barHeight = maxMinutes == 0
                       ? 3.0
-                      : math.max(3.0, 56 * value / maxMinutes);
+                      : (56.0 * value / maxMinutes).clamp(3.0, 56.0);
                   return Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.end,

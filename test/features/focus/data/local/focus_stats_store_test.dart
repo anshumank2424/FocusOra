@@ -66,8 +66,8 @@ void main() {
   });
 
   test('rejects sessions shorter than one saved minute', () async {
-    expect(
-      () => FocusStatsStore.recordSession(
+    await expectLater(
+      FocusStatsStore.recordSession(
         current: const FocusStats.empty(),
         minutes: 0,
       ),

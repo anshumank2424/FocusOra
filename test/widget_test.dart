@@ -188,6 +188,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+
+  testWidgets('Analytics shows weekly totals and saved subject breakdown',
+      (WidgetTester tester) async {
+    usePhoneViewport(tester);
+    final now = DateTime.now();
+    var current = const FocusStats.empty();
+
+    current = await FocusStatsStore.recordSession(
+      current: current,
+      minutes: 60,
+      startedAt: now.subtract(const Duration(hours: 3)),
+      completedAt: now.subtract(const Duration(hours: 2)),
+      elapsedSeconds: 3600,
+      subject: 'Physics',
+      mode: 'timer',
+    );
+    await FocusStatsStore.recordSession(
+      current: current,
+      minutes: 30,
+      startedAt: now.subtract(const Duration(hours: 1)),
+      completedAt: now,
+      elapsedSeconds: 1800,
+      subject: 'Chemistry',
+      mode: 'stopwatch',
+    );
+
+    await tester.pumpWidget(const FocusOraApp(showOnboarding: false));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Analytics'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Weekly activity'), findsOneWidget);
+    expect(find.text('2 completed sessions · Last 7 days'), findsOneWidget);
+    expect(find.text('Focus by subject'), findsOneWidget);
+    expect(find.text('Physics'), findsOneWidget);
+    expect(find.text('Chemistry'), findsOneWidget);
+  });
+
   testWidgets('Session completion screen only displays supplied saved metrics',
       (WidgetTester tester) async {
     usePhoneViewport(tester);
