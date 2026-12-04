@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="LaunchTheme" parent="@android:style/Theme.SplashScreen">
+    <!-- Android 12+ platform splash screen. Flutter switches to NormalTheme
+         after its first frame through the NormalTheme activity metadata. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowSplashScreenBackground">#090611</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/focusora_splash_icon</item>
-        <item name="android:postSplashScreenTheme">@style/NormalTheme</item>
     </style>
 </resources>

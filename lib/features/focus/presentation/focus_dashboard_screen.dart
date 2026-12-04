@@ -777,7 +777,9 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
             _statCard(
               icon: Icons.schedule_rounded,
               label: 'Focus time',
-              value: _formatTotalMinutes(_stats.totalFocusMinutes),
+              value: _isLoadingStats
+                  ? '—'
+                  : _formatTotalMinutes(_stats.totalFocusMinutes),
               tint: AppTheme.focusAccent,
             ),
             _statCard(

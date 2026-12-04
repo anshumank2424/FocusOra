@@ -14,6 +14,11 @@ void main() {
 
   testWidgets('FocusOra dashboard presents quick-start modes and starts Pomodoro',
       (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(const FocusOraApp());
     final BuildContext screenContext = tester.element(find.byType(Scaffold));
     final ThemeData appTheme = Theme.of(screenContext);
@@ -45,6 +50,7 @@ void main() {
     await tester.pump();
     expect(find.text('Start focusing'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('15 min'));
     await tester.tap(find.text('15 min'));
     await tester.pump();
     expect(find.text('15:00'), findsOneWidget);
