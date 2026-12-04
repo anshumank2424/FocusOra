@@ -32,11 +32,24 @@ class FocusStatsStore {
   static Future<FocusStats> load() async {
     final preferences = await SharedPreferences.getInstance();
 
+    final now = DateTime.now();
+    final today = _dayKey(now);
+    final yesterday = _dayKey(
+      DateTime(now.year, now.month, now.day)
+          .subtract(const Duration(days: 1)),
+    );
+    final lastCompletedDay = preferences.getString(_lastCompletedDayKey);
+    final savedStreak = preferences.getInt(_currentStreakKey) ?? 0;
+    final currentStreak =
+        lastCompletedDay == today || lastCompletedDay == yesterday
+            ? savedStreak
+            : 0;
+
     return FocusStats(
       completedSessions: preferences.getInt(_completedSessionsKey) ?? 0,
       totalFocusMinutes: preferences.getInt(_totalFocusMinutesKey) ?? 0,
       xpPoints: preferences.getInt(_xpPointsKey) ?? 0,
-      currentStreak: preferences.getInt(_currentStreakKey) ?? 0,
+      currentStreak: currentStreak,
     );
   }
 
