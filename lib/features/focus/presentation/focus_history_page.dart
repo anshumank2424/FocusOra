@@ -35,11 +35,10 @@ class FocusHistoryPage extends ConsumerWidget {
     final sessions = ref.watch(recentFocusSessionsProvider);
 
     return Scaffold(
+      backgroundColor: FocusOraColors.background,
       appBar: AppBar(
-        title: const Text(
-          'Session history',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-        ),
+        centerTitle: false,
+        title: const Text('Session history'),
       ),
       body: SafeArea(
         child: Center(
@@ -63,10 +62,13 @@ class FocusHistoryPage extends ConsumerWidget {
 
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-                  itemCount: records.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemCount: records.length + 1,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
-                    final record = records[index];
+                    if (index == 0) {
+                      return _HistoryHeader(sessionCount: records.length);
+                    }
+                    final record = records[index - 1];
                     return _SessionRecordCard(
                       record: record,
                       formattedDuration: _formatDuration(record.durationSeconds),
@@ -84,6 +86,40 @@ class FocusHistoryPage extends ConsumerWidget {
   }
 }
 
+class _HistoryHeader extends StatelessWidget {
+  const _HistoryHeader({required this.sessionCount});
+
+  final int sessionCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            'Your effort, recorded.',
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontSize: 22,
+                  color: FocusOraColors.textPrimary,
+                ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            '$sessionCount completed ${sessionCount == 1 ? 'session' : 'sessions'}',
+            style: const TextStyle(
+              color: FocusOraColors.textSecondary,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SessionRecordCard extends StatelessWidget {
   const _SessionRecordCard({
     required this.record,
@@ -97,25 +133,39 @@ class _SessionRecordCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final savedTask = record.taskTitle?.trim();
+    final title = savedTask == null || savedTask.isEmpty
+        ? record.mode.label
+        : savedTask;
+
     return Container(
-      padding: const EdgeInsets.all(17),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: FocusOraColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.white.withAlpha(20)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Container(
-            width: 43,
-            height: 43,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
-              color: FocusOraColors.primary.withAlpha(35),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[
+                  FocusOraColors.primary.withAlpha(65),
+                  FocusOraColors.primary.withAlpha(22),
+                ],
+              ),
               borderRadius: BorderRadius.circular(14),
             ),
             child: const Icon(
-              Icons.check_circle_outline_rounded,
+              Icons.check_rounded,
               color: FocusOraColors.secondary,
+              size: 22,
             ),
           ),
           const SizedBox(width: 13),
@@ -124,27 +174,75 @@ class _SessionRecordCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  record.mode.label,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    height: 1.2,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 5),
                 Text(
-                  formattedDate,
+                  '${record.mode.label} · $formattedDate',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: FocusOraColors.textSecondary,
                     fontSize: 11,
                   ),
                 ),
+                if (record.taskCategory?.trim().isNotEmpty == true) ...<Widget>[
+                  const SizedBox(height: 7),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: FocusOraColors.primary.withAlpha(28),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        record.taskCategory!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: FocusOraColors.secondary,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                if (record.note?.trim().isNotEmpty == true) ...<Widget>[
+                  const SizedBox(height: 7),
+                  Text(
+                    record.note!.trim(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: FocusOraColors.textSecondary,
+                      fontSize: 11,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Text(
-            formattedDuration,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: FocusOraColors.secondary,
+          const SizedBox(width: 10),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              formattedDuration,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: FocusOraColors.secondary,
+                fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ],
