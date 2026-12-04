@@ -57,6 +57,7 @@ class _FocusOraShellState extends State<FocusOraShell> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PomodoroScreen(
+          onOpenAnalytics: () => _selectTab(2),
           onUseFocusTimer: () {
             Navigator.of(context).pop();
             _launchFocus(durationMinutes: 25);

@@ -12,6 +12,7 @@ class PomodoroScreen extends StatefulWidget {
   const PomodoroScreen({
     super.key,
     required this.onUseFocusTimer,
+    this.onOpenAnalytics,
     this.focusDuration = const Duration(minutes: 25),
     this.shortBreakDuration = const Duration(minutes: 5),
     this.longBreakDuration = const Duration(minutes: 15),
@@ -20,6 +21,7 @@ class PomodoroScreen extends StatefulWidget {
         assert(longBreakDuration > Duration.zero);
 
   final VoidCallback onUseFocusTimer;
+  final VoidCallback? onOpenAnalytics;
   final Duration focusDuration;
   final Duration shortBreakDuration;
   final Duration longBreakDuration;
@@ -293,10 +295,10 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
             totalFocusMinutes: updated.totalFocusMinutes,
             onViewAnalytics: () {
               Navigator.of(context).pop();
+              widget.onOpenAnalytics?.call();
             },
             onBackHome: () {
               Navigator.of(context).pop();
-              Navigator.of(context).popUntil((route) => route.isFirst);
             },
           ),
         ),
@@ -538,7 +540,9 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
           ),
           const SizedBox(height: 19),
           OutlinedButton(
-            onPressed: widget.onUseFocusTimer,
+            onPressed: _isRunning || _isSaving || _completionNeedsSave
+                ? null
+                : widget.onUseFocusTimer,
             child: const Text('Use Focus Horizon timer instead'),
           ),
         ],

@@ -139,6 +139,13 @@ void main() {
     await tester.tap(find.text('Focus').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start focus block'));
+    await tester.pump();
+    expect(find.text('Pause focus block'), findsOneWidget);
+    await tester.tap(find.text('Pause focus block'));
+    await tester.pump();
+
+    await tester.ensureVisible(find.text('Use Focus Horizon timer instead'));
+    await tester.tap(find.text('Use Focus Horizon timer instead'));
     await tester.pumpAndSettle();
     expect(find.text('FOCUS HORIZON'), findsOneWidget);
   });
