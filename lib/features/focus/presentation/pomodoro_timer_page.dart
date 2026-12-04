@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/focusora_colors.dart';
-import '../../../core/widgets/focusora_bottom_navigation.dart';
 import '../../../core/widgets/focusora_horizon_visual.dart';
 import '../../analytics/application/focus_analytics_provider.dart';
 import '../../focus/application/focus_session_controller.dart';
@@ -309,7 +308,6 @@ class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
           ),
         ),
       ),
-      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 0),
     );
   }
 }
