@@ -92,6 +92,28 @@ jobs:
           fi
           chmod 600 "$KEYSTORE_PATH"
 
+          EXPECTED_KEYSTORE_SHA256="14b3ad3525e5af970454aa1e4ff35a8a440f895a95eea7e4a28f06b52b2c6271"
+          ACTUAL_KEYSTORE_SHA256="$(sha256sum "$KEYSTORE_PATH" | awk '{print $1}')"
+          if [[ "$ACTUAL_KEYSTORE_SHA256" != "$EXPECTED_KEYSTORE_SHA256" ]]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 does not decode to the FocusOra release keystore generated for this project. Replace that secret with the complete Base64 value of FocusOra-release.jks."
+            exit 1
+          fi
+          echo "Verified release keystore SHA-256: $ACTUAL_KEYSTORE_SHA256"
+
+          if ! keytool -list -storetype JKS -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Keystore store password or key alias is incorrect. Recheck ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS."
+            exit 1
+          fi
+          echo "Verified keystore store password and alias."
+
+          KEY_CHECK_CSR="$RUNNER_TEMP/focusora-release-key-check.csr"
+          if ! keytool -certreq -storetype JKS -alias "$ANDROID_KEY_ALIAS" -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" -file "$KEY_CHECK_CSR" -sigalg SHA256withRSA >/dev/null 2>&1; then
+            echo "::error::The keystore was opened, but ANDROID_KEY_PASSWORD did not unlock the release private key."
+            exit 1
+          fi
+          rm -f "$KEY_CHECK_CSR"
+          echo "Verified private-key password."
+
           {
             printf 'storeFile=%s\n' "$KEYSTORE_PATH"
             printf 'storeType=JKS\n'
