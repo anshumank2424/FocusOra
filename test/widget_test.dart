@@ -141,8 +141,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start focus block'));
     await tester.pump();
-    expect(find.text('Pause focus block'), findsOneWidget);
-    await tester.tap(find.text('Pause focus block'));
+    expect(find.text('Pause focus'), findsOneWidget);
+    await tester.tap(find.text('Pause focus'));
     await tester.pump();
 
     await tester.ensureVisible(find.text('Use Focus Horizon timer instead'));

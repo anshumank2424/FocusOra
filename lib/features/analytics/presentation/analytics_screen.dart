@@ -310,7 +310,7 @@ class _WeeklyActivityCard extends StatelessWidget {
             )
           else
             SizedBox(
-              height: 91,
+              height: 96,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: List<Widget>.generate(7, (index) {
