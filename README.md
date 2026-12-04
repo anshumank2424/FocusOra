@@ -2,6 +2,12 @@
 
 FocusOra is a lightweight focus and study companion for students.
 
+## Brand identity — Step 1.1
+
+- FocusOra sunrise/horizon mark and wordmark created as a reusable Flutter component
+- Portable master logo artwork stored at `assets/branding/focusora_logo.svg`
+- Dashboard header now uses the shared brand component
+
 ## Current implementation
 
 This repository is being developed in small, testable stages. The first app foundation currently includes:
