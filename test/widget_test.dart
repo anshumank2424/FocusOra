@@ -137,6 +137,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Analytics and history fit a narrow phone width',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: FocusOraApp(initialLocation: '/analytics'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Analytics'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: FocusOraApp(initialLocation: '/history'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Session history'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('initial release does not expose deferred app blocking',
       (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
