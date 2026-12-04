@@ -124,15 +124,21 @@ void main() {
     await tester.tap(find.text('Short'));
     await tester.pumpAndSettle();
     expect(find.text('05:00'), findsOneWidget);
-    expect(find.text('Break timers arrive in Point 3'), findsOneWidget);
-    final breakButton = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Break timers arrive in Point 3'),
+    expect(find.text('Start short break'), findsOneWidget);
+    final startBreakButton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Start short break'),
     );
-    expect(breakButton.onPressed, isNull);
+    expect(startBreakButton.onPressed, isNotNull);
+
+    await tester.tap(find.text('Start short break'));
+    await tester.pump();
+    expect(find.text('Pause short break'), findsOneWidget);
+    await tester.tap(find.text('Pause short break'));
+    await tester.pump();
 
     await tester.tap(find.text('Focus').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Open focus workspace'));
+    await tester.tap(find.text('Start focus block'));
     await tester.pumpAndSettle();
     expect(find.text('FOCUS HORIZON'), findsOneWidget);
   });
