@@ -207,10 +207,7 @@ void main() {
       (WidgetTester tester) async {
     usePhoneViewport(tester);
     final now = DateTime.now();
-    var current = const FocusStats.empty();
-
-    current = await FocusStatsStore.recordSession(
-      current: current,
+    await FocusStatsStore.recordSession(
       minutes: 60,
       startedAt: now.subtract(const Duration(hours: 3)),
       completedAt: now.subtract(const Duration(hours: 2)),
@@ -219,7 +216,6 @@ void main() {
       mode: 'timer',
     );
     await FocusStatsStore.recordSession(
-      current: current,
       minutes: 30,
       startedAt: now.subtract(const Duration(hours: 1)),
       completedAt: now,
