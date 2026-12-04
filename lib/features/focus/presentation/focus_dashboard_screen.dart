@@ -357,37 +357,31 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
       children: [
         const FocusOraBrand(markSize: 44),
         const Spacer(),
-        _buildHeaderPill(
-          icon: Icons.local_fire_department_rounded,
-          value: _isLoadingStats ? '—' : '${_stats.currentStreak} day',
-          tint: AppTheme.warning,
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: AppTheme.borderSubtle),
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.bolt_rounded, color: AppTheme.focusAccent, size: 15),
+              SizedBox(width: 7),
+              Text(
+                'ONE DAY AT A TIME',
+                style: TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.05,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
-    );
-  }
-
-  Widget _buildHeaderPill({
-    required IconData icon,
-    required String value,
-    required Color tint,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: AppTheme.borderSubtle),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: tint, size: 16),
-          const SizedBox(width: 5),
-          Text(
-            value,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-          ),
-        ],
-      ),
     );
   }
 
