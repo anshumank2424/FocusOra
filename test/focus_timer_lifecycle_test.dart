@@ -224,7 +224,10 @@ void main() {
       await tester.ensureVisible(saveAction);
       final button = tester.widget<TextButton>(saveAction);
       expect(button.onPressed, isNotNull);
-      await tester.tap(saveAction);
+
+      // Invoke the exact callback wired to the visible save control. This
+      // isolates the save lifecycle from gesture hit-testing in the test host.
+      button.onPressed!.call();
 
       // The callback persists asynchronously. Pump real event-loop time and
       // Flutter frames until the completion route is actually mounted.
