@@ -91,3 +91,11 @@ This is an early foundation build. Run the checks above on the target Flutter en
 - Android 12+ uses the platform SplashScreen theme; earlier Android versions use the compatible launch-window drawable.
 - The splash artwork is a uniformly scaled derivative of the owner-supplied mark; the master logo remains unchanged.
 - No artificial loading delay or additional Flutter startup screen is introduced.
+
+
+## UI/UX implementation — Step 2.1: Dashboard foundation
+
+- Dashboard hierarchy follows the FocusOra reference: greeting, Focus Horizon, four quick-start modes, progress summary, and encouragement card.
+- Quick-start cards launch 25-minute Pomodoro, 50-minute Deep Focus, Stopwatch, or a custom 1–180 minute timer.
+- Existing Focus Horizon timer, pause/reset behavior, XP, streak, and local totals are retained.
+- Analytics and session-history navigation will be connected with their real screens and data in later UI steps; no placeholder navigation is exposed.

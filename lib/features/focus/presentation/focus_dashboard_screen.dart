@@ -57,6 +57,103 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
     }
   }
 
+  String _greeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good morning,';
+    if (hour < 17) return 'Good afternoon,';
+    return 'Good evening,';
+  }
+
+  void _startTimerForMinutes(int minutes) {
+    if (_isRunning || _isLoadingStats) return;
+
+    setState(() {
+      _mode = FocusMode.timer;
+      _selectedDuration = Duration(minutes: minutes);
+      _remaining = _selectedDuration;
+      _stopwatch
+        ..stop()
+        ..reset();
+      _stopwatchElapsed = Duration.zero;
+    });
+
+    _toggleTimer();
+  }
+
+  void _startStopwatch() {
+    if (_isRunning || _isLoadingStats) return;
+
+    setState(() {
+      _mode = FocusMode.stopwatch;
+      _stopwatch
+        ..stop()
+        ..reset();
+      _stopwatchElapsed = Duration.zero;
+    });
+
+    _toggleTimer();
+  }
+
+  Future<void> _chooseCustomTimer() async {
+    if (_isRunning || _isLoadingStats) return;
+
+    final controller = TextEditingController(text: '40');
+    final minutes = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppTheme.elevatedSurface,
+        title: const Text('Custom focus timer'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Choose a session length between 1 and 180 minutes.',
+              style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              maxLength: 3,
+              decoration: const InputDecoration(
+                labelText: 'Duration',
+                suffixText: 'minutes',
+                counterText: '',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = int.tryParse(controller.text.trim());
+              if (value == null || value < 1 || value > 180) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Enter a duration from 1 to 180 minutes.'),
+                  ),
+                );
+                return;
+              }
+              Navigator.of(dialogContext).pop(value);
+            },
+            child: const Text('Start session'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+
+    if (!mounted || minutes == null || _isRunning) return;
+    _startTimerForMinutes(minutes);
+  }
+
   void _selectMode(FocusMode mode) {
     if (_isRunning || _mode == mode) return;
     setState(() {
@@ -200,30 +297,54 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHeader(),
-              const SizedBox(height: 30),
+              const SizedBox(height: 34),
+              Text(
+                _greeting(),
+                style: const TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 7),
               const Text(
-                'Make room for\ndeep work.',
+                'Ready to focus?',
                 style: TextStyle(
-                  fontSize: 31,
-                  height: 1.13,
+                  fontSize: 30,
+                  height: 1.12,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.9,
                 ),
               ),
-              const SizedBox(height: 9),
-              Text(
-                'One focused session at a time.',
+              const SizedBox(height: 8),
+              const Text(
+                'Make a little progress. Let it add up.',
                 style: TextStyle(
                   color: AppTheme.textSecondary,
-                  fontSize: 14,
+                  fontSize: 15,
                 ),
               ),
               const SizedBox(height: 25),
               _buildFocusCard(displayedDuration, progress),
-              const SizedBox(height: 22),
+              const SizedBox(height: 27),
+              _buildQuickStart(),
+              const SizedBox(height: 25),
               _buildStatsGrid(),
-              const SizedBox(height: 23),
+              const SizedBox(height: 22),
               _buildEncouragementCard(),
+              const SizedBox(height: 25),
+              const Center(
+                child: Text(
+                  'SMALL STEPS. DEEP WORK. REAL PROGRESS.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: AppTheme.textMuted,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.25,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -519,6 +640,108 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
     );
   }
 
+  Widget _buildQuickStart() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Choose your focus mode',
+          style: TextStyle(
+            fontSize: 21,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.35,
+          ),
+        ),
+        const SizedBox(height: 15),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          childAspectRatio: 1.75,
+          children: [
+            _quickModeCard(
+              icon: Icons.timer_outlined,
+              title: 'Pomodoro',
+              subtitle: '25-minute session',
+              onTap: () => _startTimerForMinutes(25),
+            ),
+            _quickModeCard(
+              icon: Icons.auto_awesome_rounded,
+              title: 'Deep Focus',
+              subtitle: '50-minute session',
+              onTap: () => _startTimerForMinutes(50),
+            ),
+            _quickModeCard(
+              icon: Icons.av_timer_rounded,
+              title: 'Stopwatch',
+              subtitle: 'Count-up timer',
+              onTap: _startStopwatch,
+            ),
+            _quickModeCard(
+              icon: Icons.tune_rounded,
+              title: 'Custom timer',
+              subtitle: 'Choose 1–180 minutes',
+              onTap: _chooseCustomTimer,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _quickModeCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: AppTheme.surface,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: _isRunning || _isLoadingStats ? null : onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(15, 13, 12, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppTheme.borderSubtle),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: AppTheme.success, size: 21),
+              const Spacer(),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppTheme.textPrimary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 10,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildStatsGrid() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -665,12 +888,12 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Small steps count.',
+                  'Start smaller than you think.',
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                 ),
                 SizedBox(height: 3),
                 Text(
-                  'Build consistency, not pressure. Your next session is a fresh start.',
+                  'Choose one task, silence the distractions, and give it your full attention for one focused block.',
                   style: TextStyle(
                     color: AppTheme.textSecondary,
                     height: 1.35,

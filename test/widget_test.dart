@@ -12,7 +12,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('FocusOra dashboard starts and pauses a focus timer',
+  testWidgets('FocusOra dashboard presents quick-start modes and starts Pomodoro',
       (WidgetTester tester) async {
     await tester.pumpWidget(const FocusOraApp());
     final BuildContext screenContext = tester.element(find.byType(Scaffold));
@@ -28,6 +28,22 @@ void main() {
     expect(find.text('YOUR SPACE TO FOCUS'), findsOneWidget);
     expect(find.byType(Image), findsOneWidget);
     expect(find.text('25:00'), findsOneWidget);
+    expect(find.text('Ready to focus?'), findsOneWidget);
+    expect(find.text('Choose your focus mode'), findsOneWidget);
+    expect(find.text('Pomodoro'), findsOneWidget);
+    expect(find.text('Deep Focus'), findsOneWidget);
+    expect(find.text('Stopwatch'), findsOneWidget);
+    expect(find.text('Custom timer'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Pomodoro'));
+    await tester.tap(find.text('Pomodoro'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Pause session'), findsOneWidget);
+
+    await tester.tap(find.text('Pause session'));
+    await tester.pump();
+    expect(find.text('Start focusing'), findsOneWidget);
 
     await tester.tap(find.text('15 min'));
     await tester.pump();
