@@ -758,8 +758,8 @@ class _TaskRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
                       decoration: task.isCompleted
                           ? TextDecoration.lineThrough
                           : TextDecoration.none,
@@ -768,16 +768,14 @@ class _TaskRow extends StatelessWidget {
                           : FocusOraColors.textPrimary,
                     ),
                   ),
-                  if (task.plannedAtUtc != null) ...<Widget>[
-                    const SizedBox(height: 2),
-                    Text(
-                      task.category,
-                      style: const TextStyle(
-                        color: FocusOraColors.textSecondary,
-                        fontSize: 10,
-                      ),
+                  const SizedBox(height: 3),
+                  Text(
+                    task.category,
+                    style: const TextStyle(
+                      color: FocusOraColors.textSecondary,
+                      fontSize: 11,
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),
@@ -787,7 +785,8 @@ class _TaskRow extends StatelessWidget {
           _timeLabel(),
           style: const TextStyle(
             color: FocusOraColors.textSecondary,
-            fontSize: 10,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
           ),
         ),
         PopupMenuButton<String>(
@@ -961,8 +960,8 @@ class _DailyGoalDialogState extends State<_DailyGoalDialog> {
             'Choose between 1 and 12 hours. This goal only tracks completed focus sessions.',
             style: TextStyle(
               color: FocusOraColors.textSecondary,
-              fontSize: 11,
-              height: 1.4,
+              fontSize: 12,
+              height: 1.45,
             ),
           ),
         ],
