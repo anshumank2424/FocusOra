@@ -82,6 +82,11 @@ void main() {
       find.byKey(const ValueKey<String>('onboarding-brand-lockup')),
       findsOneWidget,
     );
+    expect(find.text('FocusOra'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('focusora-brand-mark')),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey<String>('focusora-onboarding-art')),
       findsOneWidget,
@@ -114,6 +119,11 @@ void main() {
 
     expect(
       find.byKey(const ValueKey<String>('focusora-brand-lockup')),
+      findsOneWidget,
+    );
+    expect(find.text('FocusOra'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('focusora-brand-mark')),
       findsOneWidget,
     );
     expect(find.text('Today’s Focus'), findsOneWidget);
