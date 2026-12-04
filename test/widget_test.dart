@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -17,6 +18,7 @@ void main() {
 
     expect(find.text('FocusOra'), findsOneWidget);
     expect(find.text('YOUR SPACE TO FOCUS'), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
     expect(find.text('25:00'), findsOneWidget);
 
     await tester.tap(find.text('15 min'));
