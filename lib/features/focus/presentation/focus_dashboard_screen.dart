@@ -487,7 +487,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
               ),
               const SizedBox(width: 6),
               Text(
-                _isRunning ? 'IN SESSION' : 'READY WHEN YOU ARE',
+                _isRunning ? 'IN SESSION' : 'READY',
                 style: TextStyle(
                   color: AppTheme.textSecondary.withOpacity(0.9),
                   fontSize: 9,
@@ -870,22 +870,27 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
           borderRadius: BorderRadius.circular(11),
           onTap: _isRunning ? null : () => _selectMode(mode),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 5),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
                   icon,
-                  size: 15,
+                  size: 13,
                   color: selected ? AppTheme.brandLavender : AppTheme.textSecondary,
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: selected ? AppTheme.textPrimary : AppTheme.textSecondary,
-                    fontWeight: FontWeight.w700,
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    label == 'Focus timer' ? 'Timer' : label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: selected ? AppTheme.textPrimary : AppTheme.textSecondary,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
