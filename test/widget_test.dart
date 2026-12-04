@@ -115,6 +115,36 @@ void main() {
     expect(find.byKey(const ValueKey<String>('focusora-home-dashboard')), findsOneWidget);
     expect(find.text('YOUR FOCUS HORIZON'), findsOneWidget);
     expect(find.text('Quick Start'), findsOneWidget);
+
+    final overflowingRows = <String>[];
+    for (final element in tester.allElements) {
+      final renderObject = element.renderObject;
+      if (renderObject is! RenderFlex || renderObject.direction != Axis.horizontal) {
+        continue;
+      }
+      RenderBox? child = renderObject.firstChild;
+      while (child != null) {
+        final data = child.parentData! as FlexParentData;
+        final right = data.offset.dx + child.size.width;
+        if (right > renderObject.size.width + 0.5) {
+          var ancestor = element;
+          final path = <String>[];
+          while (ancestor != null) {
+            path.add(ancestor.widget.runtimeType.toString());
+            ancestor = ancestor.parent;
+          }
+          overflowingRows.add(
+            'ROW ' + renderObject.size.toString() +
+            ' childRight=' + right.toString() +
+            ' childSize=' + child.size.toString() +
+            ' path=' + path.take(12).join(' > '),
+          );
+          break;
+        }
+        child = data.nextSibling;
+      }
+    }
+    debugPrint('FOCUSORA OVERFLOW ROWS: ' + overflowingRows.join('\\n'));
     expect(tester.takeException(), isNull);
   });
 
