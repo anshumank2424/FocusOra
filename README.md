@@ -8,6 +8,28 @@ FocusOra is a lightweight focus and study companion for students.
 - Transparent master artwork stored at `assets/branding/focusora_spiral.webp`
 - Dashboard header now uses the shared brand component
 
+## Brand identity — Step 1.2: Colour system
+
+The palette is centralized in `lib/core/theme/app_theme.dart`.
+
+| Role | Token | Value |
+|---|---|---|
+| Brand purple | `brandPurple` | `#7024FA` |
+| Deep purple | `brandPurpleDeep` | `#4D13C7` |
+| Purple glow | `brandPurpleGlow` | `#934BFF` |
+| Lavender | `brandLavender` | `#D7C5FF` |
+| App background | `background` | `#090611` |
+| Surface | `surface` | `#130E20` |
+| Elevated surface | `elevatedSurface` | `#1D1530` |
+| Primary text | `textPrimary` | `#F8F5FF` |
+| Secondary text | `textSecondary` | `#B9B0CA` |
+| Success | `success` | `#8FE3C0` |
+| Warning | `warning` | `#FFC078` |
+| Error | `error` | `#FF718A` |
+| Info | `info` | `#83B9FF` |
+
+Brand purple is sampled from the owner-supplied spiral artwork. New UI should use semantic tokens rather than hard-coded hex values.
+
 ## Current implementation
 
 This repository is being developed in small, testable stages. The first app foundation currently includes:
