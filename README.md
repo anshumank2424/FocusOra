@@ -1,33 +1,46 @@
-# FOCUSORA
+# FocusOra
 
-FocusOra is a study-focus application designed for students.
+FocusOra is a lightweight focus and study companion for students.
 
-## MVP Features
+## Current implementation
 
-- Pomodoro Timer
-- Stopwatch Mode
-- Focus Timer
-- App Blocking
-- Analytics Dashboard
-- XP System
-- Streaks
-- Achievements
+This repository is being developed in small, testable stages. The first app foundation currently includes:
 
-## Tech Stack
+- Dark Material 3 interface with a purple visual theme
+- Custom Focus Horizon timer visual (not a circular progress ring)
+- Focus timer presets: 15, 25, 45, and 60 minutes
+- Start, pause, and reset controls
+- Stopwatch mode with manual session saving
+- On-device persistence for completed sessions, focus minutes, XP, and daily streak using `shared_preferences`
 
-- Flutter
-- Firebase
-- Riverpod
-- Hive
+## Not implemented yet
+
+The following are planned product areas, not working features in the current build:
+
+- Android app and website blocking
+- YouTube Study Mode
+- Account system, Firebase sync, and cloud backup
+- Detailed analytics charts
+- Notifications, achievements, and advanced gamification
+
+## Tech stack
+
+- Flutter and Dart
 - Material 3
+- `shared_preferences` for the first local persistence layer
 
-## Target Audience
+The code is organized by feature under `lib/features`, with shared app styling under `lib/core`. Additional architecture and dependencies will be introduced when the relevant features need them.
 
-- JEE Aspirants
-- NEET Aspirants
-- UPSC Aspirants
-- College Students
+## Run locally
 
-## Status
+```bash
+flutter pub get
+flutter analyze
+flutter run
+```
 
-Planning Phase
+## Current development branch
+
+`feat/focusora-focus-foundation`
+
+This is an early foundation build. Run the checks above on the target Flutter environment before treating it as release-ready.
