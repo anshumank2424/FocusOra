@@ -274,16 +274,12 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 17),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: AppTheme.focusCardGradient.colors,
-        ),
+        gradient: AppTheme.focusCardGradient,
         borderRadius: BorderRadius.circular(25),
-        border: Border.all(color: AppTheme.primary.withOpacity(0.18)),
+        border: Border.all(color: AppTheme.brandPurple.withOpacity(0.18)),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primary.withOpacity(0.07),
+            color: AppTheme.brandPurple.withOpacity(0.07),
             blurRadius: 28,
             offset: const Offset(0, 12),
           ),
@@ -296,7 +292,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
               const Text(
                 'FOCUS HORIZON',
                 style: TextStyle(
-                  color: AppTheme.primarySoft,
+                  color: AppTheme.brandLavender,
                   fontSize: 10,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.6,
@@ -307,11 +303,11 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
                 width: 7,
                 height: 7,
                 decoration: BoxDecoration(
-                  color: _isRunning ? AppTheme.mint : AppTheme.primary,
+                  color: _isRunning ? AppTheme.success : AppTheme.brandPurple,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: (_isRunning ? AppTheme.mint : AppTheme.primary)
+                      color: (_isRunning ? AppTheme.success : AppTheme.brandPurple)
                           .withOpacity(0.55),
                       blurRadius: 8,
                     ),
@@ -322,7 +318,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
               Text(
                 _isRunning ? 'IN SESSION' : 'READY WHEN YOU ARE',
                 style: TextStyle(
-                  color: AppTheme.muted.withOpacity(0.9),
+                  color: AppTheme.textSecondary.withOpacity(0.9),
                   fontSize: 9,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.8,
@@ -364,7 +360,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
                             ? 'MINUTES OF INTENTION'
                             : 'TIME IN FOCUS',
                         style: TextStyle(
-                          color: AppTheme.muted.withOpacity(0.9),
+                          color: AppTheme.textSecondary.withOpacity(0.9),
                           fontSize: 9,
                           letterSpacing: 1.35,
                           fontWeight: FontWeight.w700,
@@ -390,15 +386,15 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
                   labelStyle: TextStyle(
                     fontSize: 11,
                     color: selected
-                        ? AppTheme.primarySoft
-                        : AppTheme.muted,
+                        ? AppTheme.brandLavender
+                        : AppTheme.textSecondary,
                     fontWeight: FontWeight.w700,
                   ),
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   side: BorderSide(
                     color: selected
-                        ? AppTheme.primary.withOpacity(0.5)
+                        ? AppTheme.brandPurple.withOpacity(0.5)
                         : AppTheme.borderSubtle,
                   ),
                 );
@@ -446,7 +442,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
                 icon: const Icon(Icons.check_circle_outline_rounded),
                 label: const Text('Save this focus session'),
                 style: TextButton.styleFrom(
-                  foregroundColor: AppTheme.mint,
+                  foregroundColor: AppTheme.success,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
               ),
@@ -502,7 +498,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
                 Icon(
                   icon,
                   size: 15,
-                  color: selected ? AppTheme.primarySoft : AppTheme.muted,
+                  color: selected ? AppTheme.brandLavender : AppTheme.textSecondary,
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -549,7 +545,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
               icon: Icons.bolt_rounded,
               label: 'Total XP',
               value: _isLoadingStats ? '—' : _stats.xpPoints.toString(),
-              tint: AppTheme.primarySoft,
+              tint: AppTheme.brandLavender,
             ),
             _statCard(
               icon: Icons.task_alt_rounded,
@@ -557,7 +553,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
               value: _isLoadingStats
                   ? '—'
                   : _stats.completedSessions.toString(),
-              tint: AppTheme.mint,
+              tint: AppTheme.success,
             ),
             _statCard(
               icon: Icons.schedule_rounded,
@@ -624,7 +620,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: AppTheme.muted,
+                    color: AppTheme.textSecondary,
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
                   ),
@@ -652,12 +648,12 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
             width: 39,
             height: 39,
             decoration: BoxDecoration(
-              color: AppTheme.mint.withOpacity(0.12),
+              color: AppTheme.success.withOpacity(0.12),
               borderRadius: BorderRadius.circular(13),
             ),
             child: const Icon(
               Icons.spa_rounded,
-              color: AppTheme.mint,
+              color: AppTheme.success,
               size: 21,
             ),
           ),
@@ -674,7 +670,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
                 Text(
                   'Build consistency, not pressure. Your next session is a fresh start.',
                   style: TextStyle(
-                    color: AppTheme.muted,
+                    color: AppTheme.textSecondary,
                     height: 1.35,
                     fontSize: 11,
                   ),
