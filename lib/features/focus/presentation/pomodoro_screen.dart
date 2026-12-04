@@ -149,8 +149,14 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
           ),
           const SizedBox(height: 20),
           FilledButton(
-            onPressed: widget.onUseFocusTimer,
-            child: const Text('Open focus workspace'),
+            onPressed: _selectedPhase == 'Focus'
+                ? widget.onUseFocusTimer
+                : null,
+            child: Text(
+              _selectedPhase == 'Focus'
+                  ? 'Open focus workspace'
+                  : 'Break timers arrive in Point 3',
+            ),
           ),
           const SizedBox(height: 10),
           const Text(

@@ -108,6 +108,7 @@ void main() {
 
     await tester.tap(find.text('Blockers'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Preview focus shield screen'));
     await tester.tap(find.text('Preview focus shield screen'));
     await tester.pumpAndSettle();
     expect(find.text('PREVIEW ONLY — APP BLOCKING IS NOT CONNECTED'), findsOneWidget);
@@ -124,9 +125,38 @@ void main() {
     expect(find.text('Work in focused intervals.'), findsOneWidget);
     expect(find.text('25:00'), findsOneWidget);
 
+    await tester.tap(find.text('Short'));
+    await tester.pumpAndSettle();
+    expect(find.text('05:00'), findsOneWidget);
+    expect(find.text('Break timers arrive in Point 3'), findsOneWidget);
+    final breakButton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Break timers arrive in Point 3'),
+    );
+    expect(breakButton.onPressed, isNull);
+
+    await tester.tap(find.text('Focus'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Open focus workspace'));
     await tester.pumpAndSettle();
     expect(find.text('FOCUS HORIZON'), findsOneWidget);
+  });
+
+
+  testWidgets('Home and focus workspace fit a compact phone viewport',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FocusOraApp(showOnboarding: false));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Focus'));
+    await tester.pumpAndSettle();
+    expect(find.text('FOCUS HORIZON'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Session completion screen only displays supplied saved metrics',
