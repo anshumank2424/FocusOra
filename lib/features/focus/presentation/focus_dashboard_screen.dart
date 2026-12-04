@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_theme.dart';
-import '../../data/local/focus_stats_store.dart';
+import '../../../core/theme/app_theme.dart';
+import '../data/local/focus_stats_store.dart';
 import 'widgets/focus_horizon_painter.dart';
 
 enum FocusMode { timer, stopwatch }
