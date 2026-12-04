@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:focusora/core/theme/app_theme.dart';
+import 'package:focusora/features/focus/data/local/focus_stats_store.dart';
 import 'package:focusora/features/focus/presentation/focus_dashboard_screen.dart';
+import 'package:focusora/features/focus/presentation/session_completed_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -118,6 +120,131 @@ void main() {
       await tester.tap(find.text('Reset'));
       await tester.pump();
       expect(displayedClockSeconds(tester), 0);
+    },
+  );
+
+  testWidgets(
+    'Changing modes while paused resets the previous mode clock',
+    (WidgetTester tester) async {
+      await mountDashboard(tester);
+
+      await tester.tap(find.text('Start focusing'));
+      await waitForRealStopwatchTime(tester, const Duration(seconds: 2));
+
+      // The active mode cannot be changed while its clock is running.
+      await tester.tap(find.text('Stopwatch'));
+      await tester.pump();
+      expect(find.text('Pause session'), findsOneWidget);
+      expect(displayedClockSeconds(tester), lessThan(60));
+
+      await tester.tap(find.text('Pause session'));
+      await tester.pump();
+      await tester.tap(find.text('Stopwatch'));
+      await tester.pump();
+      expect(find.text('Start stopwatch'), findsOneWidget);
+      expect(displayedClockSeconds(tester), 0);
+
+      await tester.tap(find.text('Timer'));
+      await tester.pump();
+      expect(find.text('Start focusing'), findsOneWidget);
+      expect(displayedClockSeconds(tester), 60);
+    },
+  );
+
+  testWidgets(
+    'Cancelling the end-session prompt resumes the same timer interval',
+    (WidgetTester tester) async {
+      await mountDashboard(tester);
+      await tester.tap(find.text('Start focusing'));
+      await waitForRealStopwatchTime(tester, const Duration(seconds: 2));
+
+      await tester.tap(find.text('End session'));
+      await tester.pumpAndSettle();
+      expect(find.text('End this session?'), findsOneWidget);
+
+      await tester.tap(find.text('Keep focusing'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pause session'), findsOneWidget);
+
+      await waitForRealStopwatchTime(tester, const Duration(seconds: 1));
+      final resumedValue = displayedClockSeconds(tester);
+      expect(resumedValue, lessThan(60));
+
+      await tester.tap(find.text('Pause session'));
+      await tester.pump();
+      final pausedValue = displayedClockSeconds(tester);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 1)),
+      );
+      await tester.pump();
+      expect(displayedClockSeconds(tester), pausedValue);
+    },
+  );
+
+  testWidgets(
+    'Timer auto-completion creates exactly one saved focus session',
+    (WidgetTester tester) async {
+      await mountDashboard(tester);
+      await tester.tap(find.text('Start focusing'));
+
+      // The timer is one minute; use real elapsed time because production
+      // measures focus duration with Dart's monotonic Stopwatch.
+      await waitForRealStopwatchTime(tester, const Duration(seconds: 61));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SessionCompletedScreen), findsOneWidget);
+      final sessions = await FocusStatsStore.loadSessions(limit: 10);
+      expect(sessions, hasLength(1));
+      expect(sessions.single.mode, 'timer');
+      expect(sessions.single.durationMinutes, 1);
+      expect(sessions.single.elapsedSeconds, 60);
+
+      final stats = await FocusStatsStore.load();
+      expect(stats.completedSessions, 1);
+      expect(stats.totalFocusMinutes, 1);
+      expect(stats.xpPoints, 1);
+    },
+  );
+
+  testWidgets(
+    'Stopwatch manual save stores one completed session',
+    (WidgetTester tester) async {
+      await mountDashboard(tester, initialStopwatch: true);
+      await tester.tap(find.text('Start stopwatch'));
+      await waitForRealStopwatchTime(tester, const Duration(seconds: 61));
+
+      expect(find.text('Save this focus session'), findsOneWidget);
+      await tester.tap(find.text('Save this focus session'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SessionCompletedScreen), findsOneWidget);
+      final sessions = await FocusStatsStore.loadSessions(limit: 10);
+      expect(sessions, hasLength(1));
+      expect(sessions.single.mode, 'stopwatch');
+      expect(sessions.single.durationMinutes, 1);
+      expect(sessions.single.elapsedSeconds, greaterThanOrEqualTo(60));
+
+      final stats = await FocusStatsStore.load();
+      expect(stats.completedSessions, 1);
+      expect(stats.totalFocusMinutes, 1);
+      expect(stats.xpPoints, 1);
+    },
+  );
+
+  testWidgets(
+    'Disposing a running stopwatch cancels its ticker safely',
+    (WidgetTester tester) async {
+      await mountDashboard(tester, initialStopwatch: true);
+      await tester.tap(find.text('Start stopwatch'));
+      await waitForRealStopwatchTime(tester, const Duration(seconds: 1));
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 1)),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
     },
   );
 }
