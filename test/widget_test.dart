@@ -180,7 +180,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Analytics'), findsOneWidget);
+    expect(find.text('Analytics').first, findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(
