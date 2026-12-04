@@ -132,14 +132,14 @@ void main() {
       await waitForRealStopwatchTime(tester, const Duration(seconds: 2));
 
       // The active mode cannot be changed while its clock is running.
-      await tester.tap(find.text('Stopwatch'));
+      await tester.tap(find.text('Stopwatch').first);
       await tester.pump();
       expect(find.text('Pause session'), findsOneWidget);
       expect(displayedClockSeconds(tester), lessThan(60));
 
       await tester.tap(find.text('Pause session'));
       await tester.pump();
-      await tester.tap(find.text('Stopwatch'));
+      await tester.tap(find.text('Stopwatch').first);
       await tester.pump();
       expect(find.text('Start stopwatch'), findsOneWidget);
       expect(displayedClockSeconds(tester), 0);
