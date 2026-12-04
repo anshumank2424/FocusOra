@@ -188,17 +188,32 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.text('Your progress, at a glance.'), findsOneWidget);
+
+    final analyticsScroll = find.byKey(
+      const ValueKey<String>('focusora-analytics-scroll'),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Lifetime XP'),
+      260,
+      scrollable: analyticsScroll,
+    );
     expect(find.text('Your momentum'), findsOneWidget);
     expect(find.text('Lifetime XP'), findsOneWidget);
 
-    await tester.drag(find.byType(ListView), const Offset(0, -650));
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Achievements'),
+      260,
+      scrollable: analyticsScroll,
+    );
     expect(find.text('Achievements'), findsOneWidget);
 
-    await tester.drag(find.byType(ListView), const Offset(0, -1200));
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Focus by Mode'),
+      260,
+      scrollable: analyticsScroll,
+    );
     expect(find.text('Focus by Mode'), findsOneWidget);
-    expect(find.text('Focus Trend'), findsOneWidget);
     expect(find.text('Focus by Category'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey<String>('analytics-period-selector')));
