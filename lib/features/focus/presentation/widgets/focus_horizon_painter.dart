@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';\n\nimport '../../../../core/theme/app_theme.dart';
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_theme.dart';
 
 class FocusHorizonPainter extends CustomPainter {
   const FocusHorizonPainter({required this.progress});
