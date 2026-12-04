@@ -102,3 +102,46 @@ jobs:
           chmod 600 android/key.properties
 
           flutter build apk --release --target-platform android-arm64
+
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          AAPT="$BUILD_TOOLS/aapt"
+
+          if [[ ! -x "$APKSIGNER" || ! -x "$AAPT" || ! -s "$APK" ]]; then
+            echo "::error::Required Android build tools or signed release APK were not found."
+            exit 1
+          fi
+
+          echo "=== apksigner verify --print-certs ==="
+          "$APKSIGNER" verify --print-certs "$APK" | tee "$RUNNER_TEMP/apksigner-report.txt"
+
+          EXPECTED_CERT_SHA256="824B5C40D0174F6F323AFE565125AC297D8B196789E94DA67B3C325AF390A87C"
+          ACTUAL_CERT_SHA256="$(awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' "$RUNNER_TEMP/apksigner-report.txt" | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+
+          if grep -qi 'Android Debug' "$RUNNER_TEMP/apksigner-report.txt"; then
+            echo "::error::Release APK is signed with an Android Debug certificate."
+            exit 1
+          fi
+          if [[ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]]; then
+            echo "::error::Release certificate SHA-256 does not match the approved FocusOra release certificate."
+            exit 1
+          fi
+
+          echo "=== aapt dump badging ==="
+          "$AAPT" dump badging "$APK" | tee "$RUNNER_TEMP/aapt-badging.txt"
+
+          PACKAGE="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" "$RUNNER_TEMP/aapt-badging.txt" | head -n 1)"
+          if [[ "$PACKAGE" != "com.anshumank.focusora" ]]; then
+            echo "::error::Unexpected Android package ID: ${PACKAGE:-<missing>}"
+            exit 1
+          fi
+
+      - name: Upload signed ARM64 release APK
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: focusora-release-arm64
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          compression-level: 0
