@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/focus_session.dart';
 
 class FocusStats {
   const FocusStats({
@@ -28,6 +32,8 @@ class FocusStatsStore {
   static const _xpPointsKey = 'focus_xp_points';
   static const _currentStreakKey = 'focus_current_streak';
   static const _lastCompletedDayKey = 'focus_last_completed_day';
+  static const _sessionRecordsKey = 'focus_session_records_v1';
+  static const int maxSavedSessions = 2000;
 
   static Future<FocusStats> load() async {
     final preferences = await SharedPreferences.getInstance();
@@ -53,16 +59,110 @@ class FocusStatsStore {
     );
   }
 
+  static Future<List<FocusSession>> loadSessions({
+    int limit = 100,
+  }) async {
+    if (limit < 1) return const [];
+
+    final preferences = await SharedPreferences.getInstance();
+    final raw = preferences.getString(_sessionRecordsKey);
+    if (raw == null || raw.isEmpty) return const [];
+
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+
+      final sessions = <FocusSession>[];
+      for (final item in decoded) {
+        if (item is! Map) continue;
+        try {
+          sessions.add(
+            FocusSession.fromJson(Map<String, Object?>.from(item)),
+          );
+        } on FormatException {
+          // Skip a malformed record without losing the rest of the history.
+        }
+      }
+
+      sessions.sort((a, b) => b.completedAt.compareTo(a.completedAt));
+      return List<FocusSession>.unmodifiable(sessions.take(limit));
+    } on FormatException {
+      return const [];
+    }
+  }
+
   static Future<FocusStats> recordSession({
     required FocusStats current,
     required int minutes,
+    DateTime? startedAt,
     DateTime? completedAt,
+    int? elapsedSeconds,
+    String mode = 'timer',
+    String subject = 'Self Study',
+    String note = '',
   }) async {
+    if (minutes < 1) {
+      throw ArgumentError.value(
+        minutes,
+        'minutes',
+        'A saved focus session must be at least one minute.',
+      );
+    }
+
     final preferences = await SharedPreferences.getInstance();
     final now = completedAt ?? DateTime.now();
+    final start = startedAt ?? now.subtract(Duration(minutes: minutes));
+    final safeElapsedSeconds = elapsedSeconds ?? minutes * 60;
+
+    if (safeElapsedSeconds < 1 || now.isBefore(start)) {
+      throw ArgumentError('The saved focus session has an invalid time range.');
+    }
+
+    final oldRaw = preferences.getString(_sessionRecordsKey);
+    final records = <Map<String, Object?>>[];
+    if (oldRaw != null && oldRaw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(oldRaw);
+        if (decoded is List) {
+          for (final item in decoded) {
+            if (item is Map) {
+              records.add(Map<String, Object?>.from(item));
+            }
+          }
+        }
+      } on FormatException {
+        // Preserve the ability to save new records if the history blob is bad.
+      }
+    }
+
+    final session = FocusSession(
+      id: '${now.microsecondsSinceEpoch}-${records.length}',
+      mode: mode,
+      subject: subject,
+      note: note,
+      durationMinutes: minutes,
+      elapsedSeconds: safeElapsedSeconds,
+      startedAt: start,
+      completedAt: now,
+    );
+    records.add(session.toJson());
+    if (records.length > maxSavedSessions) {
+      records.removeRange(0, records.length - maxSavedSessions);
+    }
+
+    final recordsSaved = await preferences.setString(
+      _sessionRecordsKey,
+      jsonEncode(records),
+    );
+    if (!recordsSaved) {
+      throw StateError('Could not save the focus session record.');
+    }
+
     final today = _dayKey(now);
-    final yesterday = _dayKey(DateTime(now.year, now.month, now.day)
-        .subtract(const Duration(days: 1)));
+    final yesterday = _dayKey(
+      DateTime(now.year, now.month, now.day)
+          .subtract(const Duration(days: 1)),
+    );
     final lastCompletedDay = preferences.getString(_lastCompletedDayKey);
 
     var nextStreak = current.currentStreak;
@@ -70,18 +170,14 @@ class FocusStatsStore {
       nextStreak = lastCompletedDay == yesterday ? nextStreak + 1 : 1;
     }
 
-    final safeMinutes = minutes < 1 ? 1 : minutes;
     final updated = FocusStats(
       completedSessions: current.completedSessions + 1,
-      totalFocusMinutes: current.totalFocusMinutes + safeMinutes,
-      xpPoints: current.xpPoints + safeMinutes,
+      totalFocusMinutes: current.totalFocusMinutes + minutes,
+      xpPoints: current.xpPoints + minutes,
       currentStreak: nextStreak,
     );
 
-    await preferences.setInt(
-      _completedSessionsKey,
-      updated.completedSessions,
-    );
+    await preferences.setInt(_completedSessionsKey, updated.completedSessions);
     await preferences.setInt(_totalFocusMinutesKey, updated.totalFocusMinutes);
     await preferences.setInt(_xpPointsKey, updated.xpPoints);
     await preferences.setInt(_currentStreakKey, updated.currentStreak);
