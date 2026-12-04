@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focusora/app/focusora_app.dart';
@@ -127,24 +128,23 @@ void main() {
         final data = child.parentData! as FlexParentData;
         final right = data.offset.dx + child.size.width;
         if (right > renderObject.size.width + 0.5) {
-          var ancestor = element;
           final path = <String>[];
-          while (ancestor != null) {
+          var ancestorCount = 0;
+          element.visitAncestorElements((ancestor) {
             path.add(ancestor.widget.runtimeType.toString());
-            ancestor = ancestor.parent;
-          }
+            ancestorCount += 1;
+            return ancestorCount < 12;
+          });
           overflowingRows.add(
-            'ROW ' + renderObject.size.toString() +
-            ' childRight=' + right.toString() +
-            ' childSize=' + child.size.toString() +
-            ' path=' + path.take(12).join(' > '),
+            'ROW ${renderObject.size} childRight=$right '
+            'childSize=${child.size} path=${path.join(' > ')}',
           );
           break;
         }
         child = data.nextSibling;
       }
     }
-    debugPrint('FOCUSORA OVERFLOW ROWS: ' + overflowingRows.join('\\n'));
+    debugPrint('FOCUSORA OVERFLOW ROWS: ${overflowingRows.join('\n')}');
     expect(tester.takeException(), isNull);
   });
 
