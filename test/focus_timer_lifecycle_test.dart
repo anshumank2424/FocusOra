@@ -163,7 +163,9 @@ void main() {
       expect(find.text('End this session?'), findsOneWidget);
 
       await tester.tap(find.text('Keep focusing'));
-      await tester.pumpAndSettle();
+      // The timer ticker is active again, so advance a bounded frame rather
+      // than waiting for an idle state that a periodic timer cannot reach.
+      await tester.pump(const Duration(milliseconds: 350));
       expect(find.text('Pause session'), findsOneWidget);
 
       await waitForRealStopwatchTime(tester, const Duration(seconds: 1));
