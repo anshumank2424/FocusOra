@@ -217,6 +217,7 @@ void main() {
 
       final saveButton = find.text('Save this focus session');
       expect(saveButton, findsOneWidget);
+      expect(displayedClockSeconds(tester), greaterThanOrEqualTo(60));
       final saveAction = find.ancestor(
         of: saveButton,
         matching: find.byType(TextButton),
@@ -228,6 +229,15 @@ void main() {
       // Invoke the exact callback wired to the visible save control. This
       // isolates the save lifecycle from gesture hit-testing in the test host.
       button.onPressed!.call();
+      await tester.pump();
+
+      // The save method must stop the stopwatch before attempting persistence.
+      // If this fails, it returned before entering the save path.
+      expect(find.text('Start stopwatch'), findsOneWidget);
+      expect(
+        find.text('Session finished, but stats could not be saved.'),
+        findsNothing,
+      );
 
       // The callback persists asynchronously. Pump real event-loop time and
       // Flutter frames until the completion route is actually mounted.
