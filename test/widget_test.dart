@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:focusora/main.dart';
+import 'package:focusora/core/theme/app_theme.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -14,6 +15,10 @@ void main() {
   testWidgets('FocusOra dashboard starts and pauses a focus timer',
       (WidgetTester tester) async {
     await tester.pumpWidget(const FocusOraApp());
+    final BuildContext screenContext = tester.element(find.byType(Scaffold));
+    final ThemeData appTheme = Theme.of(screenContext);
+    expect(appTheme.colorScheme.primary, AppTheme.brandPurple);
+    expect(appTheme.scaffoldBackgroundColor, AppTheme.background);
     await tester.pumpAndSettle();
 
     expect(find.text('FocusOra'), findsOneWidget);
