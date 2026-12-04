@@ -48,7 +48,7 @@ class AppTheme {
         fontWeight: weight,
         height: height,
         letterSpacing: letterSpacing,
-        fontVariations: [FontVariation('wght', weight.value.toDouble())],
+        fontVariations: [FontVariation('wght', (weight.index + 1) * 100.0)],
       );
 
   static TextTheme get typography => TextTheme(
