@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/focusora_colors.dart';
+import '../../../core/widgets/focusora_horizon_visual.dart';
 import '../../tasks/domain/focus_task.dart';
 import '../../tasks/domain/focus_task_repository.dart';
 import '../application/focus_session_controller.dart';
@@ -58,7 +59,22 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
       selected: session.mode == mode,
       onSelected: session.isRunning ? null : (_) => unawaited(_selectMode(mode)),
       visualDensity: VisualDensity.compact,
-      labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+      backgroundColor: FocusOraColors.surface,
+      selectedColor: FocusOraColors.primary.withAlpha(58),
+      side: BorderSide(
+        color: session.mode == mode
+            ? FocusOraColors.secondary.withAlpha(115)
+            : Colors.white.withAlpha(22),
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      labelStyle: TextStyle(
+        color: session.mode == mode
+            ? FocusOraColors.textPrimary
+            : FocusOraColors.textSecondary,
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+      ),
     );
   }
 
@@ -278,8 +294,8 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                         : '${session.mode.label.toUpperCase()} · ${session.durationSeconds ~/ 60} MINUTES',
                     style: const TextStyle(
                       color: FocusOraColors.textSecondary,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
                       letterSpacing: 1.15,
                     ),
                   ),
@@ -338,9 +354,10 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                     ),
                   ),
                   const SizedBox(height: 5),
-                  _MountainFocusArtwork(
-                    height: 166,
+                  const SizedBox(height: 6),
+                  FocusOraHorizonVisual(
                     progress: progress,
+                    height: 144,
                   ),
                   const SizedBox(height: 2),
                   Container(
@@ -408,8 +425,8 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: FocusOraColors.textSecondary,
-                                fontSize: 11,
-                                height: 1.4,
+                                fontSize: 12,
+                                height: 1.45,
                               ),
                             ),
                           ),
@@ -464,8 +481,8 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: FocusOraColors.textSecondary,
-                      fontSize: 10,
-                      height: 1.4,
+                      fontSize: 11,
+                      height: 1.45,
                     ),
                   ),
                 ],
@@ -530,101 +547,6 @@ class _SessionNoteDialogState extends State<_SessionNoteDialog> {
       ],
     );
   }
-}
-
-class _MountainFocusArtwork extends StatelessWidget {
-  const _MountainFocusArtwork({
-    required this.height,
-    required this.progress,
-  });
-
-  final double height;
-  final double progress;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: height,
-      child: CustomPaint(
-        painter: _MountainFocusPainter(progress: progress),
-      ),
-    );
-  }
-}
-
-class _MountainFocusPainter extends CustomPainter {
-  const _MountainFocusPainter({required this.progress});
-
-  final double progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-
-    final glowBounds = Rect.fromCenter(
-      center: Offset(size.width * 0.5, size.height * 0.55),
-      width: size.width * 0.8,
-      height: size.height * 0.8,
-    );
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..shader = RadialGradient(
-          colors: <Color>[
-            FocusOraColors.primary.withAlpha(55),
-            FocusOraColors.background.withAlpha(0),
-          ],
-        ).createShader(glowBounds),
-    );
-
-    void drawMountain({
-      required List<Offset> points,
-      required Color color,
-    }) {
-      final path = Path()..moveTo(points.first.dx * size.width, points.first.dy * size.height);
-      for (final point in points.skip(1)) {
-        path.lineTo(point.dx * size.width, point.dy * size.height);
-      }
-      path
-        ..lineTo(size.width, size.height)
-        ..lineTo(0, size.height)
-        ..close();
-      canvas.drawPath(path, Paint()..color = color);
-    }
-
-    drawMountain(
-      points: const <Offset>[
-        Offset(0, .72), Offset(.14, .53), Offset(.24, .68),
-        Offset(.39, .39), Offset(.52, .67), Offset(.68, .48),
-        Offset(.83, .68), Offset(.94, .54), Offset(1, .71),
-      ],
-      color: const Color(0xFF271A4C).withAlpha(205),
-    );
-    drawMountain(
-      points: const <Offset>[
-        Offset(0, .84), Offset(.17, .64), Offset(.31, .82),
-        Offset(.49, .57), Offset(.65, .82), Offset(.82, .62),
-        Offset(1, .84),
-      ],
-      color: const Color(0xFF17142F).withAlpha(240),
-    );
-
-    final horizonY = size.height * .82;
-    final line = Paint()
-      ..color = FocusOraColors.secondary.withAlpha((65 + progress * 75).round())
-      ..strokeWidth = 1.2
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5);
-    canvas.drawLine(
-      Offset(size.width * .12, horizonY),
-      Offset(size.width * .88, horizonY),
-      line,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _MountainFocusPainter oldDelegate) =>
-      oldDelegate.progress != progress;
 }
 
 class _CustomDurationDialog extends StatefulWidget {
