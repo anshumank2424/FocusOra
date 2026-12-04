@@ -16,6 +16,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('FocusOra'), findsOneWidget);
+    expect(find.text('YOUR SPACE TO FOCUS'), findsOneWidget);
     expect(find.text('25:00'), findsOneWidget);
 
     await tester.tap(find.text('15 min'));
