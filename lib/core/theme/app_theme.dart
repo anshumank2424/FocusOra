@@ -64,6 +64,10 @@ class AppTheme {
     ],
   );
 
+  static const LinearGradient horizonGradient = LinearGradient(
+    colors: [brandPurple, brandLavender, success],
+  );
+
   static ThemeData get dark {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: brandPurple,
