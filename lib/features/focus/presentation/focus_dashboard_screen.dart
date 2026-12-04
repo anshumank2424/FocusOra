@@ -312,9 +312,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
         completedAt.subtract(Duration(seconds: elapsedSeconds));
 
     try {
-      final currentStats = await FocusStatsStore.load();
       final updated = await FocusStatsStore.recordSession(
-        current: currentStats,
         minutes: minutes,
         startedAt: startedAt,
         completedAt: completedAt,

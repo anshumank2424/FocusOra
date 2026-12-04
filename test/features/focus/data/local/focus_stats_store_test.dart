@@ -15,7 +15,6 @@ void main() {
     final completedAt = startedAt.add(const Duration(minutes: 25));
 
     final updated = await FocusStatsStore.recordSession(
-      current: const FocusStats.empty(),
       minutes: 25,
       startedAt: startedAt,
       completedAt: completedAt,
@@ -44,7 +43,6 @@ void main() {
   test('same-day completion does not increase the streak twice', () async {
     final first = DateTime(2026, 12, 4, 9);
     final afterFirst = await FocusStatsStore.recordSession(
-      current: const FocusStats.empty(),
       minutes: 25,
       startedAt: first,
       completedAt: first.add(const Duration(minutes: 25)),
@@ -52,7 +50,6 @@ void main() {
 
     final secondStart = DateTime(2026, 12, 4, 14);
     final afterSecond = await FocusStatsStore.recordSession(
-      current: afterFirst,
       minutes: 45,
       startedAt: secondStart,
       completedAt: secondStart.add(const Duration(minutes: 45)),
@@ -65,11 +62,36 @@ void main() {
     expect(await FocusStatsStore.loadSessions(), hasLength(2));
   });
 
+
+  test('serializes simultaneous session writes without losing totals', () async {
+    final firstStart = DateTime.now().subtract(const Duration(hours: 2));
+    final secondStart = firstStart.add(const Duration(minutes: 40));
+
+    final results = await Future.wait([
+      FocusStatsStore.recordSession(
+        minutes: 25,
+        startedAt: firstStart,
+        completedAt: firstStart.add(const Duration(minutes: 25)),
+      ),
+      FocusStatsStore.recordSession(
+        minutes: 25,
+        startedAt: secondStart,
+        completedAt: secondStart.add(const Duration(minutes: 25)),
+      ),
+    ]);
+
+    final saved = await FocusStatsStore.load();
+    expect(saved.completedSessions, 2);
+    expect(saved.totalFocusMinutes, 50);
+    expect(saved.xpPoints, 50);
+    expect(results.last.completedSessions, 2);
+    expect(await FocusStatsStore.loadSessions(), hasLength(2));
+  });
+
   test('rejects sessions shorter than one saved minute', () async {
     await expectLater(
       FocusStatsStore.recordSession(
-        current: const FocusStats.empty(),
-        minutes: 0,
+          minutes: 0,
       ),
       throwsArgumentError,
     );

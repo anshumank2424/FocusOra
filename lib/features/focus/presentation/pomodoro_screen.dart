@@ -214,9 +214,7 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
       ..reset();
 
     final nextPhase = _phase == PomodoroPhase.focus
-        ? (_completedFocusIntervals > 0 && _completedFocusIntervals % 4 == 0
-            ? PomodoroPhase.longBreak
-            : PomodoroPhase.shortBreak)
+        ? PomodoroPhase.shortBreak
         : PomodoroPhase.focus;
 
     setState(() {
@@ -259,9 +257,7 @@ class _PomodoroScreenState extends State<PomodoroScreen> {
         completedAt.subtract(widget.focusDuration);
 
     try {
-      final current = await FocusStatsStore.load();
       final updated = await FocusStatsStore.recordSession(
-        current: current,
         minutes: widget.focusDuration.inMinutes,
         startedAt: startedAt,
         completedAt: completedAt,

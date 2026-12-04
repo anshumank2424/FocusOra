@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -34,6 +35,7 @@ class FocusStatsStore {
   static const _lastCompletedDayKey = 'focus_last_completed_day';
   static const _sessionRecordsKey = 'focus_session_records_v1';
   static const int maxSavedSessions = 2000;
+  static Future<void> _writeQueue = Future<void>.value();
 
   static Future<FocusStats> load() async {
     final preferences = await SharedPreferences.getInstance();
@@ -92,7 +94,6 @@ class FocusStatsStore {
   }
 
   static Future<FocusStats> recordSession({
-    required FocusStats current,
     required int minutes,
     DateTime? startedAt,
     DateTime? completedAt,
@@ -100,6 +101,39 @@ class FocusStatsStore {
     String mode = 'timer',
     String subject = 'Self Study',
     String note = '',
+  }) {
+    final completer = Completer<FocusStats>();
+
+    // Serialize local writes so two active focus screens cannot overwrite each
+    // other's session, XP, streak, or lifetime totals.
+    _writeQueue = _writeQueue.then((_) async {
+      try {
+        final result = await _writeSession(
+          minutes: minutes,
+          startedAt: startedAt,
+          completedAt: completedAt,
+          elapsedSeconds: elapsedSeconds,
+          mode: mode,
+          subject: subject,
+          note: note,
+        );
+        completer.complete(result);
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+
+    return completer.future;
+  }
+
+  static Future<FocusStats> _writeSession({
+    required int minutes,
+    DateTime? startedAt,
+    DateTime? completedAt,
+    int? elapsedSeconds,
+    required String mode,
+    required String subject,
+    required String note,
   }) async {
     if (minutes < 1) {
       throw ArgumentError.value(
@@ -164,16 +198,20 @@ class FocusStatsStore {
           .subtract(const Duration(days: 1)),
     );
     final lastCompletedDay = preferences.getString(_lastCompletedDayKey);
+    final savedStreak = preferences.getInt(_currentStreakKey) ?? 0;
 
-    var nextStreak = current.currentStreak;
-    if (lastCompletedDay != today) {
-      nextStreak = lastCompletedDay == yesterday ? nextStreak + 1 : 1;
-    }
+    final nextStreak = lastCompletedDay == today
+        ? savedStreak
+        : lastCompletedDay == yesterday
+            ? savedStreak + 1
+            : 1;
 
     final updated = FocusStats(
-      completedSessions: current.completedSessions + 1,
-      totalFocusMinutes: current.totalFocusMinutes + minutes,
-      xpPoints: current.xpPoints + minutes,
+      completedSessions:
+          (preferences.getInt(_completedSessionsKey) ?? 0) + 1,
+      totalFocusMinutes:
+          (preferences.getInt(_totalFocusMinutesKey) ?? 0) + minutes,
+      xpPoints: (preferences.getInt(_xpPointsKey) ?? 0) + minutes,
       currentStreak: nextStreak,
     );
 
