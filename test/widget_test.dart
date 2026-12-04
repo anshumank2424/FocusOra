@@ -71,6 +71,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
     expect(find.text('Pause session'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Pause session'));
     await tester.tap(find.text('Pause session'));
     await tester.pump();
     expect(find.text('Start focusing'), findsOneWidget);

@@ -405,32 +405,36 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
   }
 
   Widget _buildHeader() {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const FocusOraBrand(markSize: 44),
-        const Spacer(),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: AppTheme.surface,
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: AppTheme.borderSubtle),
-          ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.bolt_rounded, color: AppTheme.focusAccent, size: 15),
-              SizedBox(width: 7),
-              Text(
-                'ONE DAY AT A TIME',
-                style: TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.05,
+        const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: AppTheme.borderSubtle),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.bolt_rounded, color: AppTheme.focusAccent, size: 15),
+                SizedBox(width: 7),
+                Text(
+                  'ONE DAY AT A TIME',
+                  style: TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.05,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],
