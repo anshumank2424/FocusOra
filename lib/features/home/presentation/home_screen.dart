@@ -424,15 +424,25 @@ class _QuickStartCard extends StatelessWidget {
               children: [
                 Icon(icon, color: AppTheme.success, size: 21),
                 const Spacer(),
-                Text(title, style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                )),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text(subtitle, style: const TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 10,
-                )),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 10,
+                  ),
+                ),
               ],
             ),
           ),

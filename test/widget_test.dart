@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:focusora/main.dart';
 import 'package:focusora/core/theme/app_theme.dart';
+import 'package:focusora/features/blocking/presentation/app_blocker_screen.dart';
 import 'package:focusora/features/focus/presentation/session_completed_screen.dart';
 
 void main() {
@@ -106,12 +107,6 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Blockers'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Preview focus shield screen'));
-    await tester.tap(find.text('Preview focus shield screen'));
-    await tester.pumpAndSettle();
-    expect(find.text('PREVIEW ONLY — APP BLOCKING IS NOT CONNECTED'), findsOneWidget);
   });
 
   testWidgets('Pomodoro setup opens the focus workspace',
@@ -134,13 +129,46 @@ void main() {
     );
     expect(breakButton.onPressed, isNull);
 
-    await tester.tap(find.text('Focus'));
+    await tester.tap(find.text('Focus').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Open focus workspace'));
     await tester.pumpAndSettle();
     expect(find.text('FOCUS HORIZON'), findsOneWidget);
   });
 
+
+
+  testWidgets('App blocker opens its focus shield preview route',
+      (WidgetTester tester) async {
+    usePhoneViewport(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        home: Builder(
+          builder: (context) => AppBlockerScreen(
+            onPreviewShield: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (routeContext) => FocusModeActiveScreen(
+                    onReturnToFocus: () => Navigator.of(routeContext).pop(),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Preview focus shield screen'));
+    await tester.tap(find.text('Preview focus shield screen'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('PREVIEW ONLY — APP BLOCKING IS NOT CONNECTED'),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('Home and focus workspace fit a compact phone viewport',
       (WidgetTester tester) async {
