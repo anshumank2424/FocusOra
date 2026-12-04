@@ -30,10 +30,12 @@ class FocusOraApp extends ConsumerStatefulWidget {
 
 class _FocusOraAppState extends ConsumerState<FocusOraApp> {
   late final GoRouter _router;
+  late final FocusSessionNotificationService _notificationService;
 
   @override
   void initState() {
     super.initState();
+    _notificationService = ref.read(focusSessionNotificationServiceProvider);
     _router = GoRouter(
       initialLocation: widget.initialLocation,
       routes: <RouteBase>[
@@ -74,14 +76,14 @@ class _FocusOraAppState extends ConsumerState<FocusOraApp> {
         ),
       ],
     );
-    ref.read(focusSessionNotificationServiceProvider).setNotificationTapHandler(() {
+    _notificationService.setNotificationTapHandler(() {
       if (mounted) _router.go('/focus');
     });
   }
 
   @override
   void dispose() {
-    ref.read(focusSessionNotificationServiceProvider).setNotificationTapHandler(null);
+    _notificationService.setNotificationTapHandler(null);
     _router.dispose();
     super.dispose();
   }

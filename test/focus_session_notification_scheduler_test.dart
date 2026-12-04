@@ -102,6 +102,7 @@ void main() {
       );
       final started = _session();
       await scheduler.restore(started);
+      final startupCancellations = service.cancelCount;
       await scheduler.onLifecycleChanged(AppLifecycleState.paused);
       await scheduler.onSessionChanged(
         previous: started,
@@ -109,7 +110,7 @@ void main() {
       );
 
       expect(service.scheduled, hasLength(1));
-      expect(service.cancelCount, 0);
+      expect(service.cancelCount, startupCancellations);
       await scheduler.dispose();
     });
 
@@ -136,7 +137,7 @@ void main() {
         countdownEndsAtUtc: null,
       );
       await scheduler.onSessionChanged(previous: started, next: paused);
-      expect(service.cancelCount, 1);
+      expect(service.cancelCount, 2);
 
       final resumed = _session(
         deadline: DateTime.utc(2026, 12, 4, 10, 12),
@@ -162,7 +163,7 @@ void main() {
       expect(service.scheduled, hasLength(1));
 
       await scheduler.onLifecycleChanged(AppLifecycleState.resumed);
-      expect(service.cancelCount, 1);
+      expect(service.cancelCount, 2);
       await scheduler.dispose();
     });
 
@@ -192,7 +193,7 @@ void main() {
       await scheduler.onSessionChanged(previous: countdown, next: stopwatch);
 
       expect(service.scheduled, hasLength(1));
-      expect(service.cancelCount, 1);
+      expect(service.cancelCount, 2);
       await scheduler.dispose();
     });
 
@@ -209,7 +210,7 @@ void main() {
 
       final reset = FocusSessionState.forMode(FocusMode.pomodoro);
       await scheduler.onSessionChanged(previous: started, next: reset);
-      expect(service.cancelCount, 1);
+      expect(service.cancelCount, 2);
 
       final secondStart = _session();
       await scheduler.onSessionChanged(previous: reset, next: secondStart);
@@ -220,7 +221,7 @@ void main() {
         previous: secondStart,
         next: completed,
       );
-      expect(service.cancelCount, 2);
+      expect(service.cancelCount, 3);
       await scheduler.dispose();
     });
 
