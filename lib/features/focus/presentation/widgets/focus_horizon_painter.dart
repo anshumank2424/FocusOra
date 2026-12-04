@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';\n\nimport '../../../../core/theme/app_theme.dart';
 
 class FocusHorizonPainter extends CustomPainter {
   const FocusHorizonPainter({required this.progress});
@@ -32,7 +32,7 @@ class FocusHorizonPainter extends CustomPainter {
     final basePaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4
-      ..color = Colors.white.withOpacity(0.13);
+      ..color = AppTheme.textSecondary.withOpacity(0.24);
     canvas.drawPath(horizon, basePaint);
 
     final clampedProgress = progress.clamp(0.0, 1.0);
@@ -47,7 +47,7 @@ class FocusHorizonPainter extends CustomPainter {
         ..strokeWidth = 7
         ..strokeCap = StrokeCap.round
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9)
-        ..color = const Color(0xFFAA91FF).withOpacity(0.62);
+        ..color = AppTheme.brandPurpleGlow.withOpacity(0.62);
       canvas.drawPath(activePath, glowPaint);
 
       final linePaint = Paint()
@@ -66,7 +66,7 @@ class FocusHorizonPainter extends CustomPainter {
 
     final baselinePaint = Paint()
       ..strokeWidth = 1
-      ..color = Colors.white.withOpacity(0.08);
+      ..color = AppTheme.textSecondary.withOpacity(0.15);
     canvas.drawLine(
       Offset(12, height * 0.9),
       Offset(width - 12, height * 0.9),
