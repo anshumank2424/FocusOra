@@ -176,6 +176,14 @@ class FocusSessionNotificationScheduler {
         deadline.isAfter(_clock().toUtc());
 
     if (!hasFutureCountdown) {
+      if (session?.isComplete == true &&
+          _isBackground &&
+          _hasScheduledNotification) {
+        // The background timer may still tick before Android delivers the
+        // OS alarm. Keep that alarm alive until the app returns to foreground.
+        onHintChanged(null);
+        return;
+      }
       await _cancelIfNeeded(force: true);
       onHintChanged(null);
       return;
@@ -189,13 +197,8 @@ class FocusSessionNotificationScheduler {
     }
 
     onHintChanged(null);
-    if (!_isBackground) {
-      // Foreground countdowns are completed by the live timer. Cancelling
-      // here prevents a scheduled alert appearing over the completed screen.
-      await _cancelIfNeeded(force: true);
-      return;
-    }
-
+    // Schedule on start/resume while the app is still foregrounded. If the
+    // live timer completes there, the completed state cancels this alert.
     if (_hasScheduledNotification &&
         _scheduledMode == session.mode &&
         _scheduledEndAtUtc == deadline) {

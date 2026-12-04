@@ -68,7 +68,7 @@ FocusSessionState _session({
 
 void main() {
   group('FocusSessionNotificationScheduler', () {
-    test('schedules the exact UTC deadline when a countdown backgrounds',
+    test('schedules the exact UTC deadline immediately when countdown starts',
         () async {
       final service = _FakeNotificationService();
       final hints = <String?>[];
@@ -77,10 +77,8 @@ void main() {
         onHintChanged: hints.add,
         clock: () => DateTime.utc(2026, 12, 4, 10),
       );
-      await scheduler.restore(_session());
-      expect(service.scheduled, isEmpty);
 
-      await scheduler.onLifecycleChanged(AppLifecycleState.paused);
+      await scheduler.restore(_session());
 
       expect(service.scheduled, hasLength(1));
       expect(service.scheduled.single.mode, FocusMode.pomodoro);
@@ -89,6 +87,9 @@ void main() {
         DateTime.utc(2026, 12, 4, 10, 25),
       );
       expect(hints.last, isNull);
+
+      await scheduler.onLifecycleChanged(AppLifecycleState.paused);
+      expect(service.scheduled, hasLength(1));
       await scheduler.dispose();
     });
 
@@ -102,7 +103,6 @@ void main() {
       );
       final started = _session();
       await scheduler.restore(started);
-      final startupCancellations = service.cancelCount;
       await scheduler.onLifecycleChanged(AppLifecycleState.paused);
       await scheduler.onSessionChanged(
         previous: started,
@@ -110,11 +110,11 @@ void main() {
       );
 
       expect(service.scheduled, hasLength(1));
-      expect(service.cancelCount, startupCancellations);
+      expect(service.cancelCount, 0);
       await scheduler.dispose();
     });
 
-    test('cancels on pause and reschedules with the resumed deadline',
+    test('cancels on pause and reschedules at the new resumed deadline',
         () async {
       final service = _FakeNotificationService();
       final scheduler = FocusSessionNotificationScheduler(
@@ -137,7 +137,7 @@ void main() {
         countdownEndsAtUtc: null,
       );
       await scheduler.onSessionChanged(previous: started, next: paused);
-      expect(service.cancelCount, 2);
+      expect(service.cancelCount, 1);
 
       final resumed = _session(
         deadline: DateTime.utc(2026, 12, 4, 10, 12),
@@ -151,19 +151,45 @@ void main() {
       await scheduler.dispose();
     });
 
-    test('cancels while foreground to avoid a duplicate alert', () async {
+    test('cancels a scheduled alert when session completes in foreground',
+        () async {
       final service = _FakeNotificationService();
       final scheduler = FocusSessionNotificationScheduler(
         service: service,
         onHintChanged: (_) {},
         clock: () => DateTime.utc(2026, 12, 4, 10),
       );
-      await scheduler.restore(_session());
-      await scheduler.onLifecycleChanged(AppLifecycleState.paused);
+      final started = _session();
+      await scheduler.restore(started);
       expect(service.scheduled, hasLength(1));
 
+      final completed = _session(isRunning: false, isComplete: true);
+      await scheduler.onSessionChanged(previous: started, next: completed);
+
+      expect(service.cancelCount, 1);
+      await scheduler.dispose();
+    });
+
+    test('keeps OS alert if timer completes while app is backgrounded',
+        () async {
+      final service = _FakeNotificationService();
+      final scheduler = FocusSessionNotificationScheduler(
+        service: service,
+        onHintChanged: (_) {},
+        clock: () => DateTime.utc(2026, 12, 4, 10),
+      );
+      final started = _session();
+      await scheduler.restore(started);
+      await scheduler.onLifecycleChanged(AppLifecycleState.paused);
+
+      final completed = _session(isRunning: false, isComplete: true);
+      await scheduler.onSessionChanged(previous: started, next: completed);
+
+      expect(service.scheduled, hasLength(1));
+      expect(service.cancelCount, 0);
+
       await scheduler.onLifecycleChanged(AppLifecycleState.resumed);
-      expect(service.cancelCount, 2);
+      expect(service.cancelCount, 1);
       await scheduler.dispose();
     });
 
@@ -193,11 +219,11 @@ void main() {
       await scheduler.onSessionChanged(previous: countdown, next: stopwatch);
 
       expect(service.scheduled, hasLength(1));
-      expect(service.cancelCount, 2);
+      expect(service.cancelCount, 1);
       await scheduler.dispose();
     });
 
-    test('cancels on reset and completion', () async {
+    test('cancels on reset and completion while foregrounded', () async {
       final service = _FakeNotificationService();
       final scheduler = FocusSessionNotificationScheduler(
         service: service,
@@ -206,11 +232,10 @@ void main() {
       );
       final started = _session();
       await scheduler.restore(started);
-      await scheduler.onLifecycleChanged(AppLifecycleState.paused);
 
       final reset = FocusSessionState.forMode(FocusMode.pomodoro);
       await scheduler.onSessionChanged(previous: started, next: reset);
-      expect(service.cancelCount, 2);
+      expect(service.cancelCount, 1);
 
       final secondStart = _session();
       await scheduler.onSessionChanged(previous: reset, next: secondStart);
@@ -221,7 +246,7 @@ void main() {
         previous: secondStart,
         next: completed,
       );
-      expect(service.cancelCount, 3);
+      expect(service.cancelCount, 2);
       await scheduler.dispose();
     });
 
@@ -235,7 +260,6 @@ void main() {
         clock: () => DateTime.utc(2026, 12, 4, 10),
       );
       await scheduler.restore(_session());
-      await scheduler.onLifecycleChanged(AppLifecycleState.paused);
 
       expect(service.scheduled, isEmpty);
       expect(hints.last, focusSessionNotificationsDisabledHint);
