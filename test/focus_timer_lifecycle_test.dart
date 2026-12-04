@@ -217,17 +217,31 @@ void main() {
 
       final saveButton = find.text('Save this focus session');
       expect(saveButton, findsOneWidget);
-      await tester.ensureVisible(saveButton);
-      await tester.tap(saveButton);
-      // Allow the asynchronous local write and completion-route push to finish.
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 150)),
-      );
-      await tester.pumpAndSettle();
+      final saveAction = find.ancestor(
+        of: saveButton,
+        matching: find.byType(TextButton),
+      ).first;
+      await tester.ensureVisible(saveAction);
+      final button = tester.widget<TextButton>(saveAction);
+      expect(button.onPressed, isNotNull);
+      await tester.tap(saveAction);
 
-      expect(find.byType(SessionCompletedScreen), findsOneWidget);
+      // The callback persists asynchronously. Pump real event-loop time and
+      // Flutter frames until the completion route is actually mounted.
+      for (var attempt = 0;
+          attempt < 10 &&
+              find.byType(SessionCompletedScreen).evaluate().isEmpty;
+          attempt++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump();
+      }
+
       final sessions = await FocusStatsStore.loadSessions(limit: 10);
       expect(sessions, hasLength(1));
+      await tester.pumpAndSettle();
+      expect(find.byType(SessionCompletedScreen), findsOneWidget);
       expect(sessions.single.mode, 'stopwatch');
       expect(sessions.single.durationMinutes, 1);
       expect(sessions.single.elapsedSeconds, greaterThanOrEqualTo(60));
