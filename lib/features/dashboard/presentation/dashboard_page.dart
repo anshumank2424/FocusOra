@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focusora_bottom_navigation.dart';
+import '../../../core/widgets/focusora_brand_lockup.dart';
 import '../../analytics/application/focus_analytics_provider.dart';
 import '../../focus/application/focus_session_controller.dart';
 import '../../focus/domain/focus_session_repository.dart';
@@ -327,11 +328,11 @@ class DashboardPage extends ConsumerWidget {
         SizedBox(
           width: 230,
           height: 57,
-          child: Image.asset(
-            'assets/branding/focusora-lockup.webp',
-            key: const ValueKey<String>('focusora-brand-lockup'),
-            alignment: Alignment.centerLeft,
-            fit: BoxFit.contain,
+          child: const FocusOraBrandLockup(
+            key: ValueKey<String>('focusora-brand-lockup'),
+            iconSize: 39,
+            fontSize: 23,
+            spacing: 9,
           ),
         ),
         const Spacer(),
