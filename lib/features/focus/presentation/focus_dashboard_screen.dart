@@ -214,7 +214,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
               Text(
                 'One focused session at a time.',
                 style: TextStyle(
-                  color: AppTheme.muted.withOpacity(0.9),
+                  color: AppTheme.textSecondary,
                   fontSize: 14,
                 ),
               ),
@@ -239,7 +239,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
         _buildHeaderPill(
           icon: Icons.local_fire_department_rounded,
           value: _isLoadingStats ? '—' : '${_stats.currentStreak} day',
-          tint: const Color(0xFFFFB86B),
+          tint: AppTheme.warning,
         ),
       ],
     );
@@ -255,7 +255,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
       decoration: BoxDecoration(
         color: AppTheme.surface,
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: Colors.white.withOpacity(0.07)),
+        border: Border.all(color: AppTheme.borderSubtle),
       ),
       child: Row(
         children: [
@@ -277,7 +277,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF242039), Color(0xFF171625), Color(0xFF171A28)],
+          colors: AppTheme.focusCardGradient.colors,
         ),
         borderRadius: BorderRadius.circular(25),
         border: Border.all(color: AppTheme.primary.withOpacity(0.18)),
@@ -399,7 +399,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
                   side: BorderSide(
                     color: selected
                         ? AppTheme.primary.withOpacity(0.5)
-                        : Colors.white.withOpacity(0.07),
+                        : AppTheme.borderSubtle,
                   ),
                 );
               }).toList(),
@@ -461,7 +461,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.18),
+        color: AppTheme.background.withOpacity(0.72),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -509,7 +509,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
                   label,
                   style: TextStyle(
                     fontSize: 11,
-                    color: selected ? Colors.white : AppTheme.muted,
+                    color: selected ? AppTheme.textPrimary : AppTheme.textSecondary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -530,7 +530,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
           child: Text(
             'YOUR PROGRESS',
             style: TextStyle(
-              color: AppTheme.muted,
+              color: AppTheme.textSecondary,
               fontSize: 10,
               letterSpacing: 1.5,
               fontWeight: FontWeight.w800,
@@ -563,7 +563,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
               icon: Icons.schedule_rounded,
               label: 'Focus time',
               value: _formatTotalMinutes(_stats.totalFocusMinutes),
-              tint: const Color(0xFFFFC28A),
+              tint: AppTheme.focusAccent,
             ),
             _statCard(
               icon: Icons.local_fire_department_rounded,
@@ -571,7 +571,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
               value: _isLoadingStats
                   ? '—'
                   : _stats.currentStreak.toString(),
-              tint: const Color(0xFFFFA47D),
+              tint: AppTheme.streakAccent,
             ),
           ],
         ),
@@ -590,7 +590,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
       decoration: BoxDecoration(
         color: AppTheme.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withOpacity(0.055)),
+        border: Border.all(color: AppTheme.borderSubtle),
       ),
       child: Row(
         children: [
@@ -642,9 +642,9 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: AppTheme.elevatedSurface.withOpacity(0.7),
+        color: AppTheme.overlaySurface,
         borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: Colors.white.withOpacity(0.055)),
+        border: Border.all(color: AppTheme.borderSubtle),
       ),
       child: Row(
         children: [
