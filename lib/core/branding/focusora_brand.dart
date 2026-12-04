@@ -4,9 +4,7 @@ import '../theme/app_theme.dart';
 
 /// Reusable FocusOra logo lockup.
 ///
-/// The mark is drawn in Flutter so it stays crisp at every density and does
-/// not add an SVG-rendering dependency. The matching SVG in
-/// assets/branding/focusora_logo.svg is the portable master artwork.
+/// The spiral mark uses the exact artwork supplied for the FocusOra brand.
 class FocusOraBrand extends StatelessWidget {
   const FocusOraBrand({
     super.key,
@@ -71,7 +69,7 @@ class FocusOraBrand extends StatelessWidget {
   }
 }
 
-/// The FocusOra sunrise/horizon symbol, independent of its wordmark.
+/// The official FocusOra spiral symbol.
 class FocusOraMark extends StatelessWidget {
   const FocusOraMark({super.key, this.size = 44});
 
@@ -79,109 +77,25 @@ class FocusOraMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF30284D), Color(0xFF171525)],
-        ),
-        borderRadius: BorderRadius.circular(size * 0.29),
-        border: Border.all(
-          color: AppTheme.primarySoft.withOpacity(0.22),
-          width: size * 0.018,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.primary.withOpacity(0.13),
-            blurRadius: size * 0.34,
-            offset: Offset(0, size * 0.10),
-          ),
-        ],
-      ),
-      child: CustomPaint(
-        painter: _FocusOraMarkPainter(),
-        isComplex: false,
-        willChange: false,
+    return Semantics(
+      image: true,
+      label: 'FocusOra spiral logo',
+      child: Image.asset(
+        'assets/branding/focusora_spiral.webp',
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
+        errorBuilder: (context, error, stackTrace) {
+          return SizedBox(
+            width: size,
+            height: size,
+            child: const Center(
+              child: Icon(Icons.image_not_supported_outlined, size: 20),
+            ),
+          );
+        },
       ),
     );
   }
-}
-
-class _FocusOraMarkPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final width = size.width;
-    final height = size.height;
-    final horizonY = height * 0.735;
-
-    final arch = Path()
-      ..moveTo(width * 0.19, horizonY)
-      ..cubicTo(
-        width * 0.20,
-        height * 0.43,
-        width * 0.35,
-        height * 0.20,
-        width * 0.50,
-        height * 0.20,
-      )
-      ..cubicTo(
-        width * 0.65,
-        height * 0.20,
-        width * 0.80,
-        height * 0.43,
-        width * 0.81,
-        horizonY,
-      );
-
-    final archPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width * 0.055
-      ..strokeCap = StrokeCap.round
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [AppTheme.primarySoft, AppTheme.primary, AppTheme.mint],
-      ).createShader(Offset.zero & size);
-    canvas.drawPath(arch, archPaint);
-
-    final sunCenter = Offset(width * 0.50, horizonY + height * 0.025);
-    final sunRadius = width * 0.145;
-    final sunBounds = Rect.fromCircle(
-      center: sunCenter,
-      radius: sunRadius,
-    );
-    final glowPaint = Paint()
-      ..color = AppTheme.primary.withOpacity(0.22)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, width * 0.10);
-    canvas.save();
-    canvas.clipRect(Rect.fromLTRB(0, 0, width, horizonY));
-    canvas.drawCircle(sunCenter, sunRadius, glowPaint);
-    canvas.drawCircle(
-      sunCenter,
-      sunRadius,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFE0D6FF), AppTheme.primary],
-        ).createShader(sunBounds),
-    );
-    canvas.restore();
-
-    final horizonPaint = Paint()
-      ..color = const Color(0xFFE9E3FF).withOpacity(0.88)
-      ..strokeWidth = width * 0.035
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(
-      Offset(width * 0.17, horizonY),
-      Offset(width * 0.83, horizonY),
-      horizonPaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _FocusOraMarkPainter oldDelegate) => false;
 }
