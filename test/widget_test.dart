@@ -145,7 +145,11 @@ void main() {
     await tester.tap(find.text('Pause focus'));
     await tester.pump();
 
-    await tester.ensureVisible(find.text('Use Focus Horizon timer instead'));
+    await tester.scrollUntilVisible(
+      find.text('Use Focus Horizon timer instead'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Use Focus Horizon timer instead'));
     await tester.pumpAndSettle();
     expect(find.text('FOCUS HORIZON'), findsOneWidget);
