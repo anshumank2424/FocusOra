@@ -63,15 +63,29 @@ jobs:
           path: ~/.android/debug.keystore
           key: focusora-dev-signing-key-v1
 
-      - name: Regenerate valid legacy launcher PNG
+      - name: Regenerate launcher icons from the verified brand mark
         if: github.event_name != 'pull_request'
+        shell: bash
         run: |
+          set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y imagemagick
-          convert -size 192x192 xc:'#03040D' \
-            \( android/app/src/main/res/drawable-nodpi/focusora_launcher_foreground.webp -resize 192x192 \) \
+
+          # The previous launcher foreground and wordmark files were corrupt.
+          # Use the verified, bundled FocusOra mark and rebuild both Android
+          # launcher resources with valid image files.
+          magick identify assets/branding/focusora-mark.webp
+          magick -size 192x192 xc:none \
+            \( assets/branding/focusora-mark.webp -resize 124x124 \) \
+            -gravity center -composite -quality 100 \
+            android/app/src/main/res/drawable-nodpi/focusora_launcher_foreground.webp
+          magick -size 192x192 xc:'#03040D' \
+            \( assets/branding/focusora-mark.webp -resize 146x146 \) \
             -gravity center -composite \
-            android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            PNG32:android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+
+          magick identify android/app/src/main/res/drawable-nodpi/focusora_launcher_foreground.webp
+          magick identify android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
 
       - name: Build safe sideload preview APKs
         if: github.event_name != 'pull_request'
