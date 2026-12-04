@@ -63,6 +63,16 @@ jobs:
           path: ~/.android/debug.keystore
           key: focusora-dev-signing-key-v1
 
+      - name: Regenerate valid legacy launcher PNG
+        if: github.event_name != 'pull_request'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          convert -size 192x192 xc:'#03040D' \
+            \( android/app/src/main/res/drawable-nodpi/focusora_launcher_foreground.webp -resize 192x192 \) \
+            -gravity center -composite \
+            android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+
       - name: Build safe sideload preview APKs
         if: github.event_name != 'pull_request'
         run: |
