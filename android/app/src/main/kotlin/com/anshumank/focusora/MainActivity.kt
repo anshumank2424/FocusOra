@@ -1,4 +1,4 @@
-package com.example.focusora
+package com.anshumank.focusora
 
 import io.flutter.embedding.android.FlutterActivity
 

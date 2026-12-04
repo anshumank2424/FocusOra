@@ -54,13 +54,25 @@ jobs:
       - name: Run widget tests
         run: flutter test
 
-      - name: Build signed ARM64 release APK when private signing files are supplied
+      - name: Build and verify signed ARM64 release APK when private signing files are supplied
         if: github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
           if [[ -f android/key.properties ]]; then
             flutter build apk --release --target-platform android-arm64
+            APK="build/app/outputs/flutter-apk/app-release.apk"
+            AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+            if [[ -z "$AAPT" || ! -f "$APK" ]]; then
+              echo "Could not find aapt or the release APK."
+              exit 1
+            fi
+            PACKAGE="$("$AAPT" dump badging "$APK" | awk -F"'" '/^package: name=/{print $2; exit}')"
+            if [[ "$PACKAGE" != "com.anshumank.focusora" ]]; then
+              echo "Unexpected Android package ID: $PACKAGE"
+              exit 1
+            fi
+            echo "Verified Android package ID: $PACKAGE"
           else
             echo "::notice::APK packaging skipped. android/key.properties and the matching private keystore are intentionally not stored in GitHub."
           fi

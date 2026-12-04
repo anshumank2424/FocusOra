@@ -14,7 +14,7 @@ if (releaseKeyPropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.example.focusora"
+    namespace = "com.anshumank.focusora"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -25,21 +25,11 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.focusora"
+        applicationId = "com.anshumank.focusora"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-    }
-
-    flavorDimensions += "distribution"
-
-    productFlavors {
-        create("sideload") {
-            dimension = "distribution"
-            applicationIdSuffix = ".preview"
-            versionNameSuffix = "-preview"
-        }
     }
 
     signingConfigs {
