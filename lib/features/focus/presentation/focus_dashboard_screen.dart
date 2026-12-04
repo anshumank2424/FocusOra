@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/branding/focusora_brand.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/local/focus_stats_store.dart';
 import 'widgets/focus_horizon_painter.dart';
@@ -233,43 +234,7 @@ class _FocusDashboardScreenState extends State<FocusDashboardScreen> {
   Widget _buildHeader() {
     return Row(
       children: [
-        Container(
-          width: 43,
-          height: 43,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFBDAAFF), Color(0xFF7C65DB)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(15),
-          ),
-          child: const Icon(
-            Icons.waves_rounded,
-            color: Color(0xFF19142B),
-            size: 25,
-          ),
-        ),
-        const SizedBox(width: 11),
-        const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'FocusOra',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-            ),
-            SizedBox(height: 1),
-            Text(
-              'YOUR SPACE TO FOCUS',
-              style: TextStyle(
-                color: AppTheme.muted,
-                fontSize: 9,
-                letterSpacing: 1.45,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
+        const FocusOraBrand(markSize: 44),
         const Spacer(),
         _buildHeaderPill(
           icon: Icons.local_fire_department_rounded,
