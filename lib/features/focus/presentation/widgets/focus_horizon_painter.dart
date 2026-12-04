@@ -56,13 +56,7 @@ class FocusHorizonPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.2
         ..strokeCap = StrokeCap.round
-        ..shader = const LinearGradient(
-          colors: [
-            Color(0xFF8D75F5),
-            Color(0xFFE2D9FF),
-            Color(0xFF8FE3C0),
-          ],
-        ).createShader(Offset.zero & size);
+        ..shader = AppTheme.horizonGradient.createShader(Offset.zero & size);
       canvas.drawPath(activePath, linePaint);
     }
 
