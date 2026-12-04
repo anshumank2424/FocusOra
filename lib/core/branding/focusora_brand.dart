@@ -34,7 +34,7 @@ class FocusOraBrand extends StatelessWidget {
                   children: [
                     TextSpan(
                       text: 'Focus',
-                      style: TextStyle(color: Color(0xFFF7F4FF)),
+                      style: TextStyle(color: AppTheme.textPrimary),
                     ),
                     TextSpan(
                       text: 'Ora',
@@ -54,7 +54,7 @@ class FocusOraBrand extends StatelessWidget {
                 Text(
                   'YOUR SPACE TO FOCUS',
                   style: TextStyle(
-                    color: AppTheme.muted,
+                    color: AppTheme.textSecondary,
                     fontSize: markSize * 0.195,
                     letterSpacing: markSize * 0.027,
                     fontWeight: FontWeight.w700,
