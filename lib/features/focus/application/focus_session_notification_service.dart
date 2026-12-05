@@ -1,14 +1,14 @@
 import 'dart:async';
 
-export 'focus_session_notification_content.dart'
-    show focusSessionPauseActionId, focusSessionResumeActionId, focusSessionStopActionId,
-        focusSessionStartBreakActionId, focusSessionNewSessionActionId,
-        focusSessionStartFocusActionId;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'focus_session_controller.dart';
+
+export 'focus_session_notification_content.dart'
+    show focusSessionPauseActionId, focusSessionResumeActionId,
+        focusSessionStopActionId, focusSessionStartBreakActionId,
+        focusSessionNewSessionActionId, focusSessionStartFocusActionId;
 
 enum FocusSessionNotificationIssue {
   permissionDenied,
@@ -48,6 +48,8 @@ abstract interface class FocusSessionNotificationService {
 
   Future<void> showPausedSession({required FocusSessionState session});
 
+  Future<void> showCompletion({required FocusSessionState session});
+
   Future<bool> areNotificationsEnabled();
 
   Future<bool> shouldRequestNotificationPermission();
@@ -57,7 +59,7 @@ abstract interface class FocusSessionNotificationService {
   Future<void> markNotificationPermissionHandled();
 
   Future<bool> scheduleCompletion({
-    required FocusMode mode,
+    required FocusSessionState session,
     required DateTime endsAtUtc,
   });
 
@@ -86,6 +88,9 @@ class NoopFocusSessionNotificationService
   Future<void> showPausedSession({required FocusSessionState session}) async {}
 
   @override
+  Future<void> showCompletion({required FocusSessionState session}) async {}
+
+  @override
   Future<bool> areNotificationsEnabled() async => true;
 
   @override
@@ -99,7 +104,7 @@ class NoopFocusSessionNotificationService
 
   @override
   Future<bool> scheduleCompletion({
-    required FocusMode mode,
+    required FocusSessionState session,
     required DateTime endsAtUtc,
   }) async => true;
 
@@ -211,6 +216,7 @@ class FocusSessionNotificationScheduler {
   bool _isBackground = false;
   bool _disposed = false;
   bool _hasScheduledNotification = false;
+  bool _showForegroundCompletion = false;
   bool _scheduledExact = false;
   FocusMode? _scheduledMode;
   DateTime? _scheduledEndAtUtc;
@@ -224,6 +230,9 @@ class FocusSessionNotificationScheduler {
     required FocusSessionState? previous,
     required FocusSessionState next,
   }) {
+    if (previous != null && !previous.isComplete && next.isComplete) {
+      _showForegroundCompletion = !_isBackground;
+    }
     if (previous != null &&
         previous.isRunning == next.isRunning &&
         previous.isComplete == next.isComplete &&
@@ -275,11 +284,32 @@ class FocusSessionNotificationScheduler {
     }
 
     final session = _latestState;
-    if (session?.isComplete == true &&
-        _isBackground &&
-        _hasScheduledNotification) {
-      // The OS end alert shares the notification ID and will replace the
-      // ongoing notification when the alarm is delivered.
+    if (session?.isComplete == true) {
+      if (_isBackground && _hasScheduledNotification) {
+        // The OS end alert shares the notification ID and will replace the
+        // ongoing notification when the alarm is delivered.
+        onHintChanged(null);
+        return;
+      }
+
+      if (_showForegroundCompletion) {
+        _showForegroundCompletion = false;
+        await _cancelIfNeeded(force: true);
+        final enabled = await service.areNotificationsEnabled();
+        if (enabled) {
+          await service.showCompletion(session: session);
+        } else {
+          onHintChanged(
+            const FocusSessionNotificationHintState(
+              issue: FocusSessionNotificationIssue.permissionDenied,
+            ),
+          );
+          return;
+        }
+      }
+
+      // Keep a delivered or restored completion notification visible until a
+      // new session starts or the user resets the completed session.
       onHintChanged(null);
       return;
     }
@@ -337,7 +367,7 @@ class FocusSessionNotificationScheduler {
       await _cancelIfNeeded(force: false);
       try {
         final exactScheduleUsed = await service.scheduleCompletion(
-          mode: session.mode,
+          session: session,
           endsAtUtc: deadline,
         );
         _hasScheduledNotification = true;

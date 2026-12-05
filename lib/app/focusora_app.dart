@@ -104,6 +104,18 @@ class _FocusOraAppState extends ConsumerState<FocusOraApp> {
               await controller.finishEarly();
             }
             break;
+          case focusSessionStartBreakActionId:
+            await controller.selectMode(FocusMode.shortBreak);
+            await controller.start();
+            break;
+          case focusSessionNewSessionActionId:
+            // start() restarts a completed countdown with its existing duration.
+            await controller.start();
+            break;
+          case focusSessionStartFocusActionId:
+            await controller.selectMode(FocusMode.pomodoro);
+            await controller.start();
+            break;
         }
       } catch (error, stackTrace) {
         debugPrint('FocusOra notification action failed: $error');

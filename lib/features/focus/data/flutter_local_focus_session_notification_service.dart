@@ -273,7 +273,7 @@ class FlutterLocalFocusSessionNotificationService
 
   @override
   Future<bool> scheduleCompletion({
-    required FocusMode mode,
+    required FocusSessionState session,
     required DateTime endsAtUtc,
   }) async {
     if (!_isAndroid) return true;
@@ -298,25 +298,17 @@ class FlutterLocalFocusSessionNotificationService
         ? AndroidScheduleMode.exactAllowWhileIdle
         : AndroidScheduleMode.inexactAllowWhileIdle;
 
+    final content = FocusSessionNotificationCopy.completion(session);
     final notificationDetails = NotificationDetails(
-      android: AndroidNotificationDetails(
-        _channelId,
-        'Session alerts',
-        channelDescription: 'Alerts when a FocusOra countdown ends.',
-        icon: 'ic_stat_focusora',
-        importance: Importance.high,
-        priority: Priority.high,
-        playSound: true,
-        enableVibration: true,
-      ),
+      android: await _completionDetails(content),
     );
     final scheduledDate = tz.TZDateTime.from(endTime, tz.UTC);
 
     try {
       await _plugin.zonedSchedule(
         id: _notificationId,
-        title: 'FocusOra',
-        body: _messageFor(mode),
+        title: content.title,
+        body: content.body,
         scheduledDate: scheduledDate,
         notificationDetails: notificationDetails,
         androidScheduleMode: scheduleMode,
@@ -329,8 +321,8 @@ class FlutterLocalFocusSessionNotificationService
       debugPrintStack(stackTrace: stackTrace);
       await _plugin.zonedSchedule(
         id: _notificationId,
-        title: 'FocusOra',
-        body: _messageFor(mode),
+        title: content.title,
+        body: content.body,
         scheduledDate: scheduledDate,
         notificationDetails: notificationDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -370,14 +362,56 @@ class FlutterLocalFocusSessionNotificationService
     await _android?.openAppNotificationSettings();
   }
 
-  String _messageFor(FocusMode mode) {
-    if (mode.isBreak) {
-      return 'Break complete. Return to focus when ready.';
+  Future<AndroidNotificationDetails> _completionDetails(
+    FocusSessionNotificationContent content,
+  ) async {
+    return AndroidNotificationDetails(
+      _channelId,
+      'Session alerts',
+      channelDescription: 'Alerts when a FocusOra session ends.',
+      icon: 'ic_stat_focusora',
+      largeIcon: await _largeIcon,
+      color: FocusOraColors.primary,
+      importance: Importance.high,
+      priority: Priority.high,
+      playSound: true,
+      enableVibration: true,
+      actions: content.actions
+          .map(
+            (action) => AndroidNotificationAction(
+              action.id,
+              action.label,
+              showsUserInterface: true,
+              cancelNotification: false,
+            ),
+          )
+          .toList(growable: false),
+    );
+  }
+
+  @override
+  Future<void> showCompletion({
+    required FocusSessionState session,
+  }) async {
+    if (!_isAndroid) return;
+    _throwIfInitializationFailed();
+    if (!_initialized) {
+      throw StateError('Notification service has not been initialized.');
     }
-    if (mode == FocusMode.pomodoro) {
-      return 'Focus block complete. Take a short reset.';
+    if (!await areNotificationsEnabled()) {
+      throw StateError('POST_NOTIFICATIONS permission is not granted.');
     }
-    return 'Session complete.';
+
+    final content = FocusSessionNotificationCopy.completion(session);
+    await _plugin.show(
+      id: _notificationId,
+      title: content.title,
+      body: content.body,
+      notificationDetails: NotificationDetails(
+        android: await _completionDetails(content),
+      ),
+      payload: _payload,
+    );
   }
 
   @override
