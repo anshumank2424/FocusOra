@@ -114,7 +114,12 @@ abstract final class FocusAnalyticsCalculator {
     final nextMonthStart = DateTime(today.year, today.month + 1);
     final monthDaysElapsed = today.day;
     final previousMonthStart = DateTime(today.year, today.month - 1);
-    final previousMonthEnd = previousMonthStart.add(Duration(days: monthDaysElapsed));
+    final previousMonthDays = DateTime(today.year, today.month, 0).day;
+    final previousMonthComparisonDays = monthDaysElapsed < previousMonthDays
+        ? monthDaysElapsed
+        : previousMonthDays;
+    final previousMonthEnd =
+        previousMonthStart.add(Duration(days: previousMonthComparisonDays));
 
     final dailySeconds = List<int>.filled(7, 0);
     final dailyCounts = List<int>.filled(7, 0);

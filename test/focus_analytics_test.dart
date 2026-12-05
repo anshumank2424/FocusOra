@@ -61,6 +61,27 @@ void main() {
   });
 
 
+  test('clamps previous-month comparison to the previous month length', () {
+    final now = DateTime(2027, 3, 31, 18);
+    final records = <FocusSessionRecord>[
+      _record(
+        mode: FocusMode.pomodoro,
+        completedAt: DateTime(2027, 2, 28, 12),
+        seconds: 1500,
+      ),
+      _record(
+        mode: FocusMode.pomodoro,
+        completedAt: DateTime(2027, 3, 1, 12),
+        seconds: 3000,
+      ),
+    ];
+
+    final summary = FocusAnalyticsCalculator.calculate(records, now: now);
+
+    expect(summary.previousMonthPeriodFocusSeconds, 1500);
+    expect(summary.monthFocusSeconds, 3000);
+  });
+
   test('excludes short and long breaks from focus totals and XP', () {
     final now = DateTime.utc(2026, 12, 3, 18);
     final records = <FocusSessionRecord>[
