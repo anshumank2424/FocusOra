@@ -158,6 +158,91 @@ class SqliteFocusSessionRepository
   }
 
   @override
+  Future<bool> saveActiveSnapshotIfCurrent(
+    FocusSessionSnapshot snapshot,
+    DateTime expectedStartedAtUtc,
+  ) async {
+    return _database.transaction<bool>((transaction) async {
+      final rows = await transaction.query(
+        'active_focus_session',
+        columns: <String>['session_started_at_ms'],
+        where: 'id = ?',
+        whereArgs: <Object?>[1],
+        limit: 1,
+      );
+      if (rows.isEmpty) return false;
+      final storedStart = rows.single['session_started_at_ms'] as int?;
+      if (storedStart != expectedStartedAtUtc.toUtc().millisecondsSinceEpoch) {
+        return false;
+      }
+      await transaction.insert(
+        'active_focus_session',
+        <String, Object?>{'id': 1, ...snapshot.toDatabaseMap()},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      return true;
+    });
+  }
+
+  @override
+  Future<bool> clearActiveSnapshotIfCurrent(
+    DateTime expectedStartedAtUtc,
+  ) async {
+    return _database.transaction<bool>((transaction) async {
+      final rows = await transaction.query(
+        'active_focus_session',
+        columns: <String>['session_started_at_ms'],
+        where: 'id = ?',
+        whereArgs: <Object?>[1],
+        limit: 1,
+      );
+      if (rows.isEmpty) return false;
+      final storedStart = rows.single['session_started_at_ms'] as int?;
+      if (storedStart != expectedStartedAtUtc.toUtc().millisecondsSinceEpoch) {
+        return false;
+      }
+      await transaction.delete(
+        'active_focus_session',
+        where: 'id = ?',
+        whereArgs: <Object?>[1],
+      );
+      return true;
+    });
+  }
+
+  @override
+  Future<bool> completeActiveSessionIfCurrent(
+    FocusSessionRecord record,
+    DateTime expectedStartedAtUtc,
+  ) async {
+    return _database.transaction<bool>((transaction) async {
+      final rows = await transaction.query(
+        'active_focus_session',
+        columns: <String>['session_started_at_ms'],
+        where: 'id = ?',
+        whereArgs: <Object?>[1],
+        limit: 1,
+      );
+      if (rows.isEmpty) return false;
+      final storedStart = rows.single['session_started_at_ms'] as int?;
+      if (storedStart != expectedStartedAtUtc.toUtc().millisecondsSinceEpoch) {
+        return false;
+      }
+      await transaction.insert(
+        'completed_focus_sessions',
+        record.toDatabaseMap(),
+      );
+      await transaction.delete(
+        'active_focus_session',
+        where: 'id = ?',
+        whereArgs: <Object?>[1],
+      );
+      return true;
+    });
+  }
+
+
+  @override
   Future<List<FocusSessionRecord>> getRecentSessions({int limit = 50}) async {
     final safeLimit = limit.clamp(1, 500).toInt();
     final rows = await _database.query(

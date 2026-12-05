@@ -9,8 +9,25 @@ abstract interface class FocusSessionRepository {
   Future<void> saveActiveSnapshot(FocusSessionSnapshot snapshot);
   Future<void> clearActiveSnapshot();
 
-  /// Saves the completed record and removes the active snapshot atomically.
+  /// Saves a record and removes the active snapshot atomically, without
+  /// requiring a particular active session.
   Future<void> completeSession(FocusSessionRecord record);
+
+  /// Updates the active row only while it still belongs to [expectedStartedAtUtc].
+  Future<bool> saveActiveSnapshotIfCurrent(
+    FocusSessionSnapshot snapshot,
+    DateTime expectedStartedAtUtc,
+  );
+
+  /// Clears the active row only while it still belongs to [expectedStartedAtUtc].
+  Future<bool> clearActiveSnapshotIfCurrent(DateTime expectedStartedAtUtc);
+
+  /// Completes and clears the active row in one transaction, only if its
+  /// session start still matches [expectedStartedAtUtc].
+  Future<bool> completeActiveSessionIfCurrent(
+    FocusSessionRecord record,
+    DateTime expectedStartedAtUtc,
+  );
 
   Future<List<FocusSessionRecord>> getRecentSessions({int limit = 50});
 
@@ -47,6 +64,47 @@ class InMemoryFocusSessionRepository
 
   @override
   Future<void> completeSession(FocusSessionRecord record) async {
+    _appendCompletedRecord(record);
+    _activeSnapshot = null;
+  }
+
+  @override
+  Future<bool> saveActiveSnapshotIfCurrent(
+    FocusSessionSnapshot snapshot,
+    DateTime expectedStartedAtUtc,
+  ) async {
+    if (!_sameSessionStart(_activeSnapshot?.sessionStartedAtUtc, expectedStartedAtUtc)) {
+      return false;
+    }
+    _activeSnapshot = snapshot;
+    return true;
+  }
+
+  @override
+  Future<bool> clearActiveSnapshotIfCurrent(
+    DateTime expectedStartedAtUtc,
+  ) async {
+    if (!_sameSessionStart(_activeSnapshot?.sessionStartedAtUtc, expectedStartedAtUtc)) {
+      return false;
+    }
+    _activeSnapshot = null;
+    return true;
+  }
+
+  @override
+  Future<bool> completeActiveSessionIfCurrent(
+    FocusSessionRecord record,
+    DateTime expectedStartedAtUtc,
+  ) async {
+    if (!_sameSessionStart(_activeSnapshot?.sessionStartedAtUtc, expectedStartedAtUtc)) {
+      return false;
+    }
+    _appendCompletedRecord(record);
+    _activeSnapshot = null;
+    return true;
+  }
+
+  void _appendCompletedRecord(FocusSessionRecord record) {
     _records.add(
       FocusSessionRecord(
         id: _nextId++,
@@ -61,7 +119,6 @@ class InMemoryFocusSessionRepository
         note: record.note,
       ),
     );
-    _activeSnapshot = null;
   }
 
   @override
@@ -129,6 +186,11 @@ class InMemoryFocusSessionRepository
   }
 }
 
+bool _sameSessionStart(DateTime? actual, DateTime expected) =>
+    actual != null &&
+    actual.toUtc().millisecondsSinceEpoch ==
+        expected.toUtc().millisecondsSinceEpoch;
+
 final focusSessionRepositoryProvider = Provider<FocusSessionRepository>(
   (ref) => InMemoryFocusSessionRepository(),
 );
@@ -139,3 +201,4 @@ final recentFocusSessionsProvider =
     FutureProvider.autoDispose<List<FocusSessionRecord>>((ref) {
   return ref.watch(focusSessionRepositoryProvider).getRecentSessions();
 });
+

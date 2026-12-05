@@ -366,7 +366,12 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     );
 
     try {
-      await ref.read(focusSessionRepositoryProvider).completeSession(record);
+      await ref
+          .read(focusSessionRepositoryProvider)
+          .completeActiveSessionIfCurrent(
+            record,
+            completed.sessionStartedAtUtc!,
+          );
       ref.invalidate(recentFocusSessionsProvider);
       if (state.isComplete) {
         state = state.copyWith(clearPersistenceError: true);
