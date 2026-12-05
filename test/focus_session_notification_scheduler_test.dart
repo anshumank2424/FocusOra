@@ -199,7 +199,7 @@ void main() {
       expect(content.body, 'Physics numericals');
       expect(content.body, isNot('Custom'));
       expect(content.subText, startsWith('Ends '));
-      expect(content.subText, matches(r'^Ends \d{1,2}:\d{2} (AM|PM)));
+      expect(content.subText, matches(r'^Ends \d{1,2}:\d{2} (AM|PM)$'));
     });
 
     test('uses a note when no task is attached and avoids Custom as title/body',
