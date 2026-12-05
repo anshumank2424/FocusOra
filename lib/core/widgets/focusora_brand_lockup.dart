@@ -31,14 +31,19 @@ class FocusOraBrandLockup extends StatelessWidget {
           filterQuality: FilterQuality.high,
         ),
         SizedBox(width: spacing),
-        Text(
-          'FocusOra',
-          style: TextStyle(
-            color: FocusOraColors.textPrimary,
-            fontSize: fontSize,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.75,
-            height: 1,
+        Flexible(
+          child: Text(
+            'FocusOra',
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: FocusOraColors.textPrimary,
+              fontSize: fontSize,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.75,
+              height: 1,
+            ),
           ),
         ),
       ],

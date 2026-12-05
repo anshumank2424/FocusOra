@@ -148,7 +148,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                 : const Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: <Widget>[
-                                      Text('Get Started'),
+                                      Flexible(
+                                        child: Text(
+                                          'Get Started',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
                                       SizedBox(width: 9),
                                       Icon(Icons.arrow_forward_rounded, size: 18),
                                     ],

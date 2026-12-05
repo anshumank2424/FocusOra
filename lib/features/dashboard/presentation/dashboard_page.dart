@@ -354,11 +354,13 @@ class DashboardPage extends ConsumerWidget {
         final compact = constraints.maxWidth < 380;
         return Row(
           children: <Widget>[
-            FocusOraBrandLockup(
-              key: const ValueKey<String>('focusora-brand-lockup'),
-              iconSize: compact ? 32 : 37,
-              fontSize: compact ? 20 : 22,
-              spacing: compact ? 7 : 8,
+            Flexible(
+              child: FocusOraBrandLockup(
+                key: const ValueKey<String>('focusora-brand-lockup'),
+                iconSize: compact ? 32 : 37,
+                fontSize: compact ? 20 : 22,
+                spacing: compact ? 7 : 8,
+              ),
             ),
             const Spacer(),
             if (compact)
@@ -531,14 +533,20 @@ class _TodayFocusCard extends StatelessWidget {
                   ],
                 ),
               ),
-              TextButton(
-                onPressed: onEditGoal,
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  minimumSize: const Size(0, 38),
-                  tapTargetSize: MaterialTapTargetSize.padded,
+              Flexible(
+                child: TextButton(
+                  onPressed: onEditGoal,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                    minimumSize: const Size(0, 38),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                  ),
+                  child: const Text(
+                    'Edit goal',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                child: const Text('Edit goal'),
               ),
             ],
           ),
@@ -562,13 +570,18 @@ class _TodayFocusCard extends StatelessWidget {
                   ),
                 ),
               ),
-              Text(
-                '$completedMinutes / $goalMinutes min',
-                style: const TextStyle(
-                  color: FocusOraColors.textSecondary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+              Flexible(
+                child: Text(
+                  '$completedMinutes / $goalMinutes min',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(
+                    color: FocusOraColors.textSecondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             ],
@@ -638,7 +651,7 @@ class _QuickModeCard extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(17),
           child: Container(
-            height: 96,
+            constraints: const BoxConstraints(minHeight: 96),
             padding: const EdgeInsets.fromLTRB(13, 13, 12, 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(17),
@@ -658,6 +671,7 @@ class _QuickModeCard extends StatelessWidget {
                 const SizedBox(width: 9),
                 Expanded(
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
