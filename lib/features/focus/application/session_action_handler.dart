@@ -251,7 +251,8 @@ class SessionActionHandler {
   Future<FocusSessionState?> restoreNotifications() {
     return _run('restore notifications', () async {
       final snapshot = await _readActiveSnapshot();
-      if (snapshot == null || snapshot.sessionStartedAtUtc == null) {
+      if (snapshot == null) return null;
+      if (snapshot.sessionStartedAtUtc == null) {
         await _cancelNotifications();
         return null;
       }
@@ -454,7 +455,9 @@ class SessionActionHandler {
         return await operation();
       } catch (error, stackTrace) {
         _logger(
-          'Database operation "$name" failed (attempt \${attempt + 1}): $error',
+          'Database operation "$name" failed (attempt: ' +
+              (attempt + 1).toString() +
+              '): $error',
           error,
           stackTrace,
         );

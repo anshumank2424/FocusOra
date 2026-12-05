@@ -144,6 +144,50 @@ FocusSessionState _session({
 }
 
 void main() {
+  test('ongoing actions run in background while completion actions open UI',
+      () {
+    final now = DateTime.utc(2026, 12, 5, 9);
+    final running = FocusSessionState(
+      mode: FocusMode.pomodoro,
+      durationSeconds: 1500,
+      remainingSeconds: 900,
+      elapsedSeconds: 600,
+      isRunning: true,
+      isComplete: false,
+      sessionStartedAtUtc: now,
+      countdownEndsAtUtc: now.add(const Duration(minutes: 15)),
+    );
+    final ongoing = FocusSessionNotificationCopy.ongoing(
+      running,
+      paused: false,
+    );
+    final paused = FocusSessionNotificationCopy.ongoing(
+      running.copyWith(isRunning: false, clearCountdownEndsAtUtc: true),
+      paused: true,
+    );
+    final completion = FocusSessionNotificationCopy.completion(
+      running.copyWith(isRunning: false, isComplete: true),
+    );
+
+    expect(
+      ongoing.actions.map((action) => action.showsUserInterface),
+      everyElement(isFalse),
+    );
+    expect(
+      paused.actions.map((action) => action.showsUserInterface),
+      everyElement(isFalse),
+    );
+    expect(
+      completion.actions.map((action) => action.label),
+      ['Start 5-min break', 'New session'],
+    );
+    expect(
+      completion.actions.map((action) => action.showsUserInterface),
+      everyElement(isTrue),
+    );
+  });
+
+
   group('FocusSessionNotificationScheduler', () {
     test('new installs default to sound and vibration', () {
       expect(

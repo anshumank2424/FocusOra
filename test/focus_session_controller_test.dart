@@ -132,6 +132,7 @@ void main() {
         countdownEndsAtUtc: deadline,
       );
       final repository = InMemoryFocusSessionRepository();
+      await repository.saveActiveSnapshot(snapshot);
       final container = ProviderContainer(
         overrides: [
           focusClockProvider.overrideWith((ref) => () => now),

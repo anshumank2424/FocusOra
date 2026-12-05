@@ -52,10 +52,12 @@ abstract final class FocusSessionNotificationCopy {
               ? focusSessionResumeActionId
               : focusSessionPauseActionId,
           label: paused ? 'Resume' : 'Pause',
+          showsUserInterface: false,
         ),
         const FocusSessionNotificationAction(
           id: focusSessionStopActionId,
           label: 'Stop',
+          showsUserInterface: false,
         ),
       ],
     );
