@@ -9,7 +9,6 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../application/focus_session_controller.dart';
 import '../application/focus_session_notification_service.dart';
-import '../domain/focus_session_models.dart';
 
 class FlutterLocalFocusSessionNotificationService
     implements FocusSessionNotificationService {

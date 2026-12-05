@@ -111,7 +111,6 @@ class _FocusOraAppState extends ConsumerState<FocusOraApp> {
       }
     }());
   }
-  }
 
   @override
   void dispose() {
