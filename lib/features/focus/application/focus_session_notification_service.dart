@@ -5,10 +5,36 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'focus_session_controller.dart';
 
-const String focusSessionNotificationsDisabledHint =
-    'Notifications are off. Enable them in Android Settings to receive session-end alerts.';
+enum FocusSessionNotificationIssue {
+  permissionDenied,
+  exactAlarmNotAllowed,
+  initializationFailed,
+  schedulingFailed,
+}
+
+class FocusSessionNotificationHintState {
+  const FocusSessionNotificationHintState({
+    required this.issue,
+    this.errorText,
+  });
+
+  final FocusSessionNotificationIssue issue;
+  final String? errorText;
+
+  String get message => switch (issue) {
+        FocusSessionNotificationIssue.permissionDenied =>
+          'Notification permission is denied. Enable FocusOra notifications in Android Settings.',
+        FocusSessionNotificationIssue.exactAlarmNotAllowed =>
+          'Exact alarms are not allowed. Session alerts may be delayed until this is enabled.',
+        FocusSessionNotificationIssue.initializationFailed =>
+          'Notification initialization failed: ${errorText ?? 'Unknown error'}',
+        FocusSessionNotificationIssue.schedulingFailed =>
+          'Session alert scheduling failed: ${errorText ?? 'Unknown error'}',
+      };
+}
 
 abstract interface class FocusSessionNotificationService {
+  String? get initializationError;
   Future<void> initialize();
 
   void setNotificationTapHandler(void Function()? handler);
@@ -21,16 +47,23 @@ abstract interface class FocusSessionNotificationService {
 
   Future<void> markNotificationPermissionHandled();
 
-  Future<void> scheduleCompletion({
+  Future<bool> scheduleCompletion({
     required FocusMode mode,
     required DateTime endsAtUtc,
   });
+
+  Future<bool> requestExactAlarmsPermission();
+
+  Future<void> openNotificationSettings();
 
   Future<void> cancelCompletion();
 }
 
 class NoopFocusSessionNotificationService
     implements FocusSessionNotificationService {
+  @override
+  String? get initializationError => null;
+
   @override
   Future<void> initialize() async {}
 
@@ -50,10 +83,16 @@ class NoopFocusSessionNotificationService
   Future<void> markNotificationPermissionHandled() async {}
 
   @override
-  Future<void> scheduleCompletion({
+  Future<bool> scheduleCompletion({
     required FocusMode mode,
     required DateTime endsAtUtc,
-  }) async {}
+  }) async => true;
+
+  @override
+  Future<bool> requestExactAlarmsPermission() async => true;
+
+  @override
+  Future<void> openNotificationSettings() async {}
 
   @override
   Future<void> cancelCompletion() async {}
@@ -65,16 +104,24 @@ final focusSessionNotificationServiceProvider =
 );
 
 final focusSessionNotificationHintProvider =
-    NotifierProvider<FocusSessionNotificationHintController, String?>(
+    NotifierProvider<FocusSessionNotificationHintController,
+        FocusSessionNotificationHintState?>(
   FocusSessionNotificationHintController.new,
 );
 
-class FocusSessionNotificationHintController extends Notifier<String?> {
+class FocusSessionNotificationHintController
+    extends Notifier<FocusSessionNotificationHintState?> {
   @override
-  String? build() => null;
+  FocusSessionNotificationHintState? build() => null;
 
-  void show([String message = focusSessionNotificationsDisabledHint]) {
-    state = message;
+  void show(
+    FocusSessionNotificationIssue issue, {
+    String? errorText,
+  }) {
+    state = FocusSessionNotificationHintState(
+      issue: issue,
+      errorText: errorText,
+    );
   }
 
   void clear() {
@@ -92,14 +139,42 @@ class FocusSessionNotificationHint extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-      child: Text(
-        hint,
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.secondary,
-              fontSize: 11,
-              height: 1.35,
-            ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            hint.message,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.secondary,
+                  fontSize: 11,
+                  height: 1.35,
+                ),
+          ),
+          TextButton(
+            onPressed: () async {
+              final service = ref.read(focusSessionNotificationServiceProvider);
+              try {
+                if (hint.issue ==
+                    FocusSessionNotificationIssue.exactAlarmNotAllowed) {
+                  await service.requestExactAlarmsPermission();
+                } else {
+                  await service.openNotificationSettings();
+                }
+              } catch (error, stackTrace) {
+                debugPrint('FocusOra could not open notification settings: $error');
+                debugPrintStack(stackTrace: stackTrace);
+                ref
+                    .read(focusSessionNotificationHintProvider.notifier)
+                    .show(
+                      FocusSessionNotificationIssue.schedulingFailed,
+                      errorText: error.toString(),
+                    );
+              }
+            },
+            child: const Text('Open settings'),
+          ),
+        ],
       ),
     );
   }
@@ -113,7 +188,7 @@ class FocusSessionNotificationScheduler {
   }) : _clock = clock ?? DateTime.now;
 
   final FocusSessionNotificationService service;
-  final ValueChanged<String?> onHintChanged;
+  final ValueChanged<FocusSessionNotificationHintState?> onHintChanged;
   final DateTime Function() _clock;
 
   Future<void> _operations = Future<void>.value();
@@ -159,13 +234,27 @@ class FocusSessionNotificationScheduler {
       debugPrint('FocusOra session notification sync failed: $error');
       debugPrintStack(stackTrace: stackTrace);
       onHintChanged(
-        'Session alerts could not be scheduled. Check notification settings.',
+        FocusSessionNotificationHintState(
+          issue: FocusSessionNotificationIssue.schedulingFailed,
+          errorText: error.toString(),
+        ),
       );
     });
     return _operations;
   }
 
   Future<void> _synchronize() async {
+    final initializationError = service.initializationError;
+    if (initializationError != null) {
+      onHintChanged(
+        FocusSessionNotificationHintState(
+          issue: FocusSessionNotificationIssue.initializationFailed,
+          errorText: initializationError,
+        ),
+      );
+      return;
+    }
+
     final session = _latestState;
     final deadline = session?.countdownEndsAtUtc?.toUtc();
     final hasFutureCountdown = session != null &&
@@ -192,11 +281,13 @@ class FocusSessionNotificationScheduler {
     final enabled = await service.areNotificationsEnabled();
     if (!enabled) {
       await _cancelIfNeeded(force: true);
-      onHintChanged(focusSessionNotificationsDisabledHint);
+      onHintChanged(
+        const FocusSessionNotificationHintState(
+          issue: FocusSessionNotificationIssue.permissionDenied,
+        ),
+      );
       return;
     }
-
-    onHintChanged(null);
     // Schedule on start/resume while the app is still foregrounded. If the
     // live timer completes there, the completed state cancels this alert.
     if (_hasScheduledNotification &&
@@ -206,13 +297,20 @@ class FocusSessionNotificationScheduler {
     }
 
     await _cancelIfNeeded(force: false);
-    await service.scheduleCompletion(
+    final exactScheduleUsed = await service.scheduleCompletion(
       mode: session.mode,
       endsAtUtc: deadline,
     );
     _hasScheduledNotification = true;
     _scheduledMode = session.mode;
     _scheduledEndAtUtc = deadline;
+    onHintChanged(
+      exactScheduleUsed
+          ? null
+          : const FocusSessionNotificationHintState(
+              issue: FocusSessionNotificationIssue.exactAlarmNotAllowed,
+            ),
+    );
   }
 
   Future<void> _cancelIfNeeded({required bool force}) async {
@@ -258,7 +356,9 @@ class _FocusSessionNotificationCoordinatorState
         if (message == null) {
           ref.read(focusSessionNotificationHintProvider.notifier).clear();
         } else {
-          ref.read(focusSessionNotificationHintProvider.notifier).show(message);
+          ref
+              .read(focusSessionNotificationHintProvider.notifier)
+              .show(message.issue, errorText: message.errorText);
         }
       },
     );
@@ -304,56 +404,52 @@ Future<void> startFocusSessionWithNotificationPermission(
   final service = ref.read(focusSessionNotificationServiceProvider);
 
   if (session.mode.isCountdown) {
-    try {
-      final enabled = await service.areNotificationsEnabled();
-      if (!context.mounted) return;
-      final shouldPrompt =
-          !enabled && await service.shouldRequestNotificationPermission();
-      if (!context.mounted) return;
-      if (!enabled && shouldPrompt) {
-        final shouldRequest = await showDialog<bool>(
-              context: context,
-              builder: (dialogContext) => AlertDialog(
-                title: const Text('Allow session alerts?'),
-                content: const Text(
-                  'Allow notifications so FocusOra can alert you when this timer ends in the background.',
-                ),
-                actions: <Widget>[
-                  TextButton(
-                    onPressed: () => Navigator.of(dialogContext).pop(false),
-                    child: const Text('Not now'),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.of(dialogContext).pop(true),
-                    child: const Text('Continue'),
-                  ),
-                ],
-              ),
-            ) ??
-            false;
+    final initializationError = service.initializationError;
+    if (initializationError != null) {
+      ref.read(focusSessionNotificationHintProvider.notifier).show(
+            FocusSessionNotificationIssue.initializationFailed,
+            errorText: initializationError,
+          );
+    } else {
+      try {
+        final enabled = await service.areNotificationsEnabled();
         if (!context.mounted) return;
 
-        if (shouldRequest) {
-          final granted = await service.requestNotificationPermission();
+        if (!enabled) {
+          final shouldRequest =
+              await service.shouldRequestNotificationPermission();
           if (!context.mounted) return;
-          if (!granted) {
-            ref.read(focusSessionNotificationHintProvider.notifier).show();
+
+          if (shouldRequest) {
+            // This helper is called only from the user's Start button. Request
+            // the Android runtime permission directly, without a second app
+            // confirmation dialog that can suppress the system prompt.
+            final granted = await service.requestNotificationPermission();
+            if (!context.mounted) return;
+            if (granted) {
+              ref.read(focusSessionNotificationHintProvider.notifier).clear();
+            } else {
+              ref.read(focusSessionNotificationHintProvider.notifier).show(
+                    FocusSessionNotificationIssue.permissionDenied,
+                  );
+            }
+          } else {
+            ref.read(focusSessionNotificationHintProvider.notifier).show(
+                  FocusSessionNotificationIssue.permissionDenied,
+                );
           }
         } else {
-          await service.markNotificationPermissionHandled();
-          if (!context.mounted) return;
-          ref.read(focusSessionNotificationHintProvider.notifier).show();
+          ref.read(focusSessionNotificationHintProvider.notifier).clear();
         }
-      } else if (!enabled) {
-        ref.read(focusSessionNotificationHintProvider.notifier).show();
-      } else {
-        ref.read(focusSessionNotificationHintProvider.notifier).clear();
+      } catch (error, stackTrace) {
+        debugPrint('FocusOra could not request notification permission: $error');
+        debugPrintStack(stackTrace: stackTrace);
+        if (!context.mounted) return;
+        ref.read(focusSessionNotificationHintProvider.notifier).show(
+              FocusSessionNotificationIssue.schedulingFailed,
+              errorText: error.toString(),
+            );
       }
-    } catch (error, stackTrace) {
-      debugPrint('FocusOra could not request notification permission: $error');
-      debugPrintStack(stackTrace: stackTrace);
-      if (!context.mounted) return;
-      ref.read(focusSessionNotificationHintProvider.notifier).show();
     }
   }
 

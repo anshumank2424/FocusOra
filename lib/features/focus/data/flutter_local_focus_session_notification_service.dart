@@ -24,28 +24,42 @@ class FlutterLocalFocusSessionNotificationService
   bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
 
   bool _initialized = false;
+  Object? _initializationFailure;
   bool _pendingNotificationTap = false;
+
+  @override
+  String? get initializationError => _initializationFailure?.toString();
   void Function()? _tapHandler;
 
   @override
   Future<void> initialize() async {
     if (!_isAndroid) return;
 
-    tz_data.initializeTimeZones();
-    const initializationSettings = InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-    );
-    await _plugin.initialize(
-      settings: initializationSettings,
-      onDidReceiveNotificationResponse: _onNotificationResponse,
-    );
+    try {
+      // Scheduling uses UTC exclusively; no device-local timezone lookup is
+      // required. Initialise the timezone database needed by TZDateTime.
+      tz_data.initializeTimeZones();
+      const initializationSettings = InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      );
+      await _plugin.initialize(
+        settings: initializationSettings,
+        onDidReceiveNotificationResponse: _onNotificationResponse,
+      );
 
-    final launchDetails = await _plugin.getNotificationAppLaunchDetails();
-    _pendingNotificationTap =
-        launchDetails?.didNotificationLaunchApp == true &&
-        launchDetails?.notificationResponse?.payload == _payload;
-    _initialized = true;
-    _dispatchPendingTap();
+      final launchDetails = await _plugin.getNotificationAppLaunchDetails();
+      _pendingNotificationTap =
+          launchDetails?.didNotificationLaunchApp == true &&
+          launchDetails?.notificationResponse?.payload == _payload;
+      _initialized = true;
+      _dispatchPendingTap();
+    } catch (error, stackTrace) {
+      _initializationFailure = error;
+      _initialized = false;
+      debugPrint('FocusOra notification initialization failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      rethrow;
+    }
   }
 
   @override
@@ -87,28 +101,28 @@ class FlutterLocalFocusSessionNotificationService
   @override
   Future<bool> shouldRequestNotificationPermission() async {
     if (!_isAndroid || await areNotificationsEnabled()) return false;
-    try {
-      final preferences = await SharedPreferences.getInstance();
-      return !(preferences.getBool(_permissionPromptKey) ?? false);
-    } catch (error, stackTrace) {
-      debugPrint('FocusOra notification permission state is unavailable: $error');
-      debugPrintStack(stackTrace: stackTrace);
-      return false;
-    }
+    final preferences = await SharedPreferences.getInstance();
+    return !(preferences.getBool(_permissionPromptKey) ?? false);
   }
 
   @override
   Future<bool> requestNotificationPermission() async {
-    if (!_isAndroid || !_initialized) return false;
+    if (!_isAndroid) return true;
+    _throwIfInitializationFailed();
+    if (!_initialized) {
+      throw StateError('Notification service has not been initialized.');
+    }
+
     try {
+      final granted = await _android?.requestNotificationsPermission() ??
+          await areNotificationsEnabled();
       final preferences = await SharedPreferences.getInstance();
       await preferences.setBool(_permissionPromptKey, true);
-      final granted = await _android?.requestNotificationsPermission();
-      return granted ?? await areNotificationsEnabled();
+      return granted;
     } catch (error, stackTrace) {
       debugPrint('FocusOra notification permission request failed: $error');
       debugPrintStack(stackTrace: stackTrace);
-      return false;
+      rethrow;
     }
   }
 
@@ -124,17 +138,25 @@ class FlutterLocalFocusSessionNotificationService
   }
 
   @override
-  Future<void> scheduleCompletion({
+  Future<bool> scheduleCompletion({
     required FocusMode mode,
     required DateTime endsAtUtc,
   }) async {
-    if (!_isAndroid || !_initialized) return;
+    if (!_isAndroid) return true;
+    _throwIfInitializationFailed();
+    if (!_initialized) {
+      throw StateError('Notification service has not been initialized.');
+    }
     final android = _android;
-    if (android == null) return;
-    if (!await areNotificationsEnabled()) return;
+    if (android == null) {
+      throw StateError('Android notification implementation is unavailable.');
+    }
+    if (!await areNotificationsEnabled()) {
+      throw StateError('POST_NOTIFICATIONS permission is not granted.');
+    }
 
-    final deadline = endsAtUtc.toUtc();
-    if (!deadline.isAfter(DateTime.now().toUtc())) return;
+    final endTime = endsAtUtc.toUtc();
+    if (!endTime.isAfter(DateTime.now().toUtc())) return true;
 
     final exactAllowed =
         await android.canScheduleExactNotifications() ?? false;
@@ -151,7 +173,7 @@ class FlutterLocalFocusSessionNotificationService
         priority: Priority.high,
       ),
     );
-    final scheduledDate = tz.TZDateTime.from(deadline, tz.UTC);
+    final scheduledDate = tz.TZDateTime.from(endTime, tz.UTC);
 
     try {
       await _plugin.zonedSchedule(
@@ -163,6 +185,7 @@ class FlutterLocalFocusSessionNotificationService
         androidScheduleMode: scheduleMode,
         payload: _payload,
       );
+      return exactAllowed;
     } on PlatformException catch (error, stackTrace) {
       if (!exactAllowed) rethrow;
       debugPrint('FocusOra exact notification scheduling failed; using inexact: $error');
@@ -176,7 +199,38 @@ class FlutterLocalFocusSessionNotificationService
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: _payload,
       );
+      return false;
     }
+  }
+
+  void _throwIfInitializationFailed() {
+    final error = _initializationFailure;
+    if (error != null) {
+      throw StateError('Notification initialization failed: $error');
+    }
+  }
+
+  @override
+  Future<bool> requestExactAlarmsPermission() async {
+    if (!_isAndroid) return true;
+    _throwIfInitializationFailed();
+    if (!_initialized) {
+      throw StateError('Notification service has not been initialized.');
+    }
+    final granted = await _android?.requestExactAlarmsPermission();
+    return granted ??
+        await (_android?.canScheduleExactNotifications() ?? Future<bool?>.value(false)) ??
+        false;
+  }
+
+  @override
+  Future<void> openNotificationSettings() async {
+    if (!_isAndroid) return;
+    _throwIfInitializationFailed();
+    if (!_initialized) {
+      throw StateError('Notification service has not been initialized.');
+    }
+    await _android?.openAppNotificationSettings();
   }
 
   String _messageFor(FocusMode mode) {

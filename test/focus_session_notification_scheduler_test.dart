@@ -4,9 +4,16 @@ import 'package:focusora/features/focus/application/focus_session_controller.dar
 import 'package:focusora/features/focus/application/focus_session_notification_service.dart';
 
 class _FakeNotificationService implements FocusSessionNotificationService {
+  @override
+  String? get initializationError => _initializationError;
+  set initializationError(String? value) => _initializationError = value;
+  String? _initializationError;
+
   bool enabled = true;
   bool shouldPrompt = false;
   bool permissionGranted = true;
+  bool exactAllowed = true;
+  String? initializationError;
   final List<({FocusMode mode, DateTime endsAtUtc})> scheduled = [];
   int cancelCount = 0;
   int promptHandledCount = 0;
@@ -35,12 +42,19 @@ class _FakeNotificationService implements FocusSessionNotificationService {
   }
 
   @override
-  Future<void> scheduleCompletion({
+  Future<bool> scheduleCompletion({
     required FocusMode mode,
     required DateTime endsAtUtc,
   }) async {
     scheduled.add((mode: mode, endsAtUtc: endsAtUtc.toUtc()));
+    return exactAllowed;
   }
+
+  @override
+  Future<bool> requestExactAlarmsPermission() async => exactAllowed;
+
+  @override
+  Future<void> openNotificationSettings() async {}
 
   @override
   Future<void> cancelCompletion() async {
@@ -71,7 +85,7 @@ void main() {
     test('schedules the exact UTC deadline immediately when countdown starts',
         () async {
       final service = _FakeNotificationService();
-      final hints = <String?>[];
+      final hints = <FocusSessionNotificationHintState?>[];
       final scheduler = FocusSessionNotificationScheduler(
         service: service,
         onHintChanged: hints.add,
@@ -250,6 +264,46 @@ void main() {
       await scheduler.dispose();
     });
 
+    test('shows an exact-alarm hint while retaining the inexact alert', () async {
+      final service = _FakeNotificationService()..exactAllowed = false;
+      final hints = <FocusSessionNotificationHintState?>[];
+      final scheduler = FocusSessionNotificationScheduler(
+        service: service,
+        onHintChanged: hints.add,
+        clock: () => DateTime.utc(2026, 12, 4, 10),
+      );
+
+      await scheduler.restore(_session());
+
+      expect(service.scheduled, hasLength(1));
+      expect(
+        hints.last?.issue,
+        FocusSessionNotificationIssue.exactAlarmNotAllowed,
+      );
+      await scheduler.dispose();
+    });
+
+    test('surfaces timezone/plugin initialization failures instead of falling back',
+        () async {
+      final service = _FakeNotificationService()
+        ..initializationError = 'TimeZoneInitException: invalid database';
+      final hints = <FocusSessionNotificationHintState?>[];
+      final scheduler = FocusSessionNotificationScheduler(
+        service: service,
+        onHintChanged: hints.add,
+      );
+
+      await scheduler.restore(_session());
+
+      expect(service.scheduled, isEmpty);
+      expect(
+        hints.last?.issue,
+        FocusSessionNotificationIssue.initializationFailed,
+      );
+      expect(hints.last?.errorText, contains('TimeZoneInitException'));
+      await scheduler.dispose();
+    });
+
     test('shows a hint and avoids scheduling when permission is denied',
         () async {
       final service = _FakeNotificationService()..enabled = false;
@@ -262,7 +316,10 @@ void main() {
       await scheduler.restore(_session());
 
       expect(service.scheduled, isEmpty);
-      expect(hints.last, focusSessionNotificationsDisabledHint);
+      expect(
+        hints.last?.issue,
+        FocusSessionNotificationIssue.permissionDenied,
+      );
       expect(service.cancelCount, greaterThan(0));
       await scheduler.dispose();
     });
