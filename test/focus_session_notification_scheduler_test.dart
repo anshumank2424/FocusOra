@@ -1,10 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focusora/features/focus/application/focus_session_controller.dart';
+import 'package:focusora/features/focus/application/focus_session_end_alert_style.dart';
 import 'package:focusora/features/focus/application/focus_session_notification_content.dart';
 import 'package:focusora/features/focus/application/focus_session_notification_service.dart';
 
 class _FakeNotificationService implements FocusSessionNotificationService {
+  @override
+  FocusSessionEndAlertStyle get endAlertStyle => selectedStyle;
+
   @override
   String? get initializationError => _initializationError;
   set initializationError(String? value) => _initializationError = value;
@@ -14,7 +18,13 @@ class _FakeNotificationService implements FocusSessionNotificationService {
   bool shouldPrompt = false;
   bool permissionGranted = true;
   bool exactAllowed = true;
-  final List<({FocusMode mode, DateTime endsAtUtc})> scheduled = [];
+  FocusSessionEndAlertStyle selectedStyle =
+      FocusSessionEndAlertStyle.defaultStyle;
+  final List<({
+    FocusMode mode,
+    DateTime endsAtUtc,
+    FocusSessionEndAlertStyle style,
+  })> scheduled = [];
   int cancelCount = 0;
   int promptHandledCount = 0;
   void Function(String? actionId)? tapHandler;
@@ -50,9 +60,22 @@ class _FakeNotificationService implements FocusSessionNotificationService {
   }
 
   @override
-  Future<void> showCompletion({required FocusSessionState session}) async {
+  Future<void> showCompletion({
+    required FocusSessionState session,
+    required FocusSessionEndAlertStyle endAlertStyle,
+  }) async {
     completionContent.add(FocusSessionNotificationCopy.completion(session));
   }
+
+  @override
+  Future<void> setEndAlertStyle(FocusSessionEndAlertStyle style) async {
+    selectedStyle = style;
+  }
+
+  @override
+  Future<void> openEndAlertChannelSettings({
+    required FocusSessionEndAlertStyle style,
+  }) async {}
 
   @override
   Future<bool> areNotificationsEnabled() async => enabled;
@@ -72,8 +95,13 @@ class _FakeNotificationService implements FocusSessionNotificationService {
   Future<bool> scheduleCompletion({
     required FocusSessionState session,
     required DateTime endsAtUtc,
+    required FocusSessionEndAlertStyle endAlertStyle,
   }) async {
-    scheduled.add((mode: session.mode, endsAtUtc: endsAtUtc.toUtc()));
+    scheduled.add((
+      mode: session.mode,
+      endsAtUtc: endsAtUtc.toUtc(),
+      style: endAlertStyle,
+    ));
     scheduledCompletionContent.add(
       FocusSessionNotificationCopy.completion(session),
     );
@@ -118,6 +146,63 @@ FocusSessionState _session({
 
 void main() {
   group('FocusSessionNotificationScheduler', () {
+    test('new installs default to sound and vibration', () {
+      expect(
+        FocusSessionEndAlertStyle.fromPreferenceValue(null),
+        FocusSessionEndAlertStyle.soundAndVibration,
+      );
+      expect(
+        _FakeNotificationService().endAlertStyle,
+        FocusSessionEndAlertStyle.soundAndVibration,
+      );
+    });
+
+    test('selects the configured end-alert style for every channel option',
+        () async {
+      for (final style in FocusSessionEndAlertStyle.values) {
+        final service = _FakeNotificationService();
+        final scheduler = FocusSessionNotificationScheduler(
+          service: service,
+          onHintChanged: (_) {},
+          endAlertStyle: style,
+          clock: () => DateTime.utc(2026, 12, 4, 10),
+        );
+
+        await scheduler.restore(_session());
+
+        expect(service.scheduled, hasLength(1));
+        expect(service.scheduled.single.style, style);
+        await scheduler.dispose();
+      }
+    });
+
+    test('reschedules an active countdown when alert style changes',
+        () async {
+      final service = _FakeNotificationService();
+      final scheduler = FocusSessionNotificationScheduler(
+        service: service,
+        onHintChanged: (_) {},
+        clock: () => DateTime.utc(2026, 12, 4, 10),
+      );
+      await scheduler.restore(_session());
+      expect(
+        service.scheduled.single.style,
+        FocusSessionEndAlertStyle.soundAndVibration,
+      );
+
+      await scheduler.onEndAlertStyleChanged(
+        FocusSessionEndAlertStyle.vibrationOnly,
+      );
+
+      expect(service.cancelCount, 1);
+      expect(service.scheduled, hasLength(2));
+      expect(
+        service.scheduled.last.style,
+        FocusSessionEndAlertStyle.vibrationOnly,
+      );
+      await scheduler.dispose();
+    });
+
     test('formats ongoing content using task, note, planned duration and deadline',
         () async {
       final service = _FakeNotificationService();
@@ -199,6 +284,7 @@ void main() {
           isComplete: true,
           elapsedSeconds: 25 * 60,
         ),
+        endAlertStyle: FocusSessionEndAlertStyle.defaultStyle,
       );
       final focus = service.completionContent.single;
       expect(focus.title, 'Session complete');
@@ -220,6 +306,7 @@ void main() {
           isComplete: true,
           elapsedSeconds: 5 * 60,
         ),
+        endAlertStyle: FocusSessionEndAlertStyle.defaultStyle,
       );
       final rest = service.completionContent.last;
       expect(rest.body, '5 min break complete.');
