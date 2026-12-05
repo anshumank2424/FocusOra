@@ -482,14 +482,14 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     try {
       final repository = ref.read(focusSessionRepositoryProvider);
       final expectedSnapshot = await repository.getActiveSnapshot();
-      final sameRunningSession = expectedSnapshot != null &&
-          expectedSnapshot.isRunning &&
+      final sameActiveSession = expectedSnapshot != null &&
           expectedSnapshot.sessionStartedAtUtc?.toUtc().millisecondsSinceEpoch ==
               completed.sessionStartedAtUtc!.toUtc().millisecondsSinceEpoch;
-      final sameCountdownDeadline = !completed.mode.isCountdown ||
+      final sameCountdownDeadline = endedEarly ||
+          !completed.mode.isCountdown ||
           expectedSnapshot?.countdownEndsAtUtc?.toUtc().millisecondsSinceEpoch ==
               completionTime.millisecondsSinceEpoch;
-      if (sameRunningSession && sameCountdownDeadline) {
+      if (sameActiveSession && sameCountdownDeadline) {
         await repository.completeActiveSessionIfCurrent(
           record,
           expectedSnapshot,
