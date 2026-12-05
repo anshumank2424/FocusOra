@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'focus_session_controller.dart';
+import 'focus_session_end_alert_style.dart';
 
+export 'focus_session_end_alert_style.dart'
+    show FocusSessionEndAlertStyle;
 export 'focus_session_notification_content.dart'
     show focusSessionPauseActionId, focusSessionResumeActionId,
         focusSessionStopActionId, focusSessionStartBreakActionId,
@@ -48,7 +51,18 @@ abstract interface class FocusSessionNotificationService {
 
   Future<void> showPausedSession({required FocusSessionState session});
 
-  Future<void> showCompletion({required FocusSessionState session});
+  Future<void> showCompletion({
+    required FocusSessionState session,
+    required FocusSessionEndAlertStyle endAlertStyle,
+  });
+
+  FocusSessionEndAlertStyle get endAlertStyle;
+
+  Future<void> setEndAlertStyle(FocusSessionEndAlertStyle style);
+
+  Future<void> openEndAlertChannelSettings({
+    required FocusSessionEndAlertStyle style,
+  });
 
   Future<bool> areNotificationsEnabled();
 
@@ -61,6 +75,7 @@ abstract interface class FocusSessionNotificationService {
   Future<bool> scheduleCompletion({
     required FocusSessionState session,
     required DateTime endsAtUtc,
+    required FocusSessionEndAlertStyle endAlertStyle,
   });
 
   Future<bool> requestExactAlarmsPermission();
@@ -72,6 +87,12 @@ abstract interface class FocusSessionNotificationService {
 
 class NoopFocusSessionNotificationService
     implements FocusSessionNotificationService {
+  FocusSessionEndAlertStyle _endAlertStyle =
+      FocusSessionEndAlertStyle.defaultStyle;
+
+  @override
+  FocusSessionEndAlertStyle get endAlertStyle => _endAlertStyle;
+
   @override
   String? get initializationError => null;
 
@@ -88,7 +109,20 @@ class NoopFocusSessionNotificationService
   Future<void> showPausedSession({required FocusSessionState session}) async {}
 
   @override
-  Future<void> showCompletion({required FocusSessionState session}) async {}
+  Future<void> showCompletion({
+    required FocusSessionState session,
+    required FocusSessionEndAlertStyle endAlertStyle,
+  }) async {}
+
+  @override
+  Future<void> setEndAlertStyle(FocusSessionEndAlertStyle style) async {
+    _endAlertStyle = style;
+  }
+
+  @override
+  Future<void> openEndAlertChannelSettings({
+    required FocusSessionEndAlertStyle style,
+  }) async {}
 
   @override
   Future<bool> areNotificationsEnabled() async => true;
@@ -106,6 +140,7 @@ class NoopFocusSessionNotificationService
   Future<bool> scheduleCompletion({
     required FocusSessionState session,
     required DateTime endsAtUtc,
+    required FocusSessionEndAlertStyle endAlertStyle,
   }) async => true;
 
   @override
@@ -122,6 +157,24 @@ final focusSessionNotificationServiceProvider =
     Provider<FocusSessionNotificationService>(
   (ref) => NoopFocusSessionNotificationService(),
 );
+
+final focusSessionEndAlertStyleProvider =
+    NotifierProvider<FocusSessionEndAlertStyleController,
+        FocusSessionEndAlertStyle>(
+  FocusSessionEndAlertStyleController.new,
+);
+
+class FocusSessionEndAlertStyleController
+    extends Notifier<FocusSessionEndAlertStyle> {
+  @override
+  FocusSessionEndAlertStyle build() =>
+      ref.read(focusSessionNotificationServiceProvider).endAlertStyle;
+
+  Future<void> select(FocusSessionEndAlertStyle style) async {
+    await ref.read(focusSessionNotificationServiceProvider).setEndAlertStyle(style);
+    state = style;
+  }
+}
 
 final focusSessionNotificationHintProvider =
     NotifierProvider<FocusSessionNotificationHintController,
@@ -205,11 +258,14 @@ class FocusSessionNotificationScheduler {
     required this.service,
     required this.onHintChanged,
     DateTime Function()? clock,
+    this.endAlertStyle = FocusSessionEndAlertStyle.defaultStyle,
   }) : _clock = clock ?? DateTime.now;
 
   final FocusSessionNotificationService service;
   final ValueChanged<FocusSessionNotificationHintState?> onHintChanged;
   final DateTime Function() _clock;
+  FocusSessionEndAlertStyle endAlertStyle;
+  FocusSessionEndAlertStyle? _scheduledEndAlertStyle;
 
   Future<void> _operations = Future<void>.value();
   FocusSessionState? _latestState;
@@ -244,6 +300,12 @@ class FocusSessionNotificationScheduler {
       return Future<void>.value();
     }
     _latestState = next;
+    return _enqueueSync();
+  }
+
+  Future<void> onEndAlertStyleChanged(FocusSessionEndAlertStyle style) {
+    if (endAlertStyle == style) return Future<void>.value();
+    endAlertStyle = style;
     return _enqueueSync();
   }
 
@@ -297,7 +359,10 @@ class FocusSessionNotificationScheduler {
         await _cancelIfNeeded(force: true);
         final enabled = await service.areNotificationsEnabled();
         if (enabled) {
-          await service.showCompletion(session: session);
+          await service.showCompletion(
+            session: session,
+            endAlertStyle: endAlertStyle,
+          );
         } else {
           onHintChanged(
             const FocusSessionNotificationHintState(
@@ -361,7 +426,8 @@ class FocusSessionNotificationScheduler {
     final shouldSchedule = !_hasScheduledNotification ||
         !_scheduledExact ||
         _scheduledMode != session.mode ||
-        _scheduledEndAtUtc != deadline;
+        _scheduledEndAtUtc != deadline ||
+        _scheduledEndAlertStyle != endAlertStyle;
 
     if (shouldSchedule) {
       await _cancelIfNeeded(force: false);
@@ -369,11 +435,13 @@ class FocusSessionNotificationScheduler {
         final exactScheduleUsed = await service.scheduleCompletion(
           session: session,
           endsAtUtc: deadline,
+          endAlertStyle: endAlertStyle,
         );
         _hasScheduledNotification = true;
         _scheduledExact = exactScheduleUsed;
         _scheduledMode = session.mode;
         _scheduledEndAtUtc = deadline;
+        _scheduledEndAlertStyle = endAlertStyle;
         onHintChanged(
           exactScheduleUsed
               ? null
@@ -404,6 +472,7 @@ class FocusSessionNotificationScheduler {
     _scheduledExact = false;
     _scheduledMode = null;
     _scheduledEndAtUtc = null;
+    _scheduledEndAlertStyle = null;
   }
 
   Future<void> dispose() async {
@@ -435,6 +504,7 @@ class _FocusSessionNotificationCoordinatorState
     super.initState();
     _scheduler = FocusSessionNotificationScheduler(
       service: ref.read(focusSessionNotificationServiceProvider),
+      endAlertStyle: ref.read(focusSessionEndAlertStyleProvider),
       onHintChanged: (message) {
         if (!mounted) return;
         if (message == null) {
@@ -461,6 +531,12 @@ class _FocusSessionNotificationCoordinatorState
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<FocusSessionEndAlertStyle>(
+      focusSessionEndAlertStyleProvider,
+      (previous, next) {
+        unawaited(_scheduler.onEndAlertStyleChanged(next));
+      },
+    );
     ref.listen<FocusSessionState>(
       focusSessionProvider,
       (previous, next) {

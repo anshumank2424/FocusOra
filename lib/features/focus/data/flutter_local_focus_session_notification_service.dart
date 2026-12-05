@@ -9,6 +9,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/theme/focusora_colors.dart';
 import '../application/focus_session_controller.dart';
+import '../application/focus_session_end_alert_style.dart';
 import '../application/focus_session_notification_content.dart';
 import '../application/focus_session_notification_service.dart';
 
@@ -18,8 +19,13 @@ class FlutterLocalFocusSessionNotificationService
   static const String _payload = 'focusora-active-session';
   static const String _permissionPromptKey =
       'focusora_notification_permission_prompted_v1';
-  static const String _channelId = 'focusora_session_complete';
+  // Retain the old channel without recreating or changing its user settings.
+  static const String _legacyEndAlertChannelId = 'focusora_session_complete';
+  static const String _endAlertPreferenceKey = 'focusora_end_alert_style_v1';
   static const String _ongoingChannelId = 'focusora_ongoing_session';
+  static const MethodChannel _notificationSettingsChannel = MethodChannel(
+    'com.anshumank.focusora/notification_settings',
+  );
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -27,6 +33,8 @@ class FlutterLocalFocusSessionNotificationService
   bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
 
   bool _initialized = false;
+  FocusSessionEndAlertStyle _endAlertStyle =
+      FocusSessionEndAlertStyle.defaultStyle;
   Future<ByteArrayAndroidBitmap>? _brandMarkBitmap;
   Object? _initializationFailure;
   NotificationResponse? _pendingNotificationResponse;
@@ -58,6 +66,8 @@ class FlutterLocalFocusSessionNotificationService
         _pendingNotificationResponse = launchResponse;
       }
       _initialized = true;
+      await _restoreEndAlertStyle();
+      await _createEndAlertChannels();
       _dispatchPendingTap();
     } catch (error, stackTrace) {
       _initializationFailure = error;
@@ -66,6 +76,68 @@ class FlutterLocalFocusSessionNotificationService
       debugPrintStack(stackTrace: stackTrace);
       rethrow;
     }
+  }
+
+  Future<void> _restoreEndAlertStyle() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      _endAlertStyle = FocusSessionEndAlertStyle.fromPreferenceValue(
+        preferences.getString(_endAlertPreferenceKey),
+      );
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra end-alert preference could not be read: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      _endAlertStyle = FocusSessionEndAlertStyle.defaultStyle;
+    }
+  }
+
+  Future<void> _createEndAlertChannels() async {
+    final android = _android;
+    if (android == null) return;
+
+    for (final style in FocusSessionEndAlertStyle.values) {
+      await android.createNotificationChannel(
+        AndroidNotificationChannel(
+          style.channelId,
+          style.channelName,
+          description: 'End-of-session alerts for FocusOra.',
+          importance: style.isSilent ? Importance.low : Importance.high,
+          playSound: style.hasSound,
+          enableVibration: style.hasVibration,
+        ),
+      );
+    }
+  }
+
+  @override
+  FocusSessionEndAlertStyle get endAlertStyle => _endAlertStyle;
+
+  @override
+  Future<void> setEndAlertStyle(FocusSessionEndAlertStyle style) async {
+    final preferences = await SharedPreferences.getInstance();
+    final saved = await preferences.setString(
+      _endAlertPreferenceKey,
+      style.preferenceValue,
+    );
+    if (!saved) {
+      throw StateError('The session alert preference could not be saved.');
+    }
+    _endAlertStyle = style;
+  }
+
+  @override
+  Future<void> openEndAlertChannelSettings({
+    required FocusSessionEndAlertStyle style,
+  }) async {
+    if (!_isAndroid) return;
+    _throwIfInitializationFailed();
+    if (!_initialized) {
+      throw StateError('Notification service has not been initialized.');
+    }
+    await _notificationSettingsChannel.invokeMethod<void>(
+      'openChannelSettings',
+      <String, Object?>{'channelId': style.channelId},
+    );
   }
 
   @override
@@ -274,6 +346,7 @@ class FlutterLocalFocusSessionNotificationService
   Future<bool> scheduleCompletion({
     required FocusSessionState session,
     required DateTime endsAtUtc,
+    required FocusSessionEndAlertStyle endAlertStyle,
   }) async {
     if (!_isAndroid) return true;
     _throwIfInitializationFailed();
@@ -299,7 +372,7 @@ class FlutterLocalFocusSessionNotificationService
 
     final content = FocusSessionNotificationCopy.completion(session);
     final notificationDetails = NotificationDetails(
-      android: await _completionDetails(content),
+      android: await _completionDetails(content, endAlertStyle),
     );
     final scheduledDate = tz.TZDateTime.from(endTime, tz.UTC);
 
@@ -363,18 +436,20 @@ class FlutterLocalFocusSessionNotificationService
 
   Future<AndroidNotificationDetails> _completionDetails(
     FocusSessionNotificationContent content,
+    FocusSessionEndAlertStyle style,
   ) async {
     return AndroidNotificationDetails(
-      _channelId,
-      'Session alerts',
+      style.channelId,
+      style.channelName,
       channelDescription: 'Alerts when a FocusOra session ends.',
       icon: 'ic_stat_focusora',
       largeIcon: await _largeIcon,
       color: FocusOraColors.primary,
-      importance: Importance.high,
-      priority: Priority.high,
-      playSound: true,
-      enableVibration: true,
+      importance: style.isSilent ? Importance.low : Importance.high,
+      priority: style.isSilent ? Priority.low : Priority.high,
+      playSound: style.hasSound,
+      enableVibration: style.hasVibration,
+      silent: style.isSilent,
       actions: content.actions
           .map(
             (action) => AndroidNotificationAction(
@@ -391,6 +466,7 @@ class FlutterLocalFocusSessionNotificationService
   @override
   Future<void> showCompletion({
     required FocusSessionState session,
+    required FocusSessionEndAlertStyle endAlertStyle,
   }) async {
     if (!_isAndroid) return;
     _throwIfInitializationFailed();
@@ -407,7 +483,7 @@ class FlutterLocalFocusSessionNotificationService
       title: content.title,
       body: content.body,
       notificationDetails: NotificationDetails(
-        android: await _completionDetails(content),
+        android: await _completionDetails(content, endAlertStyle),
       ),
       payload: _payload,
     );
