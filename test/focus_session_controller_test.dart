@@ -117,6 +117,40 @@ void main() {
   });
 
   group('FocusSessionController persistence', () {
+    test('records a recovered countdown at its original deadline', () async {
+      final deadline = DateTime.utc(2026, 12, 4, 23, 59, 30);
+      final now = DateTime.utc(2026, 12, 5, 8);
+      final startedAt = deadline.subtract(const Duration(minutes: 25));
+      final snapshot = FocusSessionSnapshot(
+        mode: FocusMode.pomodoro,
+        durationSeconds: 1500,
+        remainingSeconds: 0,
+        elapsedSeconds: 1500,
+        isRunning: true,
+        sessionStartedAtUtc: startedAt,
+        runStartedAtUtc: startedAt,
+        countdownEndsAtUtc: deadline,
+      );
+      final repository = InMemoryFocusSessionRepository();
+      final container = ProviderContainer(
+        overrides: [
+          focusClockProvider.overrideWith((ref) => () => now),
+          focusSessionRepositoryProvider.overrideWithValue(repository),
+          initialFocusSessionSnapshotProvider.overrideWithValue(snapshot),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final restored = container.read(focusSessionProvider);
+      expect(restored.isComplete, isTrue);
+
+      await Future<void>.delayed(Duration.zero);
+      final records = await repository.getRecentSessions();
+      expect(records, hasLength(1));
+      expect(records.single.startedAtUtc, startedAt);
+      expect(records.single.completedAtUtc, deadline);
+    });
+
     test('saves selected task and note in active and completed records',
         () async {
       var now = DateTime.utc(2026, 12, 3, 12);

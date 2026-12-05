@@ -250,7 +250,12 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     } else if (snapshot?.isRunning == true &&
         restored.isComplete &&
         restored.sessionStartedAtUtc != null) {
-      scheduleMicrotask(() => unawaited(_persistCompletedSession(restored)));
+      scheduleMicrotask(() => unawaited(
+        _persistCompletedSession(
+          restored,
+          completedAtUtc: snapshot!.countdownEndsAtUtc,
+        ),
+      ));
     }
 
     return restored;
@@ -479,7 +484,9 @@ class FocusSessionController extends Notifier<FocusSessionState> {
         clearCountdownEndsAtUtc: true,
       );
       state = completed;
-      unawaited(_persistCompletedSession(completed));
+      unawaited(
+        _persistCompletedSession(completed, completedAtUtc: endAt),
+      );
       return;
     }
 
@@ -536,6 +543,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
   Future<void> _persistCompletedSession(
     FocusSessionState completed, {
     bool endedEarly = false,
+    DateTime? completedAtUtc,
   }) async {
     if (_completionWriteInProgress ||
         completed.sessionStartedAtUtc == null ||
@@ -544,11 +552,11 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     }
 
     _completionWriteInProgress = true;
-    final now = _now().toUtc();
+    final completionTime = completedAtUtc?.toUtc() ?? _now().toUtc();
     final record = FocusSessionRecord(
       mode: completed.mode,
       startedAtUtc: completed.sessionStartedAtUtc!,
-      completedAtUtc: now,
+      completedAtUtc: completionTime,
       durationSeconds: completed.mode.isCountdown
           ? (endedEarly ? completed.elapsedSeconds : completed.durationSeconds)
           : completed.elapsedSeconds,
