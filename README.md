@@ -1,53 +1,74 @@
 # FocusOra
 
-FocusOra is a Flutter study-focus app for students preparing for JEE, NEET, UPSC and other demanding study goals. The product is designed around a calm dark Material 3 interface and the Focus Horizon timer visual.
+FocusOra is an offline-first Flutter study-focus app for students preparing for JEE, NEET, UPSC and other demanding study goals. It uses a calm dark Material 3 interface and the Focus Horizon timer visual.
 
-## Initial release scope
+## Included app functionality
 
-The first release is intentionally small and focused on a reliable offline study timer:
-
-- Dark Material 3 theme using the FocusOra palette
-- Riverpod state management and app-scoped GoRouter navigation
 - Dashboard with Pomodoro, Deep Focus, custom timer and stopwatch entry points
 - Dedicated Pomodoro timer with Focus (25m), Short Break (5m) and Long Break (15m) segments
 - Focus Horizon progress artwork
-- Custom timer input with validation and safe dialog/controller lifecycle
-- Foreground countdown and stopwatch controls
-- Local completed-session history and active-session recovery
-- Daily/weekly analytics, XP, streaks and achievements derived from saved records
+- Countdown and stopwatch controls, including pause/resume and early finish
+- Timestamp-based active-session persistence and restart recovery
+- Ongoing Android notification with background Pause, Resume and Stop actions
+- Completion notifications and follow-up actions
+- Task creation, editing, completion, categories and planned time
+- Local completed-session history, attached task metadata and session notes
+- Daily/weekly/month-to-date analytics, XP, streaks, achievements and daily goal progress
 
-## Local session and progress behavior
+## Local data and privacy behaviour
 
-- Completed countdown sessions are saved to a local SQLite database.
-- Stopwatch sessions are saved only when the user explicitly finishes them.
-- Paused and running active sessions are stored as timestamp-based snapshots.
-- A saved countdown is restored using its absolute deadline after app restart.
-- A saved stopwatch is restored from its elapsed base and start timestamp.
-- A session history screen displays recent completed sessions.
-- Focus sessions can be linked to a task and include a saved session note.
-- Ending a countdown early saves the elapsed focus duration and preserves its original target duration.
-- Daily/weekly/month-to-date analytics and focus-mode breakdowns are calculated from saved records
-- Weekly/month category charts use the task category saved with each completed session; sessions without a task are grouped as Uncategorised.
-- Short and Long Break timers are recorded in session history but excluded from study-focus totals, daily goals, XP and streaks.
-- XP is earned at 1 point per cumulative completed focus minute.
-- A streak day requires at least 25 completed focus minutes in the device's local calendar day.
-- Current and best streaks are calculated from qualifying local-calendar days.
-- Five achievements are derived from session history: first session, one hour, five sessions, three-day streak and ten hours.
-- If SQLite cannot open, the app falls back to in-memory mode and shows a warning; sessions are not durable in that fallback state.
+- Session records, active-session snapshots and tasks are stored in the app's local SQLite database.
+- Onboarding and user preferences are stored with Android shared preferences.
+- The app has no account system, ads SDK, analytics SDK or crash-reporting SDK in this release.
+- The built Android package does not declare the `INTERNET` permission; FocusOra does not send the session/task records to a developer backend.
+- Android Auto Backup is not disabled in the current manifest. Depending on the user's Android backup settings and device, Android may back up app-private data and restore it later. The developer does not receive those backup contents.
+- Users can remove local data by clearing FocusOra's app storage or uninstalling the app. Android-managed backups are controlled separately in device/account backup settings.
+- The privacy policy must accurately describe the final app and remain available both publicly and from inside the app before Play submission. See `docs/privacy_policy_draft.md`.
 
 XP and streaks count focus time recorded by the app. They do not independently verify that a person was studying.
 
 ## App blocking is deferred
 
-Android app blocking, AccessibilityService, installed-app discovery and blocker permission onboarding are not included in the initial release. Their Flutter screens, platform channel, native Android service/activity, manifest registration, related Android flavor and dedicated tests have been removed from this release branch.
+Android app blocking, AccessibilityService, installed-app discovery and blocker permission onboarding are not included in this release. No dormant app-blocking service is shipped in this branch.
 
-The feature may be reconsidered after the initial app is published and the current Google Play and Android requirements have been reviewed. It must be designed and implemented as a separate future feature; this release does not silently ship a dormant blocker.
+## Android release configuration
 
-## Android build variants
+| Property | Current project value |
+|---|---|
+| Application ID | `com.anshumank.focusora` |
+| Version name | `1.0.0` |
+| Version code | `1` |
+| Minimum Android SDK | `24` |
+| Target Android SDK | `36` |
+| Compile Android SDK | `37` |
 
-- `sideload` is a preview flavor with the temporary `.preview` application ID suffix, intended for personal device testing.
-- The default Android variant has the base application ID currently in Gradle. That ID is still a placeholder and must be replaced with a unique permanent ID before a Play release.
-- The current CI artifact is a test APK, not a Play Store upload. Production signing, the final application ID, an Android App Bundle and Play Console checks are still pending.
+The application ID above is the current release candidate. Confirm it is the permanent ID before creating the app in Play Console; changing the ID after the Play app is created means creating a different app.
+
+The release workflow is configured to produce:
+- `focusora-play-release-aab`: signed Android App Bundle for Play Console.
+- `focusora-release-arm64`: signed ARM64 APK for sideload/device testing only.
+
+The Android App Bundle is the Play publishing artifact. Do not upload the sideload APK as the Play release. New Google Play apps are required to publish using an Android App Bundle.
+
+The release build uses the FocusOra upload keystore from GitHub Actions secrets. Its approved certificate SHA-256 is:
+
+`82:4B:5C:40:D0:17:4F:6F:32:3A:FE:56:51:25:AC:29:7D:8B:19:67:89:E9:4D:A6:7B:3C:32:5A:F3:90:A8:7C`
+
+Keep a separate secure offline backup of the upload keystore and its passwords. Never commit `android/key.properties`, a keystore, or signing credentials. On first Play upload, configure Play App Signing and register this project key as the upload key; Google Play manages the app-signing key.
+
+## Validate locally
+
+Run from the repository root:
+
+- `flutter pub get`
+- `dart format lib test`
+- `flutter analyze`
+- `flutter test`
+- `flutter build appbundle --release`
+
+The CI workflow also builds and verifies a signed ARM64 APK, checks the release certificate, package ID and target SDK, and uploads the AAB and APK as separate artifacts. A passing CI run does not replace installation tests on physical Android devices or guarantee Google Play approval.
+
+See `docs/play_store_release_checklist.md` for the remaining console, policy and store-listing steps.
 
 ## Tech stack
 
@@ -55,26 +76,5 @@ The feature may be reconsidered after the initial app is published and the curre
 - Material 3
 - Riverpod
 - GoRouter
-- SQLite through sqflite for session records and active-session snapshots
-
-## Validate in Codespaces
-
-Run from the repository root:
-
-- flutter pub get
-- dart format lib test
-- flutter analyze
-- flutter test
-- flutter build apk --flavor sideload --release --split-per-abi
-
-The CI artifact is the sideload preview. A passing CI build does not replace testing the installed APK on the target Android device and does not establish Google Play approval.
-
-Commit the regenerated `pubspec.lock` after dependency changes.
-
-## Project documents
-
-- docs/prd.md — product goal and requirements
-- docs/mvp_scope.md — agreed initial release boundary and exclusions
-- docs/roadmap.md — implementation and release-readiness milestones
-- architecture/ — code structure, state and platform decisions
-- design/ — screen, component and visual system specifications
+- SQLite through sqflite
+- Android local notifications
