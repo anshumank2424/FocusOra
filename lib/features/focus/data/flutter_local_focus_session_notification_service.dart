@@ -9,6 +9,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../application/focus_session_controller.dart';
 import '../application/focus_session_notification_service.dart';
+import '../domain/focus_session_models.dart';
 
 class FlutterLocalFocusSessionNotificationService
     implements FocusSessionNotificationService {
@@ -17,6 +18,7 @@ class FlutterLocalFocusSessionNotificationService
   static const String _permissionPromptKey =
       'focusora_notification_permission_prompted_v1';
   static const String _channelId = 'focusora_session_complete';
+  static const String _ongoingChannelId = 'focusora_ongoing_session';
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -25,11 +27,11 @@ class FlutterLocalFocusSessionNotificationService
 
   bool _initialized = false;
   Object? _initializationFailure;
-  bool _pendingNotificationTap = false;
+  NotificationResponse? _pendingNotificationResponse;
 
   @override
   String? get initializationError => _initializationFailure?.toString();
-  void Function()? _tapHandler;
+  void Function(String? actionId)? _tapHandler;
 
   @override
   Future<void> initialize() async {
@@ -48,9 +50,11 @@ class FlutterLocalFocusSessionNotificationService
       );
 
       final launchDetails = await _plugin.getNotificationAppLaunchDetails();
-      _pendingNotificationTap =
-          launchDetails?.didNotificationLaunchApp == true &&
-          launchDetails?.notificationResponse?.payload == _payload;
+      final launchResponse = launchDetails?.notificationResponse;
+      if (launchDetails?.didNotificationLaunchApp == true &&
+          launchResponse?.payload == _payload) {
+        _pendingNotificationResponse = launchResponse;
+      }
       _initialized = true;
       _dispatchPendingTap();
     } catch (error, stackTrace) {
@@ -63,22 +67,127 @@ class FlutterLocalFocusSessionNotificationService
   }
 
   @override
-  void setNotificationTapHandler(void Function()? handler) {
+  void setNotificationTapHandler(void Function(String? actionId)? handler) {
     _tapHandler = handler;
     _dispatchPendingTap();
   }
 
   void _onNotificationResponse(NotificationResponse response) {
     if (response.payload != _payload) return;
-    _pendingNotificationTap = true;
+    _pendingNotificationResponse = response;
     _dispatchPendingTap();
   }
 
   void _dispatchPendingTap() {
     final handler = _tapHandler;
-    if (!_pendingNotificationTap || handler == null) return;
-    _pendingNotificationTap = false;
-    scheduleMicrotask(handler);
+    final response = _pendingNotificationResponse;
+    if (response == null || handler == null) return;
+    _pendingNotificationResponse = null;
+    scheduleMicrotask(() => handler(response.actionId));
+  }
+
+  String _ongoingTitle(FocusMode mode) =>
+      mode.isBreak ? 'Break' : 'Focus session';
+
+  AndroidNotificationDetails _ongoingDetails({
+    required FocusSessionState session,
+    required bool paused,
+  }) {
+    final isCountdown = session.mode.isCountdown;
+    final nowUtc = DateTime.now().toUtc();
+    final stopwatchStart = nowUtc.subtract(
+      Duration(seconds: session.elapsedSeconds),
+    );
+    final when = paused
+        ? null
+        : isCountdown
+            ? session.countdownEndsAtUtc?.toUtc().millisecondsSinceEpoch
+            : stopwatchStart.millisecondsSinceEpoch;
+
+    return AndroidNotificationDetails(
+      _ongoingChannelId,
+      'Active session',
+      channelDescription: 'Quiet, persistent status for an active FocusOra session.',
+      icon: 'ic_stat_focusora',
+      importance: Importance.low,
+      priority: Priority.low,
+      playSound: false,
+      enableVibration: false,
+      silent: true,
+      showWhen: !paused,
+      usesChronometer: !paused,
+      chronometerCountDown: !paused && isCountdown,
+      when: when,
+      ongoing: true,
+      autoCancel: false,
+      onlyAlertOnce: true,
+      visibility: NotificationVisibility.public,
+      actions: <AndroidNotificationAction>[
+        AndroidNotificationAction(
+          paused ? focusSessionResumeActionId : focusSessionPauseActionId,
+          paused ? 'Resume' : 'Pause',
+          showsUserInterface: true,
+          cancelNotification: false,
+        ),
+        AndroidNotificationAction(
+          focusSessionStopActionId,
+          'Stop',
+          showsUserInterface: true,
+          cancelNotification: false,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Future<void> showOngoingSession({
+    required FocusSessionState session,
+  }) async {
+    if (!_isAndroid) return;
+    _throwIfInitializationFailed();
+    if (!_initialized) {
+      throw StateError('Notification service has not been initialized.');
+    }
+    if (!await areNotificationsEnabled()) {
+      throw StateError('POST_NOTIFICATIONS permission is not granted.');
+    }
+    if (session.mode.isCountdown && session.countdownEndsAtUtc == null) {
+      throw StateError('A running countdown is missing its UTC end time.');
+    }
+
+    await _plugin.show(
+      id: _notificationId,
+      title: _ongoingTitle(session.mode),
+      body: session.mode.label,
+      notificationDetails: NotificationDetails(
+        android: _ongoingDetails(session: session, paused: false),
+      ),
+      payload: _payload,
+    );
+  }
+
+  @override
+  Future<void> showPausedSession({
+    required FocusSessionState session,
+  }) async {
+    if (!_isAndroid) return;
+    _throwIfInitializationFailed();
+    if (!_initialized) {
+      throw StateError('Notification service has not been initialized.');
+    }
+    if (!await areNotificationsEnabled()) {
+      throw StateError('POST_NOTIFICATIONS permission is not granted.');
+    }
+
+    await _plugin.show(
+      id: _notificationId,
+      title: _ongoingTitle(session.mode),
+      body: 'Paused · ${session.mode.label}',
+      notificationDetails: NotificationDetails(
+        android: _ongoingDetails(session: session, paused: true),
+      ),
+      payload: _payload,
+    );
   }
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
@@ -172,6 +281,8 @@ class FlutterLocalFocusSessionNotificationService
         icon: 'ic_stat_focusora',
         importance: Importance.high,
         priority: Priority.high,
+        playSound: true,
+        enableVibration: true,
       ),
     );
     final scheduledDate = tz.TZDateTime.from(endTime, tz.UTC);

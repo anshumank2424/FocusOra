@@ -5,6 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'focus_session_controller.dart';
 
+const String focusSessionPauseActionId = 'focusora_pause_session';
+const String focusSessionResumeActionId = 'focusora_resume_session';
+const String focusSessionStopActionId = 'focusora_stop_session';
+
 enum FocusSessionNotificationIssue {
   permissionDenied,
   exactAlarmNotAllowed,
@@ -37,7 +41,11 @@ abstract interface class FocusSessionNotificationService {
   String? get initializationError;
   Future<void> initialize();
 
-  void setNotificationTapHandler(void Function()? handler);
+  void setNotificationTapHandler(void Function(String? actionId)? handler);
+
+  Future<void> showOngoingSession({required FocusSessionState session});
+
+  Future<void> showPausedSession({required FocusSessionState session});
 
   Future<bool> areNotificationsEnabled();
 
@@ -68,7 +76,13 @@ class NoopFocusSessionNotificationService
   Future<void> initialize() async {}
 
   @override
-  void setNotificationTapHandler(void Function()? handler) {}
+  void setNotificationTapHandler(void Function(String? actionId)? handler) {}
+
+  @override
+  Future<void> showOngoingSession({required FocusSessionState session}) async {}
+
+  @override
+  Future<void> showPausedSession({required FocusSessionState session}) async {}
 
   @override
   Future<bool> areNotificationsEnabled() async => true;
