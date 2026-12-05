@@ -284,7 +284,7 @@ class FocusSessionNotificationScheduler {
     }
 
     final session = _latestState;
-    if (session?.isComplete == true) {
+    if (session != null && session.isComplete) {
       if (_isBackground && _hasScheduledNotification) {
         // The OS end alert shares the notification ID and will replace the
         // ongoing notification when the alarm is delivered.
