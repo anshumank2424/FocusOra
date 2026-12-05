@@ -192,6 +192,45 @@ void main() {
       expect(await repository.getActiveSnapshot(), isNull);
     });
 
+    test('early finish after pause saves only the elapsed focus time',
+        () async {
+      var now = DateTime.utc(2026, 12, 3, 12);
+      final repository = InMemoryFocusSessionRepository();
+      final container = ProviderContainer(
+        overrides: [
+          focusClockProvider.overrideWith((ref) => () => now),
+          focusSessionRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(focusSessionProvider.notifier);
+      await controller.setCustomDuration(20);
+      await controller.start();
+
+      now = now.add(const Duration(seconds: 5));
+      await controller.pause();
+      final paused = await repository.getActiveSnapshot();
+      expect(paused, isNotNull);
+      expect(paused!.isRunning, isFalse);
+      expect(paused.elapsedSeconds, 5);
+      expect(paused.remainingSeconds, 1195);
+
+      now = now.add(const Duration(minutes: 2));
+      await controller.finishEarly();
+
+      final records = await repository.getRecentSessions();
+      expect(records, hasLength(1));
+      expect(records.single.durationSeconds, 5);
+      expect(records.single.targetDurationSeconds, 1200);
+      expect(records.single.completedAtUtc, now);
+      expect(await repository.getActiveSnapshot(), isNull);
+
+      final completed = container.read(focusSessionProvider);
+      expect(completed.isComplete, isTrue);
+      expect(completed.elapsedSeconds, 5);
+    });
+
     test('saves a running snapshot on start and a paused snapshot on pause',
         () async {
       var now = DateTime.utc(2026, 12, 3, 12);
