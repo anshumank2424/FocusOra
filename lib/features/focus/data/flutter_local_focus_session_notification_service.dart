@@ -94,7 +94,13 @@ class FlutterLocalFocusSessionNotificationService
     final android = _android;
     if (android == null) return;
 
+    final existingChannels = await android.getNotificationChannels() ??
+        const <AndroidNotificationChannel>[];
+    final existingIds = existingChannels.map((channel) => channel.id).toSet();
+
     for (final style in FocusSessionEndAlertStyle.values) {
+      if (existingIds.contains(style.channelId)) continue;
+
       await android.createNotificationChannel(
         AndroidNotificationChannel(
           style.channelId,
