@@ -379,6 +379,48 @@ void main() {
       expect(await repository.getRecentSessions(), hasLength(1));
     });
 
+    test('resuming a paused countdown preserves timestamp-based progress', () async {
+      final startedAt = DateTime.utc(2026, 12, 3, 12);
+      final now = startedAt.add(const Duration(minutes: 10));
+      final paused = FocusSessionSnapshot(
+        mode: FocusMode.pomodoro,
+        durationSeconds: 1500,
+        remainingSeconds: 600,
+        elapsedSeconds: 900,
+        isRunning: false,
+        sessionStartedAtUtc: startedAt,
+        runStartedAtUtc: null,
+        countdownEndsAtUtc: null,
+      );
+      final repository = InMemoryFocusSessionRepository();
+      await repository.saveActiveSnapshot(paused);
+      final container = ProviderContainer(
+        overrides: [
+          focusClockProvider.overrideWith((ref) => () => now),
+          focusSessionRepositoryProvider.overrideWithValue(repository),
+          initialFocusSessionSnapshotProvider.overrideWithValue(paused),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(focusSessionProvider.notifier);
+      await controller.start();
+
+      final resumed = await repository.getActiveSnapshot();
+      expect(resumed, isNotNull);
+      expect(resumed!.isRunning, isTrue);
+      expect(resumed.sessionStartedAtUtc, startedAt);
+      expect(resumed.runStartedAtUtc, now);
+      expect(resumed.countdownEndsAtUtc, now.add(const Duration(seconds: 600)));
+      expect(resumed.remainingSeconds, 600);
+      expect(resumed.elapsedSeconds, 900);
+
+      final liveState = container.read(focusSessionProvider);
+      expect(liveState.isRunning, isTrue);
+      expect(liveState.sessionStartedAtUtc, startedAt);
+      expect(liveState.elapsedSeconds, 900);
+    });
+
     test('resetting an unfinished session does not create history', () async {
       final repository = InMemoryFocusSessionRepository();
       final container = ProviderContainer(
