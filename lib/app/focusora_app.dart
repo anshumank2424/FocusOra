@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -76,9 +78,39 @@ class _FocusOraAppState extends ConsumerState<FocusOraApp> {
         ),
       ],
     );
-    _notificationService.setNotificationTapHandler(() {
-      if (mounted) _router.go('/focus');
-    });
+    _notificationService.setNotificationTapHandler(_handleNotificationResponse);
+  }
+
+  void _handleNotificationResponse(String? actionId) {
+    if (!mounted) return;
+    _router.go('/focus');
+
+    if (actionId == null) return;
+    unawaited(() async {
+      final controller = ref.read(focusSessionProvider.notifier);
+      try {
+        switch (actionId) {
+          case focusSessionPauseActionId:
+            await controller.pause();
+            break;
+          case focusSessionResumeActionId:
+            await controller.start();
+            break;
+          case focusSessionStopActionId:
+            final session = ref.read(focusSessionProvider);
+            if (session.mode == FocusMode.stopwatch) {
+              await controller.finishStopwatch();
+            } else {
+              await controller.finishEarly();
+            }
+            break;
+        }
+      } catch (error, stackTrace) {
+        debugPrint('FocusOra notification action failed: $error');
+        debugPrintStack(stackTrace: stackTrace);
+      }
+    }());
+  }
   }
 
   @override

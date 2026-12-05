@@ -16,14 +16,26 @@ class _FakeNotificationService implements FocusSessionNotificationService {
   final List<({FocusMode mode, DateTime endsAtUtc})> scheduled = [];
   int cancelCount = 0;
   int promptHandledCount = 0;
-  void Function()? tapHandler;
+  void Function(String? actionId)? tapHandler;
+  final List<FocusSessionState> ongoingPosts = [];
+  final List<FocusSessionState> pausedPosts = [];
 
   @override
   Future<void> initialize() async {}
 
   @override
-  void setNotificationTapHandler(void Function()? handler) {
+  void setNotificationTapHandler(void Function(String? actionId)? handler) {
     tapHandler = handler;
+  }
+
+  @override
+  Future<void> showOngoingSession({required FocusSessionState session}) async {
+    ongoingPosts.add(session);
+  }
+
+  @override
+  Future<void> showPausedSession({required FocusSessionState session}) async {
+    pausedPosts.add(session);
   }
 
   @override
@@ -94,6 +106,8 @@ void main() {
       await scheduler.restore(_session());
 
       expect(service.scheduled, hasLength(1));
+      expect(service.ongoingPosts, hasLength(1));
+      expect(service.ongoingPosts.single.isRunning, isTrue);
       expect(service.scheduled.single.mode, FocusMode.pomodoro);
       expect(
         service.scheduled.single.endsAtUtc,
@@ -161,6 +175,56 @@ void main() {
         service.scheduled.last.endsAtUtc,
         DateTime.utc(2026, 12, 4, 10, 12),
       );
+      await scheduler.dispose();
+    });
+
+    test('replaces the ongoing notification with a static paused notification',
+        () async {
+      final service = _FakeNotificationService();
+      final scheduler = FocusSessionNotificationScheduler(
+        service: service,
+        onHintChanged: (_) {},
+        clock: () => DateTime.utc(2026, 12, 4, 10),
+      );
+      final started = _session();
+      await scheduler.restore(started);
+
+      final paused = FocusSessionState(
+        mode: started.mode,
+        durationSeconds: started.durationSeconds,
+        remainingSeconds: 1400,
+        elapsedSeconds: 100,
+        isRunning: false,
+        isComplete: false,
+        sessionStartedAtUtc: started.sessionStartedAtUtc,
+      );
+      await scheduler.onSessionChanged(previous: started, next: paused);
+
+      expect(service.ongoingPosts, hasLength(1));
+      expect(service.pausedPosts, hasLength(1));
+      expect(service.pausedPosts.single.isRunning, isFalse);
+      expect(service.cancelCount, 1);
+      await scheduler.dispose();
+    });
+
+    test('cancels the ongoing notification when the session is reset',
+        () async {
+      final service = _FakeNotificationService();
+      final scheduler = FocusSessionNotificationScheduler(
+        service: service,
+        onHintChanged: (_) {},
+        clock: () => DateTime.utc(2026, 12, 4, 10),
+      );
+      final started = _session();
+      await scheduler.restore(started);
+
+      await scheduler.onSessionChanged(
+        previous: started,
+        next: FocusSessionState.forMode(FocusMode.pomodoro),
+      );
+
+      expect(service.ongoingPosts, hasLength(1));
+      expect(service.cancelCount, 1);
       await scheduler.dispose();
     });
 

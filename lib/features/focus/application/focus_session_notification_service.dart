@@ -271,23 +271,19 @@ class FocusSessionNotificationScheduler {
     }
 
     final session = _latestState;
-    final deadline = session?.countdownEndsAtUtc?.toUtc();
-    final hasFutureCountdown = session != null &&
-        session.isRunning &&
-        !session.isComplete &&
-        session.mode.isCountdown &&
-        deadline != null &&
-        deadline.isAfter(_clock().toUtc());
+    if (session?.isComplete == true &&
+        _isBackground &&
+        _hasScheduledNotification) {
+      // The OS end alert shares the notification ID and will replace the
+      // ongoing notification when the alarm is delivered.
+      onHintChanged(null);
+      return;
+    }
 
-    if (!hasFutureCountdown) {
-      if (session?.isComplete == true &&
-          _isBackground &&
-          _hasScheduledNotification) {
-        // The background timer may still tick before Android delivers the
-        // OS alarm. Keep that alarm alive until the app returns to foreground.
-        onHintChanged(null);
-        return;
-      }
+    final hasActiveSession = session != null &&
+        session.sessionStartedAtUtc != null &&
+        !session.isComplete;
+    if (!hasActiveSession) {
       await _cancelIfNeeded(force: true);
       onHintChanged(null);
       return;
@@ -303,31 +299,67 @@ class FocusSessionNotificationScheduler {
       );
       return;
     }
-    // Schedule on start/resume while the app is still foregrounded. If the
-    // live timer completes there, the completed state cancels this alert.
-    if (_hasScheduledNotification &&
-        _scheduledExact &&
-        _scheduledMode == session.mode &&
-        _scheduledEndAtUtc == deadline) {
+
+    if (!session.isRunning) {
+      // A pause replaces both the scheduled end alert and the running
+      // chronometer notification with a static notification using the same ID.
+      await _cancelIfNeeded(force: true);
+      await service.showPausedSession(session: session);
+      onHintChanged(null);
       return;
     }
 
-    await _cancelIfNeeded(force: false);
-    final exactScheduleUsed = await service.scheduleCompletion(
-      mode: session.mode,
-      endsAtUtc: deadline,
-    );
-    _hasScheduledNotification = true;
-    _scheduledExact = exactScheduleUsed;
-    _scheduledMode = session.mode;
-    _scheduledEndAtUtc = deadline;
-    onHintChanged(
-      exactScheduleUsed
-          ? null
-          : const FocusSessionNotificationHintState(
-              issue: FocusSessionNotificationIssue.exactAlarmNotAllowed,
-            ),
-    );
+    if (!session.mode.isCountdown) {
+      // Stopwatch sessions have no scheduled end alert.
+      await _cancelIfNeeded(force: false);
+      await service.showOngoingSession(session: session);
+      onHintChanged(null);
+      return;
+    }
+
+    final deadline = session.countdownEndsAtUtc?.toUtc();
+    if (deadline == null || !deadline.isAfter(_clock().toUtc())) {
+      await _cancelIfNeeded(force: true);
+      onHintChanged(null);
+      return;
+    }
+
+    final shouldSchedule = !_hasScheduledNotification ||
+        !_scheduledExact ||
+        _scheduledMode != session.mode ||
+        _scheduledEndAtUtc != deadline;
+
+    if (shouldSchedule) {
+      await _cancelIfNeeded(force: false);
+      try {
+        final exactScheduleUsed = await service.scheduleCompletion(
+          mode: session.mode,
+          endsAtUtc: deadline,
+        );
+        _hasScheduledNotification = true;
+        _scheduledExact = exactScheduleUsed;
+        _scheduledMode = session.mode;
+        _scheduledEndAtUtc = deadline;
+        onHintChanged(
+          exactScheduleUsed
+              ? null
+              : const FocusSessionNotificationHintState(
+                  issue: FocusSessionNotificationIssue.exactAlarmNotAllowed,
+                ),
+        );
+      } catch (_) {
+        // Keep the live session visible even when its end alert could not be
+        // scheduled. The scheduler error is still surfaced by _enqueueSync.
+        await service.showOngoingSession(session: session);
+        rethrow;
+      }
+    } else {
+      onHintChanged(null);
+    }
+
+    // This is posted after scheduling. The end alarm uses the exact same ID,
+    // so Android replaces this ongoing notification when it fires.
+    await service.showOngoingSession(session: session);
   }
 
   Future<void> _cancelIfNeeded({required bool force}) async {
