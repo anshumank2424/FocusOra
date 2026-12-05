@@ -6,6 +6,7 @@ import 'package:focusora/features/focus/application/focus_session_notification_s
 class _FakeNotificationService implements FocusSessionNotificationService {
   @override
   String? get initializationError => _initializationError;
+  set initializationError(String? value) => _initializationError = value;
   String? _initializationError;
 
   bool enabled = true;

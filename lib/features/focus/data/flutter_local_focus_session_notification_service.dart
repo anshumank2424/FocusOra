@@ -219,9 +219,9 @@ class FlutterLocalFocusSessionNotificationService
       throw StateError('Notification service has not been initialized.');
     }
     final granted = await _android?.requestExactAlarmsPermission();
-    return granted ??
-        await (_android?.canScheduleExactNotifications() ?? Future<bool?>.value(false)) ??
-        false;
+    if (granted != null) return granted;
+    final exactAllowed = await _android?.canScheduleExactNotifications();
+    return exactAllowed ?? false;
   }
 
   @override

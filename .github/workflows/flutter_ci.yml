@@ -21,6 +21,57 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Validate raster image assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --quiet Pillow
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+          from PIL import Image
+
+          roots = (
+              Path("android/app/src/main/res"),
+              Path("assets"),
+          )
+          expected_formats = {
+              ".png": "PNG",
+              ".webp": "WEBP",
+              ".jpg": "JPEG",
+              ".jpeg": "JPEG",
+          }
+          files = sorted(
+              path
+              for root in roots
+              if root.exists()
+              for path in root.rglob("*")
+              if path.is_file() and path.suffix.lower() in expected_formats
+          )
+
+          failures = []
+          for path in files:
+              try:
+                  with Image.open(path) as image:
+                      actual_format = image.format
+                      image.verify()
+                  expected_format = expected_formats[path.suffix.lower()]
+                  if actual_format != expected_format:
+                      raise ValueError(
+                          f"extension expects {expected_format}, found {actual_format}"
+                      )
+                  print(f"VALID {path} ({actual_format})")
+              except Exception as error:
+                  failures.append((path, error))
+                  print(f"INVALID {path}: {error}", file=sys.stderr)
+
+          if failures:
+              print(f"Image validation failed for {len(failures)} file(s).", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"Validated {len(files)} raster image file(s).")
+          PY
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
