@@ -7,18 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/focus_session_models.dart';
 import '../domain/focus_session_repository.dart';
 import 'focus_session_state.dart';
-import 'session_action_handler.dart';
 
 export 'focus_session_state.dart';
 
 export '../domain/focus_session_models.dart' show FocusMode, FocusModeLabel;
 
 final focusClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
-
-final focusSessionActionNotificationServiceProvider =
-    Provider<SessionActionNotificationService>(
-  (ref) => NoopSessionActionNotificationService(),
-);
 
 final initialFocusSessionSnapshotProvider =
     Provider<FocusSessionSnapshot?>((ref) => null);
@@ -92,26 +86,6 @@ class FocusSessionController extends Notifier<FocusSessionState> {
   Future<void> start() async {
     if (state.isRunning) return;
 
-    if (!state.isComplete && state.sessionStartedAtUtc != null) {
-      try {
-        final resumed = await _sessionActionHandler().resume(
-          expectedSessionStartedAtUtc: state.sessionStartedAtUtc,
-        );
-        if (resumed != null) {
-          _adoptSessionState(resumed);
-        } else {
-          await reloadFromRepository();
-        }
-      } catch (error, stackTrace) {
-        debugPrint('FocusOra could not resume the persisted session: $error');
-        debugPrintStack(stackTrace: stackTrace);
-        state = state.copyWith(
-          persistenceError: 'The session could not be resumed on this device.',
-        );
-      }
-      return;
-    }
-
     var current = state;
     if (current.isComplete) {
       current = FocusSessionState.forMode(current.mode).copyWith(
@@ -160,28 +134,21 @@ class FocusSessionController extends Notifier<FocusSessionState> {
   }
 
   Future<void> pause() async {
-    final expectedSessionStartedAtUtc = state.sessionStartedAtUtc;
-    // A null token means "any active session" to the shared handler. The
-    // foreground controller must never issue an unrestricted action when its
-    // local state does not represent a persisted session.
-    if (expectedSessionStartedAtUtc == null) return;
+    // Never pause a repository session that this controller has not loaded.
+    if (!state.isRunning || state.sessionStartedAtUtc == null) return;
 
-    try {
-      final paused = await _sessionActionHandler().pause(
-        expectedSessionStartedAtUtc: expectedSessionStartedAtUtc,
-      );
-      if (paused != null) {
-        _adoptSessionState(paused);
-      } else {
-        await reloadFromRepository();
-      }
-    } catch (error, stackTrace) {
-      debugPrint('FocusOra could not pause the persisted session: $error');
-      debugPrintStack(stackTrace: stackTrace);
-      state = state.copyWith(
-        persistenceError: 'The session could not be paused on this device.',
-      );
-    }
+    _tick();
+    if (!state.isRunning) return;
+
+    _cancelTicker();
+    _runStartedAtUtc = null;
+    _countdownEndsAtUtc = null;
+    state = state.copyWith(
+      isRunning: false,
+      clearRunStartedAtUtc: true,
+      clearCountdownEndsAtUtc: true,
+    );
+    await _persistActiveSnapshot();
   }
 
   Future<void> reset() async {
@@ -231,57 +198,56 @@ class FocusSessionController extends Notifier<FocusSessionState> {
 
   /// Ends a countdown early and records only the elapsed focus time.
   Future<void> finishEarly() async {
-    final expectedSessionStartedAtUtc = state.sessionStartedAtUtc;
     if (!state.mode.isCountdown ||
         state.isComplete ||
-        expectedSessionStartedAtUtc == null) {
+        state.sessionStartedAtUtc == null) {
       return;
     }
 
-    try {
-      final stopped = await _sessionActionHandler().stop(
-        expectedSessionStartedAtUtc: expectedSessionStartedAtUtc,
-      );
-      if (stopped != null) {
-        _adoptSessionState(stopped);
-        if (stopped.isComplete) ref.invalidate(recentFocusSessionsProvider);
-      } else {
-        await reloadFromRepository();
-      }
-    } catch (error, stackTrace) {
-      debugPrint('FocusOra could not stop the persisted countdown: $error');
-      debugPrintStack(stackTrace: stackTrace);
-      state = state.copyWith(
-        persistenceError: 'The session could not be stopped on this device.',
-      );
+    if (state.isRunning) {
+      _tick();
+      if (!state.isRunning || state.isComplete) return;
     }
+    if (state.elapsedSeconds <= 0) {
+      await reset();
+      return;
+    }
+
+    _cancelTicker();
+    _runStartedAtUtc = null;
+    _countdownEndsAtUtc = null;
+    final completed = state.copyWith(
+      remainingSeconds: 0,
+      isRunning: false,
+      isComplete: true,
+      clearRunStartedAtUtc: true,
+      clearCountdownEndsAtUtc: true,
+    );
+    state = completed;
+    await _persistCompletedSession(completed, endedEarly: true);
   }
 
   Future<void> finishStopwatch() async {
-    final expectedSessionStartedAtUtc = state.sessionStartedAtUtc;
     if (state.mode != FocusMode.stopwatch ||
         state.isComplete ||
-        expectedSessionStartedAtUtc == null) {
+        state.sessionStartedAtUtc == null) {
       return;
     }
 
-    try {
-      final stopped = await _sessionActionHandler().stop(
-        expectedSessionStartedAtUtc: expectedSessionStartedAtUtc,
-      );
-      if (stopped != null) {
-        _adoptSessionState(stopped);
-        if (stopped.isComplete) ref.invalidate(recentFocusSessionsProvider);
-      } else {
-        await reloadFromRepository();
-      }
-    } catch (error, stackTrace) {
-      debugPrint('FocusOra could not stop the persisted stopwatch: $error');
-      debugPrintStack(stackTrace: stackTrace);
-      state = state.copyWith(
-        persistenceError: 'The stopwatch could not be stopped on this device.',
-      );
+    if (state.isRunning) {
+      _tick();
     }
+    if (state.elapsedSeconds <= 0) return;
+
+    _cancelTicker();
+    _runStartedAtUtc = null;
+    state = state.copyWith(
+      isRunning: false,
+      isComplete: true,
+      clearRunStartedAtUtc: true,
+      clearCountdownEndsAtUtc: true,
+    );
+    await _persistCompletedSession(state);
   }
 
   /// Checks whether a notification-isolate action changed the persisted
@@ -323,19 +289,25 @@ class FocusSessionController extends Notifier<FocusSessionState> {
   Future<void> reloadFromRepository() async {
     final previous = state;
     try {
-      final restored = await _sessionActionHandler().restoreNotifications();
-      if (restored != null) {
+      final repository = ref.read(focusSessionRepositoryProvider);
+      final snapshot = await repository.getActiveSnapshot();
+      if (snapshot != null) {
+        final restored = FocusSessionState.restore(snapshot, _now().toUtc());
         _adoptSessionState(restored);
-        if (restored.isComplete) ref.invalidate(recentFocusSessionsProvider);
+        if (restored.isComplete) {
+          await _persistCompletedSession(
+            restored,
+            completedAtUtc: snapshot.countdownEndsAtUtc,
+          );
+          ref.invalidate(recentFocusSessionsProvider);
+        }
         return;
       }
 
       final previousStart = previous.sessionStartedAtUtc;
       if (previousStart == null || previous.isComplete) return;
 
-      final recent = await ref
-          .read(focusSessionRepositoryProvider)
-          .getRecentSessions(limit: 50);
+      final recent = await repository.getRecentSessions(limit: 50);
       for (final record in recent) {
         if (record.startedAtUtc.toUtc().millisecondsSinceEpoch ==
             previousStart.toUtc().millisecondsSinceEpoch) {
@@ -374,13 +346,6 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       );
     }
   }
-
-  SessionActionHandler _sessionActionHandler() => SessionActionHandler(
-        repository: ref.read(focusSessionRepositoryProvider),
-        notifications:
-            ref.read(focusSessionActionNotificationServiceProvider),
-        clock: _now,
-      );
 
   void _adoptSessionState(FocusSessionState next) {
     _cancelTicker();
