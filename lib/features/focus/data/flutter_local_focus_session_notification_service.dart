@@ -19,8 +19,8 @@ class FlutterLocalFocusSessionNotificationService
   static const String _payload = 'focusora-active-session';
   static const String _permissionPromptKey =
       'focusora_notification_permission_prompted_v1';
-  // Retain the old channel without recreating or changing its user settings.
-  static const String _legacyEndAlertChannelId = 'focusora_session_complete';
+  // Existing installs retain the old `focusora_session_complete` channel.
+  // It is deliberately not deleted, reused, or modified.
   static const String _endAlertPreferenceKey = 'focusora_end_alert_style_v1';
   static const String _ongoingChannelId = 'focusora_ongoing_session';
   static const MethodChannel _notificationSettingsChannel = MethodChannel(
