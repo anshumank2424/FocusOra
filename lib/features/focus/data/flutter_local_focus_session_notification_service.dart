@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show DartPluginRegistrant;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -11,11 +12,14 @@ import '../../../core/theme/focusora_colors.dart';
 import '../application/focus_session_controller.dart';
 import '../application/focus_session_notification_content.dart';
 import '../application/focus_session_notification_service.dart';
+import '../application/session_action_handler.dart';
+import 'sqlite_focus_session_repository.dart';
 
 class FlutterLocalFocusSessionNotificationService
-    implements FocusSessionNotificationService {
+    implements FocusSessionNotificationService, SessionActionNotificationService {
   static const int _notificationId = 47031;
   static const String _payload = 'focusora-active-session';
+  static const String _ongoingPayloadPrefix = 'focusora-session-start:';
   static const String _permissionPromptKey =
       'focusora_notification_permission_prompted_v1';
   // Existing installs retain the old `focusora_session_complete` channel.
@@ -56,12 +60,14 @@ class FlutterLocalFocusSessionNotificationService
       await _plugin.initialize(
         settings: initializationSettings,
         onDidReceiveNotificationResponse: _onNotificationResponse,
+        onDidReceiveBackgroundNotificationResponse:
+            focusOraNotificationActionBackground,
       );
 
       final launchDetails = await _plugin.getNotificationAppLaunchDetails();
       final launchResponse = launchDetails?.notificationResponse;
       if (launchDetails?.didNotificationLaunchApp == true &&
-          launchResponse?.payload == _payload) {
+          _isKnownPayload(launchResponse?.payload)) {
         _pendingNotificationResponse = launchResponse;
       }
       _initialized = true;
@@ -152,7 +158,7 @@ class FlutterLocalFocusSessionNotificationService
   }
 
   void _onNotificationResponse(NotificationResponse response) {
-    if (response.payload != _payload) return;
+    if (!_isKnownPayload(response.payload)) return;
     _pendingNotificationResponse = response;
     _dispatchPendingTap();
   }
@@ -163,6 +169,29 @@ class FlutterLocalFocusSessionNotificationService
     if (response == null || handler == null) return;
     _pendingNotificationResponse = null;
     scheduleMicrotask(() => handler(response.actionId));
+  }
+
+  String _ongoingPayload(FocusSessionState session) {
+    final startedAt = session.sessionStartedAtUtc;
+    if (startedAt == null) {
+      throw StateError('An ongoing notification needs a session start time.');
+    }
+    return _ongoingPayloadPrefix +
+        startedAt.toUtc().millisecondsSinceEpoch.toString();
+  }
+
+  bool _isKnownPayload(String? payload) =>
+      payload == _payload ||
+      (payload?.startsWith(_ongoingPayloadPrefix) ?? false);
+
+  static DateTime? _expectedSessionStartFromPayload(String? payload) {
+    if (payload == null || !payload.startsWith(_ongoingPayloadPrefix)) {
+      return null;
+    }
+    final millis = int.tryParse(payload.substring(_ongoingPayloadPrefix.length));
+    return millis == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true);
   }
 
   Future<ByteArrayAndroidBitmap> _loadBrandMarkBitmap() async {
@@ -255,7 +284,7 @@ class FlutterLocalFocusSessionNotificationService
           content: content,
         ),
       ),
-      payload: _payload,
+      payload: _ongoingPayload(session),
     );
   }
 
@@ -287,7 +316,7 @@ class FlutterLocalFocusSessionNotificationService
           content: content,
         ),
       ),
-      payload: _payload,
+      payload: _ongoingPayload(session),
     );
   }
 
@@ -495,8 +524,97 @@ class FlutterLocalFocusSessionNotificationService
   }
 
   @override
+  Future<void> cancelActionNotifications() => cancelCompletion();
+
+  @override
+  Future<void> postRunningSession(FocusSessionState session) =>
+      showOngoingSession(session: session);
+
+  @override
+  Future<void> postPausedSession(FocusSessionState session) =>
+      showPausedSession(session: session);
+
+  @override
+  Future<void> postCompletedSession(FocusSessionState session) =>
+      showCompletion(session: session, endAlertStyle: endAlertStyle);
+
+  @override
+  Future<void> scheduleActionEndAlert(FocusSessionState session) async {
+    final deadline = session.countdownEndsAtUtc;
+    if (!session.mode.isCountdown || deadline == null) return;
+    await scheduleCompletion(
+      session: session,
+      endsAtUtc: deadline,
+      endAlertStyle: endAlertStyle,
+    );
+  }
+
+  @override
   Future<void> cancelCompletion() async {
     if (!_isAndroid || !_initialized) return;
     await _plugin.cancel(id: _notificationId);
+  }
+}
+
+
+@pragma('vm:entry-point')
+void focusOraNotificationActionBackground(
+  NotificationResponse response,
+) {
+  DartPluginRegistrant.ensureInitialized();
+  unawaited(_handleFocusOraNotificationActionInBackground(response));
+}
+
+Future<void> _handleFocusOraNotificationActionInBackground(
+  NotificationResponse response,
+) async {
+  final actionId = response.actionId;
+  if (actionId != focusSessionPauseActionId &&
+      actionId != focusSessionResumeActionId &&
+      actionId != focusSessionStopActionId) {
+    return;
+  }
+
+  SqliteFocusSessionRepository? repository;
+  try {
+    repository = await SqliteFocusSessionRepository.open();
+    final notificationService = FlutterLocalFocusSessionNotificationService();
+    await notificationService.initialize();
+    final handler = SessionActionHandler(
+      repository: repository,
+      notifications: notificationService,
+    );
+    final expectedStart =
+        FlutterLocalFocusSessionNotificationService
+            ._expectedSessionStartFromPayload(response.payload);
+
+    if (expectedStart == null) {
+      // An old notification without a session token cannot safely mutate
+      // persisted state. Rebuild the current notification instead.
+      await handler.restoreNotifications();
+      return;
+    }
+
+    switch (actionId) {
+      case focusSessionPauseActionId:
+        await handler.pause(expectedSessionStartedAtUtc: expectedStart);
+        break;
+      case focusSessionResumeActionId:
+        await handler.resume(expectedSessionStartedAtUtc: expectedStart);
+        break;
+      case focusSessionStopActionId:
+        await handler.stop(expectedSessionStartedAtUtc: expectedStart);
+        break;
+    }
+  } catch (error, stackTrace) {
+    debugPrint('FocusOra background notification action failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  } finally {
+    try {
+      await repository?.close();
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra background database close failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
   }
 }
