@@ -1,0 +1,168 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:focusora/features/focus/application/focus_session_controller.dart';
+import 'package:focusora/features/focus/domain/focus_session_models.dart';
+import 'package:focusora/features/focus/domain/focus_session_repository.dart';
+
+void main() {
+  group('FocusSessionState.restore', () {
+    test('restores a countdown from its absolute deadline', () {
+      final now = DateTime.utc(2026, 12, 3, 11);
+      final snapshot = FocusSessionSnapshot(
+        mode: FocusMode.pomodoro,
+        durationSeconds: 1500,
+        remainingSeconds: 1200,
+        elapsedSeconds: 300,
+        isRunning: true,
+        sessionStartedAtUtc: now.subtract(const Duration(minutes: 5)),
+        runStartedAtUtc: now.subtract(const Duration(minutes: 5)),
+        countdownEndsAtUtc: now.add(const Duration(minutes: 20)),
+      );
+
+      final restored = FocusSessionState.restore(snapshot, now);
+
+      expect(restored.isRunning, isTrue);
+      expect(restored.remainingSeconds, 1200);
+      expect(restored.elapsedSeconds, 300);
+      expect(restored.isComplete, isFalse);
+    });
+
+    test('marks an expired countdown complete after restart', () {
+      final now = DateTime.utc(2026, 12, 3, 11, 30);
+      final snapshot = FocusSessionSnapshot(
+        mode: FocusMode.pomodoro,
+        durationSeconds: 1500,
+        remainingSeconds: 1,
+        elapsedSeconds: 1499,
+        isRunning: true,
+        sessionStartedAtUtc: now.subtract(const Duration(minutes: 25)),
+        runStartedAtUtc: now.subtract(const Duration(minutes: 25)),
+        countdownEndsAtUtc: now.subtract(const Duration(seconds: 1)),
+      );
+
+      final restored = FocusSessionState.restore(snapshot, now);
+
+      expect(restored.isRunning, isFalse);
+      expect(restored.isComplete, isTrue);
+      expect(restored.remainingSeconds, 0);
+      expect(restored.elapsedSeconds, 1500);
+    });
+
+    test('restores stopwatch elapsed time without double-counting', () {
+      final now = DateTime.utc(2026, 12, 3, 11, 30);
+      final snapshot = FocusSessionSnapshot(
+        mode: FocusMode.stopwatch,
+        durationSeconds: 0,
+        remainingSeconds: 0,
+        elapsedSeconds: 600,
+        isRunning: true,
+        sessionStartedAtUtc: now.subtract(const Duration(minutes: 12)),
+        runStartedAtUtc: now.subtract(const Duration(minutes: 2)),
+        countdownEndsAtUtc: null,
+      );
+
+      final restored = FocusSessionState.restore(snapshot, now);
+
+      expect(restored.isRunning, isTrue);
+      expect(restored.elapsedSeconds, 720);
+      expect(restored.runStartedAtUtc, now);
+    });
+
+    test('keeps a paused snapshot paused', () {
+      final now = DateTime.utc(2026, 12, 3, 11, 30);
+      final snapshot = FocusSessionSnapshot(
+        mode: FocusMode.custom,
+        durationSeconds: 1800,
+        remainingSeconds: 900,
+        elapsedSeconds: 900,
+        isRunning: false,
+        sessionStartedAtUtc: now.subtract(const Duration(minutes: 15)),
+        runStartedAtUtc: null,
+        countdownEndsAtUtc: null,
+      );
+
+      final restored = FocusSessionState.restore(snapshot, now);
+
+      expect(restored.isRunning, isFalse);
+      expect(restored.isComplete, isFalse);
+      expect(restored.remainingSeconds, 900);
+      expect(restored.elapsedSeconds, 900);
+    });
+  });
+
+  group('FocusSessionController persistence', () {
+    test('saves a running snapshot on start and a paused snapshot on pause',
+        () async {
+      var now = DateTime.utc(2026, 12, 3, 12);
+      final repository = InMemoryFocusSessionRepository();
+      final container = ProviderContainer(
+        overrides: [
+          focusClockProvider.overrideWith((ref) => () => now),
+          focusSessionRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(focusSessionProvider.notifier);
+      await controller.setCustomDuration(20);
+      await controller.start();
+
+      final started = await repository.getActiveSnapshot();
+      expect(started, isNotNull);
+      expect(started!.isRunning, isTrue);
+      expect(started.durationSeconds, 1200);
+
+      now = now.add(const Duration(seconds: 5));
+      await controller.pause();
+
+      final paused = await repository.getActiveSnapshot();
+      expect(paused, isNotNull);
+      expect(paused!.isRunning, isFalse);
+      expect(paused.remainingSeconds, 1195);
+      expect(paused.elapsedSeconds, 5);
+    });
+
+    test('only an explicitly finished stopwatch enters history', () async {
+      var now = DateTime.utc(2026, 12, 3, 12);
+      final repository = InMemoryFocusSessionRepository();
+      final container = ProviderContainer(
+        overrides: [
+          focusClockProvider.overrideWith((ref) => () => now),
+          focusSessionRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(focusSessionProvider.notifier);
+      await controller.selectMode(FocusMode.stopwatch);
+      await controller.start();
+
+      now = now.add(const Duration(seconds: 75));
+      await controller.finishStopwatch();
+
+      final records = await repository.getRecentSessions();
+      expect(records, hasLength(1));
+      expect(records.single.mode, FocusMode.stopwatch);
+      expect(records.single.durationSeconds, 75);
+      expect(records.single.targetDurationSeconds, 0);
+      expect(await repository.getActiveSnapshot(), isNull);
+    });
+
+    test('resetting an unfinished session does not create history', () async {
+      final repository = InMemoryFocusSessionRepository();
+      final container = ProviderContainer(
+        overrides: [
+          focusSessionRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(focusSessionProvider.notifier);
+      await controller.start();
+      await controller.reset();
+
+      expect(await repository.getRecentSessions(), isEmpty);
+      expect(await repository.getActiveSnapshot(), isNull);
+    });
+  });
+}

@@ -1,30 +1,131 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:focusora/main.dart';
+import 'package:focusora/app/focusora_app.dart';
+import 'package:focusora/features/focus/application/focus_session_controller.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('safe sideload preview hides the app-blocking entry point',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
+    await tester.pumpAndSettle();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Set up app blocklist'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('dashboard opens the focus session', (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('FocusOra'), findsOneWidget);
+    expect(find.text('25:00'), findsOneWidget);
+    expect(find.text('Choose your focus mode'), findsOneWidget);
+
+    await tester.tap(find.text('Open focus session'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Focus session'), findsOneWidget);
+    expect(find.text('Start session'), findsOneWidget);
+    expect(find.text('CHOOSE YOUR MODE'), findsOneWidget);
+  });
+
+  testWidgets('dashboard opens progress analytics', (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
+    await tester.pumpAndSettle();
+
+    final analyticsButton = find.text('View progress & analytics');
+    await tester.ensureVisible(analyticsButton);
+    await tester.tap(analyticsButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Progress & analytics'), findsOneWidget);
+    expect(find.text('Your momentum'), findsOneWidget);
+    expect(find.text('Lifetime XP'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -650));
+    await tester.pumpAndSettle();
+    expect(find.text('Achievements'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -1200));
+    await tester.pumpAndSettle();
+    expect(find.text('Focus by mode'), findsOneWidget);
+  });
+
+  testWidgets('custom duration can be entered without a disposal error',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
+    await tester.pumpAndSettle();
+
+    final customTimerCard = find.text('Custom timer');
+    await tester.ensureVisible(customTimerCard);
+    await tester.tap(customTimerCard);
+    await tester.pumpAndSettle();
+    expect(find.text('45:00'), findsOneWidget);
+
+    final customChip = find.widgetWithText(ChoiceChip, 'Custom');
+    await tester.ensureVisible(customChip);
+    await tester.tap(customChip);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '60');
+    await tester.tap(find.text('Set timer'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('60:00'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cancelling custom duration leaves the default unchanged',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
+    await tester.pumpAndSettle();
+
+    final customTimerCard = find.text('Custom timer');
+    await tester.ensureVisible(customTimerCard);
+    await tester.tap(customTimerCard);
+    await tester.pumpAndSettle();
+
+    final customChip = find.widgetWithText(ChoiceChip, 'Custom');
+    await tester.ensureVisible(customChip);
+    await tester.tap(customChip);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('45:00'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('stopwatch starts and can be paused', (WidgetTester tester) async {
+    var now = DateTime.utc(2026, 12, 3);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          focusClockProvider.overrideWith((ref) => () => now),
+        ],
+        child: const FocusOraApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final stopwatchCard = find.text('Stopwatch').first;
+    await tester.ensureVisible(stopwatchCard);
+    await tester.tap(stopwatchCard);
+    await tester.pumpAndSettle();
+    expect(find.text('COUNT-UP SESSION'), findsOneWidget);
+
+    final startButton = find.text('Start session');
+    await tester.ensureVisible(startButton);
+    await tester.tap(startButton);
+    now = now.add(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('00:02'), findsOneWidget);
+    await tester.tap(find.text('Pause session'));
     await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Start session'), findsOneWidget);
   });
 }

@@ -1,0 +1,119 @@
+name: Flutter CI
+
+permissions:
+  contents: write
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+          cache: true
+
+      - name: Show toolchain versions
+        run: flutter --version
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Commit resolved lockfile on feature branches
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/')
+        continue-on-error: true
+        run: |
+          if git diff --quiet -- pubspec.lock; then
+            echo "pubspec.lock is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pubspec.lock
+          git commit -m "chore: sync pubspec.lock"
+          git push origin "HEAD:${GITHUB_REF#refs/heads/}"
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run widget tests
+        run: flutter test
+
+      # This is a development signing key, not the production Play Store key.
+      # Persist it across CI runs so APK updates keep the same signature.
+      - name: Restore stable development signing key
+        if: github.event_name != 'pull_request'
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: focusora-dev-signing-key-v1
+
+      - name: Build safe sideload preview APKs
+        if: github.event_name != 'pull_request'
+        run: >-
+          flutter build apk
+          --flavor sideload
+          --dart-define=FOCUSORA_APP_BLOCKING_ENABLED=false
+          --release --split-per-abi
+          --target-platform android-arm,android-arm64
+
+      - name: Verify sideload APK contains no AccessibilityService
+        if: github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-arm64-v8a-sideload-release.apk"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          if [[ -z "$AAPT" || ! -f "$APK" ]]; then
+            echo "Could not find aapt or the ARM64 preview APK."
+            exit 1
+          fi
+
+          MANIFEST="$("$AAPT" dump xmltree "$APK" AndroidManifest.xml)"
+          if grep -E "FocusOraAccessibilityService|FocusOraBlockingActivity|BIND_ACCESSIBILITY_SERVICE|focusora_accessibility_service" <<< "$MANIFEST"; then
+            echo "Preview APK is unsafe: AccessibilityService metadata was found."
+            exit 1
+          fi
+
+          if unzip -p "$APK" classes.dex | strings | grep -E "FocusOraAccessibilityService|FocusOraBlockingActivity"; then
+            echo "Preview APK is unsafe: blocker classes were compiled into the APK."
+            exit 1
+          fi
+
+          PACKAGE="$("$AAPT" dump badging "$APK" | awk -F"'" '/^package: name=/{print $2; exit}')"
+          if [[ "$PACKAGE" != "com.example.focusora.preview" ]]; then
+            echo "Unexpected preview package ID: $PACKAGE"
+            exit 1
+          fi
+
+          echo "Verified: preview APK has no AccessibilityService, blocker classes, or blocker manifest registration."
+
+      - name: Upload ARM64 release APK
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: focusora-sideload-preview-arm64-apk
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-sideload-release.apk
+          retention-days: 7
+
+      - name: Upload ARMv7 release APK
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: focusora-sideload-preview-armeabi-v7a-apk
+          path: build/app/outputs/flutter-apk/app-armeabi-v7a-sideload-release.apk
+          retention-days: 7
