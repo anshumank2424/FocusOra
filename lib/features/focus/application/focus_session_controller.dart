@@ -506,7 +506,8 @@ class FocusSessionController extends Notifier<FocusSessionState> {
           expectedSnapshot.sessionStartedAtUtc?.toUtc().millisecondsSinceEpoch ==
               completed.sessionStartedAtUtc!.toUtc().millisecondsSinceEpoch;
       final sameCountdownDeadline = !completed.mode.isCountdown ||
-          expectedSnapshot?.countdownEndsAtUtc?.toUtc() == completionTime;
+          expectedSnapshot?.countdownEndsAtUtc?.toUtc().millisecondsSinceEpoch ==
+              completionTime.millisecondsSinceEpoch;
       if (sameRunningSession && sameCountdownDeadline) {
         await repository.completeActiveSessionIfCurrent(
           record,
