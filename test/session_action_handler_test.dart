@@ -58,6 +58,36 @@ void main() {
       expect(notifications.running, hasLength(1));
     });
 
+    test('repeated resume is idempotent and does not extend the deadline',
+        () async {
+      var now = DateTime.utc(2026, 12, 5, 10, 5);
+      final repository = InMemoryFocusSessionRepository();
+      await repository.saveActiveSnapshot(
+        _pausedSnapshot(startedAt, remaining: 600, elapsed: 900),
+      );
+      final notifications = _FakeActionNotifications();
+      final handler = _handler(repository, notifications, () => now);
+
+      await handler.resume(expectedSessionStartedAtUtc: startedAt);
+      final afterFirstResume = await repository.getActiveSnapshot();
+      now = now.add(const Duration(seconds: 40));
+      await handler.resume(expectedSessionStartedAtUtc: startedAt);
+      final afterSecondResume = await repository.getActiveSnapshot();
+
+      expect(
+        afterSecondResume?.countdownEndsAtUtc,
+        afterFirstResume?.countdownEndsAtUtc,
+      );
+      expect(
+        afterSecondResume?.runStartedAtUtc,
+        afterFirstResume?.runStartedAtUtc,
+      );
+      expect(afterSecondResume?.remainingSeconds, 600);
+      expect(notifications.scheduled, hasLength(2));
+      expect(notifications.running, hasLength(2));
+      expect(notifications.cancelCount, 2);
+    });
+
     test('stop records the elapsed portion once and cancels notifications',
         () async {
       final now = DateTime.utc(2026, 12, 5, 10);
@@ -80,6 +110,27 @@ void main() {
       expect(await repository.getActiveSnapshot(), isNull);
       expect(notifications.cancelCount, 1);
       expect(notifications.completed, isEmpty);
+    });
+
+    test('stop with no active session only cancels notifications', () async {
+      final repository = InMemoryFocusSessionRepository();
+      final notifications = _FakeActionNotifications();
+      final handler = _handler(
+        repository,
+        notifications,
+        () => DateTime.utc(2026, 12, 5, 10),
+      );
+
+      final result = await handler.stop();
+
+      expect(result, isNull);
+      expect(await repository.getActiveSnapshot(), isNull);
+      expect(await repository.getRecentSessions(), isEmpty);
+      expect(notifications.cancelCount, 1);
+      expect(notifications.running, isEmpty);
+      expect(notifications.paused, isEmpty);
+      expect(notifications.completed, isEmpty);
+      expect(notifications.scheduled, isEmpty);
     });
 
     test('repeated pause is idempotent and only repairs the notification',
