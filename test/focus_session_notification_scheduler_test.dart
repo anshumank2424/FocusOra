@@ -6,7 +6,6 @@ import 'package:focusora/features/focus/application/focus_session_notification_s
 class _FakeNotificationService implements FocusSessionNotificationService {
   @override
   String? get initializationError => _initializationError;
-  set initializationError(String? value) => _initializationError = value;
   String? _initializationError;
 
   bool enabled = true;
@@ -307,7 +306,7 @@ void main() {
     test('shows a hint and avoids scheduling when permission is denied',
         () async {
       final service = _FakeNotificationService()..enabled = false;
-      final hints = <String?>[];
+      final hints = <FocusSessionNotificationHintState?>[];
       final scheduler = FocusSessionNotificationScheduler(
         service: service,
         onHintChanged: hints.add,
