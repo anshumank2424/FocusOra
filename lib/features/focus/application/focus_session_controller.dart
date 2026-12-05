@@ -93,10 +93,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     if (state.isRunning) return;
 
     if (!state.isComplete && state.sessionStartedAtUtc != null) {
-      final snapshot = await ref
-          .read(focusSessionRepositoryProvider)
-          .getActiveSnapshot();
-      if (snapshot != null) {
+      try {
         final resumed = await _sessionActionHandler().resume(
           expectedSessionStartedAtUtc: state.sessionStartedAtUtc,
         );
@@ -105,8 +102,14 @@ class FocusSessionController extends Notifier<FocusSessionState> {
         } else {
           await reloadFromRepository();
         }
-        return;
+      } catch (error, stackTrace) {
+        debugPrint('FocusOra could not resume the persisted session: $error');
+        debugPrintStack(stackTrace: stackTrace);
+        state = state.copyWith(
+          persistenceError: 'The session could not be resumed on this device.',
+        );
       }
+      return;
     }
 
     var current = state;
