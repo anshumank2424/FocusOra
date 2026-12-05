@@ -498,6 +498,7 @@ class _FocusSessionNotificationCoordinatorState
     extends ConsumerState<FocusSessionNotificationCoordinator>
     with WidgetsBindingObserver {
   late final FocusSessionNotificationScheduler _scheduler;
+  Timer? _foregroundSessionSyncTimer;
 
   @override
   void initState() {
@@ -517,16 +518,45 @@ class _FocusSessionNotificationCoordinatorState
       },
     );
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_scheduler.onLifecycleChanged(AppLifecycleState.resumed));
+    _foregroundSessionSyncTimer = Timer.periodic(
+      const Duration(seconds: 2),
+      (_) {
+        if (!mounted ||
+            WidgetsBinding.instance.lifecycleState !=
+                AppLifecycleState.resumed) {
+          return;
+        }
+        final session = ref.read(focusSessionProvider);
+        if (session.sessionStartedAtUtc == null && !session.isRunning) return;
+        unawaited(
+          ref.read(focusSessionProvider.notifier).syncFromRepository(),
+        );
+      },
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(_scheduler.restore(ref.read(focusSessionProvider)));
+      unawaited(_restoreSessionAfterResume());
     });
+  }
+
+  Future<void> _restoreSessionAfterResume() async {
+    try {
+      await ref.read(focusSessionProvider.notifier).reloadFromRepository();
+      await _scheduler.onLifecycleChanged(AppLifecycleState.resumed);
+      await _scheduler.restore(ref.read(focusSessionProvider));
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not refresh its session on resume: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    unawaited(_scheduler.onLifecycleChanged(state));
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_restoreSessionAfterResume());
+    } else {
+      unawaited(_scheduler.onLifecycleChanged(state));
+    }
   }
 
   @override
@@ -550,6 +580,7 @@ class _FocusSessionNotificationCoordinatorState
 
   @override
   void dispose() {
+    _foregroundSessionSyncTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_scheduler.dispose());
     super.dispose();

@@ -265,6 +265,42 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     }
   }
 
+  /// Checks whether a notification-isolate action changed the persisted
+  /// session while this app isolate was already resumed. It does not refresh
+  /// notifications unless the persisted state actually differs.
+  Future<void> syncFromRepository() async {
+    final current = state;
+    try {
+      final snapshot = await ref
+          .read(focusSessionRepositoryProvider)
+          .getActiveSnapshot();
+      if (snapshot == null) {
+        if (current.sessionStartedAtUtc != null && !current.isComplete) {
+          await reloadFromRepository();
+        }
+        return;
+      }
+
+      final persistedStart = snapshot.sessionStartedAtUtc;
+      final currentStart = current.sessionStartedAtUtc;
+      final sameSession = persistedStart != null &&
+          currentStart != null &&
+          persistedStart.toUtc().millisecondsSinceEpoch ==
+              currentStart.toUtc().millisecondsSinceEpoch;
+      final persisted = FocusSessionState.restore(snapshot, _now().toUtc());
+      final changed = !sameSession ||
+          current.isRunning != persisted.isRunning ||
+          current.isComplete != persisted.isComplete ||
+          current.mode != persisted.mode ||
+          current.durationSeconds != persisted.durationSeconds ||
+          current.countdownEndsAtUtc != persisted.countdownEndsAtUtc;
+      if (changed) await reloadFromRepository();
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not check for background session actions: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
   Future<void> reloadFromRepository() async {
     final previous = state;
     try {

@@ -67,6 +67,7 @@ Future<void> main() async {
         initialFocusSessionSnapshotProvider.overrideWithValue(activeSnapshot),
         storageWarningProvider.overrideWithValue(storageWarning),
         focusSessionNotificationServiceProvider.overrideWithValue(notificationService),
+        focusSessionActionNotificationServiceProvider.overrideWithValue(notificationService),
       ],
       child: FocusSessionNotificationCoordinator(
         child: FocusOraApp(
