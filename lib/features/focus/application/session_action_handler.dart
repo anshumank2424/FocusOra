@@ -456,8 +456,6 @@ class SessionActionHandler {
       } catch (error, stackTrace) {
         _logger(
           'Database operation "$name" failed (attempt ${attempt + 1}): $error',
-              (attempt + 1).toString() +
-              '): $error',
           error,
           stackTrace,
         );
