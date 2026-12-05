@@ -160,9 +160,15 @@ class FocusSessionController extends Notifier<FocusSessionState> {
   }
 
   Future<void> pause() async {
+    final expectedSessionStartedAtUtc = state.sessionStartedAtUtc;
+    // A null token means "any active session" to the shared handler. The
+    // foreground controller must never issue an unrestricted action when its
+    // local state does not represent a persisted session.
+    if (expectedSessionStartedAtUtc == null) return;
+
     try {
       final paused = await _sessionActionHandler().pause(
-        expectedSessionStartedAtUtc: state.sessionStartedAtUtc,
+        expectedSessionStartedAtUtc: expectedSessionStartedAtUtc,
       );
       if (paused != null) {
         _adoptSessionState(paused);
@@ -225,11 +231,16 @@ class FocusSessionController extends Notifier<FocusSessionState> {
 
   /// Ends a countdown early and records only the elapsed focus time.
   Future<void> finishEarly() async {
-    if (!state.mode.isCountdown || state.isComplete) return;
+    final expectedSessionStartedAtUtc = state.sessionStartedAtUtc;
+    if (!state.mode.isCountdown ||
+        state.isComplete ||
+        expectedSessionStartedAtUtc == null) {
+      return;
+    }
 
     try {
       final stopped = await _sessionActionHandler().stop(
-        expectedSessionStartedAtUtc: state.sessionStartedAtUtc,
+        expectedSessionStartedAtUtc: expectedSessionStartedAtUtc,
       );
       if (stopped != null) {
         _adoptSessionState(stopped);
@@ -247,11 +258,16 @@ class FocusSessionController extends Notifier<FocusSessionState> {
   }
 
   Future<void> finishStopwatch() async {
-    if (state.mode != FocusMode.stopwatch || state.isComplete) return;
+    final expectedSessionStartedAtUtc = state.sessionStartedAtUtc;
+    if (state.mode != FocusMode.stopwatch ||
+        state.isComplete ||
+        expectedSessionStartedAtUtc == null) {
+      return;
+    }
 
     try {
       final stopped = await _sessionActionHandler().stop(
-        expectedSessionStartedAtUtc: state.sessionStartedAtUtc,
+        expectedSessionStartedAtUtc: expectedSessionStartedAtUtc,
       );
       if (stopped != null) {
         _adoptSessionState(stopped);
