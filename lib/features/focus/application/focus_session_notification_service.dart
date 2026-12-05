@@ -306,8 +306,11 @@ Future<void> startFocusSessionWithNotificationPermission(
   if (session.mode.isCountdown) {
     try {
       final enabled = await service.areNotificationsEnabled();
-      if (!enabled && await service.shouldRequestNotificationPermission()) {
-        if (!context.mounted) return;
+      if (!context.mounted) return;
+      final shouldPrompt =
+          !enabled && await service.shouldRequestNotificationPermission();
+      if (!context.mounted) return;
+      if (!enabled && shouldPrompt) {
         final shouldRequest = await showDialog<bool>(
               context: context,
               builder: (dialogContext) => AlertDialog(
@@ -332,11 +335,13 @@ Future<void> startFocusSessionWithNotificationPermission(
 
         if (shouldRequest) {
           final granted = await service.requestNotificationPermission();
+          if (!context.mounted) return;
           if (!granted) {
             ref.read(focusSessionNotificationHintProvider.notifier).show();
           }
         } else {
           await service.markNotificationPermissionHandled();
+          if (!context.mounted) return;
           ref.read(focusSessionNotificationHintProvider.notifier).show();
         }
       } else if (!enabled) {
@@ -347,9 +352,11 @@ Future<void> startFocusSessionWithNotificationPermission(
     } catch (error, stackTrace) {
       debugPrint('FocusOra could not request notification permission: $error');
       debugPrintStack(stackTrace: stackTrace);
+      if (!context.mounted) return;
       ref.read(focusSessionNotificationHintProvider.notifier).show();
     }
   }
 
+  if (!context.mounted) return;
   await ref.read(focusSessionProvider.notifier).start();
 }

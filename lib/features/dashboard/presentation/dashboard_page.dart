@@ -39,9 +39,9 @@ class DashboardPage extends ConsumerWidget {
       context: context,
       builder: (_) => _DailyGoalDialog(initialMinutes: currentMinutes),
     );
-    if (selected == null) return;
+    if (!context.mounted || selected == null) return;
     try {
-      await saveDailyFocusGoalMinutes(ref, selected);
+      await saveDailyFocusGoalMinutes(context, ref, selected);
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -64,7 +64,7 @@ class DashboardPage extends ConsumerWidget {
         startWithSchedule: planned,
       ),
     );
-    if (result == null) return;
+    if (!context.mounted || result == null) return;
 
     try {
       final repository = ref.read(focusTaskRepositoryProvider);
@@ -73,6 +73,7 @@ class DashboardPage extends ConsumerWidget {
       } else {
         await repository.updateTask(result);
       }
+      if (!context.mounted) return;
       ref.invalidate(todayFocusTasksProvider);
     } catch (error) {
       if (context.mounted) {
@@ -107,23 +108,46 @@ class DashboardPage extends ConsumerWidget {
         ],
       ),
     );
-    if (confirm != true) return;
-    await ref.read(focusTaskRepositoryProvider).deleteTask(id);
-    ref.invalidate(todayFocusTasksProvider);
+    if (!context.mounted || confirm != true) return;
+    try {
+      await ref.read(focusTaskRepositoryProvider).deleteTask(id);
+      if (!context.mounted) return;
+      ref.invalidate(todayFocusTasksProvider);
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not delete the task: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not delete this task.')),
+        );
+      }
+    }
   }
 
   Future<void> _toggleTask(
+    BuildContext context,
     WidgetRef ref,
     FocusTask task,
     bool completed,
   ) async {
-    await ref.read(focusTaskRepositoryProvider).updateTask(
-          task.copyWith(
-            isCompleted: completed,
-            updatedAtUtc: DateTime.now().toUtc(),
-          ),
+    try {
+      await ref.read(focusTaskRepositoryProvider).updateTask(
+            task.copyWith(
+              isCompleted: completed,
+              updatedAtUtc: DateTime.now().toUtc(),
+            ),
+          );
+      if (!context.mounted) return;
+      ref.invalidate(todayFocusTasksProvider);
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not update the task: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not update this task.')),
         );
-    ref.invalidate(todayFocusTasksProvider);
+      }
+    }
   }
 
   @override
@@ -280,7 +304,7 @@ class DashboardPage extends ConsumerWidget {
                               tasks: items,
                               completedCount: completed,
                               onToggle: (task, value) =>
-                                  _toggleTask(ref, task, value),
+                                  _toggleTask(context, ref, task, value),
                               onEdit: (task) =>
                                   _openTaskEditor(context, ref, task: task),
                               onDelete: (task) =>
@@ -1053,7 +1077,7 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
       _plannedAt ?? DateTime.now().add(const Duration(minutes: 30)),
     );
     final selected = await showTimePicker(context: context, initialTime: initial);
-    if (selected == null) return;
+    if (!mounted || selected == null) return;
     final now = DateTime.now();
     setState(() {
       _plannedAt = DateTime(
