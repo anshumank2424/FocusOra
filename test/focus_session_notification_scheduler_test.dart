@@ -13,7 +13,6 @@ class _FakeNotificationService implements FocusSessionNotificationService {
   bool shouldPrompt = false;
   bool permissionGranted = true;
   bool exactAllowed = true;
-  String? initializationError;
   final List<({FocusMode mode, DateTime endsAtUtc})> scheduled = [];
   int cancelCount = 0;
   int promptHandledCount = 0;
