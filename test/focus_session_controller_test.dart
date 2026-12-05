@@ -249,6 +249,136 @@ void main() {
       expect(await repository.getActiveSnapshot(), isNull);
     });
 
+    test('foreground actions with no local session cannot stop a persisted session', () async {
+      final startedAt = DateTime.utc(2026, 12, 3, 12);
+      final now = startedAt.add(const Duration(minutes: 5));
+      final snapshot = FocusSessionSnapshot(
+        mode: FocusMode.pomodoro,
+        durationSeconds: 1500,
+        remainingSeconds: 1200,
+        elapsedSeconds: 300,
+        isRunning: true,
+        sessionStartedAtUtc: startedAt,
+        runStartedAtUtc: startedAt,
+        countdownEndsAtUtc: startedAt.add(const Duration(minutes: 25)),
+      );
+      final repository = InMemoryFocusSessionRepository();
+      await repository.saveActiveSnapshot(snapshot);
+      final container = ProviderContainer(
+        overrides: [
+          focusClockProvider.overrideWith((ref) => () => now),
+          focusSessionRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(focusSessionProvider.notifier);
+      await controller.pause();
+      await controller.finishEarly();
+
+      final stillRunning = await repository.getActiveSnapshot();
+      expect(stillRunning, isNotNull);
+      expect(stillRunning!.isRunning, isTrue);
+      expect(stillRunning.sessionStartedAtUtc, startedAt);
+      expect(await repository.getRecentSessions(), isEmpty);
+    });
+
+    test('syncFromRepository adopts a background Pause while foregrounded', () async {
+      final startedAt = DateTime.utc(2026, 12, 3, 12);
+      final now = startedAt.add(const Duration(minutes: 5));
+      final running = FocusSessionSnapshot(
+        mode: FocusMode.pomodoro,
+        durationSeconds: 1500,
+        remainingSeconds: 1200,
+        elapsedSeconds: 300,
+        isRunning: true,
+        sessionStartedAtUtc: startedAt,
+        runStartedAtUtc: startedAt,
+        countdownEndsAtUtc: startedAt.add(const Duration(minutes: 25)),
+      );
+      final repository = InMemoryFocusSessionRepository();
+      await repository.saveActiveSnapshot(running);
+      final container = ProviderContainer(
+        overrides: [
+          focusClockProvider.overrideWith((ref) => () => now),
+          focusSessionRepositoryProvider.overrideWithValue(repository),
+          initialFocusSessionSnapshotProvider.overrideWithValue(running),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(focusSessionProvider.notifier);
+      expect(container.read(focusSessionProvider).isRunning, isTrue);
+
+      await repository.saveActiveSnapshot(
+        FocusSessionSnapshot(
+          mode: FocusMode.pomodoro,
+          durationSeconds: 1500,
+          remainingSeconds: 1200,
+          elapsedSeconds: 300,
+          isRunning: false,
+          sessionStartedAtUtc: startedAt,
+          runStartedAtUtc: null,
+          countdownEndsAtUtc: null,
+        ),
+      );
+
+      await controller.syncFromRepository();
+
+      final adopted = container.read(focusSessionProvider);
+      expect(adopted.isRunning, isFalse);
+      expect(adopted.remainingSeconds, 1200);
+      expect(adopted.elapsedSeconds, 300);
+      expect(adopted.sessionStartedAtUtc, startedAt);
+    });
+
+    test('syncFromRepository adopts a background Stop while foregrounded', () async {
+      final startedAt = DateTime.utc(2026, 12, 3, 12);
+      final now = startedAt.add(const Duration(minutes: 5));
+      final running = FocusSessionSnapshot(
+        mode: FocusMode.pomodoro,
+        durationSeconds: 1500,
+        remainingSeconds: 1200,
+        elapsedSeconds: 300,
+        isRunning: true,
+        sessionStartedAtUtc: startedAt,
+        runStartedAtUtc: startedAt,
+        countdownEndsAtUtc: startedAt.add(const Duration(minutes: 25)),
+      );
+      final repository = InMemoryFocusSessionRepository();
+      await repository.saveActiveSnapshot(running);
+      final container = ProviderContainer(
+        overrides: [
+          focusClockProvider.overrideWith((ref) => () => now),
+          focusSessionRepositoryProvider.overrideWithValue(repository),
+          initialFocusSessionSnapshotProvider.overrideWithValue(running),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(focusSessionProvider.notifier);
+      expect(container.read(focusSessionProvider).isRunning, isTrue);
+
+      await repository.completeSession(
+        FocusSessionRecord(
+          mode: FocusMode.pomodoro,
+          startedAtUtc: startedAt,
+          completedAtUtc: now,
+          durationSeconds: 300,
+          targetDurationSeconds: 1500,
+        ),
+      );
+
+      await controller.syncFromRepository();
+
+      final adopted = container.read(focusSessionProvider);
+      expect(adopted.isRunning, isFalse);
+      expect(adopted.isComplete, isTrue);
+      expect(adopted.elapsedSeconds, 300);
+      expect(adopted.sessionStartedAtUtc, startedAt);
+      expect(await repository.getRecentSessions(), hasLength(1));
+    });
+
     test('resetting an unfinished session does not create history', () async {
       final repository = InMemoryFocusSessionRepository();
       final container = ProviderContainer(
