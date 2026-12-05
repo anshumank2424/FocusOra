@@ -287,7 +287,8 @@ class FocusSessionNotificationScheduler {
     required FocusSessionState next,
   }) {
     if (previous != null && !previous.isComplete && next.isComplete) {
-      _showForegroundCompletion = !_isBackground;
+      _showForegroundCompletion =
+          !_isBackground && !next.suppressCompletionNotification;
     }
     if (previous != null &&
         previous.isRunning == next.isRunning &&

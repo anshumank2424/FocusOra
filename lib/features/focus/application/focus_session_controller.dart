@@ -331,6 +331,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
               elapsedSeconds: record.durationSeconds,
               isRunning: false,
               isComplete: true,
+              suppressCompletionNotification: true,
               sessionStartedAtUtc: record.startedAtUtc,
               taskId: record.taskId,
               taskTitle: record.taskTitle,

@@ -619,6 +619,33 @@ void main() {
       await scheduler.dispose();
     });
 
+
+    test('does not recreate a completion notification after background Stop',
+        () async {
+      final service = _FakeNotificationService();
+      final scheduler = FocusSessionNotificationScheduler(
+        service: service,
+        onHintChanged: (_) {},
+        clock: () => DateTime.utc(2026, 12, 4, 10),
+      );
+      final started = _session();
+      await scheduler.restore(started);
+      await service.cancelCompletion();
+
+      final stoppedByBackgroundAction = _session(
+        isRunning: false,
+        isComplete: true,
+      ).copyWith(suppressCompletionNotification: true);
+      await scheduler.onSessionChanged(
+        previous: started,
+        next: stoppedByBackgroundAction,
+      );
+
+      expect(service.completionContent, isEmpty);
+      expect(service.cancelCount, 1);
+      await scheduler.dispose();
+    });
+
     test('retries with exact scheduling after exact-alarm access is granted',
         () async {
       final service = _FakeNotificationService()..exactAllowed = false;

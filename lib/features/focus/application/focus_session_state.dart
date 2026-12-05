@@ -12,6 +12,7 @@ class FocusSessionState {
     this.runStartedAtUtc,
     this.countdownEndsAtUtc,
     this.persistenceError,
+    this.suppressCompletionNotification = false,
     this.taskId,
     this.taskTitle,
     this.taskCategory,
@@ -154,6 +155,7 @@ class FocusSessionState {
   final DateTime? runStartedAtUtc;
   final DateTime? countdownEndsAtUtc;
   final String? persistenceError;
+  final bool suppressCompletionNotification;
   final int? taskId;
   final String? taskTitle;
   final String? taskCategory;
@@ -174,6 +176,7 @@ class FocusSessionState {
     bool clearCountdownEndsAtUtc = false,
     String? persistenceError,
     bool clearPersistenceError = false,
+    bool? suppressCompletionNotification,
     int? taskId,
     String? taskTitle,
     String? taskCategory,
@@ -198,6 +201,8 @@ class FocusSessionState {
           : countdownEndsAtUtc ?? this.countdownEndsAtUtc,
       persistenceError:
           clearPersistenceError ? null : persistenceError ?? this.persistenceError,
+      suppressCompletionNotification:
+          suppressCompletionNotification ?? this.suppressCompletionNotification,
       taskId: clearTask ? null : taskId ?? this.taskId,
       taskTitle: clearTask ? null : taskTitle ?? this.taskTitle,
       taskCategory: clearTask ? null : taskCategory ?? this.taskCategory,
