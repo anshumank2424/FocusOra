@@ -172,7 +172,11 @@ class SessionActionHandler {
     return _run('stop', () async {
       final snapshot = await _readActiveSnapshot();
       if (!_matchesExpectedSession(snapshot, expectedSessionStartedAtUtc)) {
-        return _repairForStaleAction(expectedSessionStartedAtUtc, snapshot);
+        return _repairForStaleAction(
+          expectedSessionStartedAtUtc,
+          snapshot,
+          restoreCompletedNotification: false,
+        );
       }
       if (snapshot == null || snapshot.sessionStartedAtUtc == null) {
         await _cancelNotifications();
@@ -194,6 +198,7 @@ class SessionActionHandler {
             return _repairForStaleAction(
               snapshot.sessionStartedAtUtc,
               await _readActiveSnapshot(),
+              restoreCompletedNotification: false,
             );
           }
           await _cancelNotifications();
@@ -236,6 +241,7 @@ class SessionActionHandler {
         return _repairForStaleAction(
           snapshot.sessionStartedAtUtc,
           await _readActiveSnapshot(),
+          restoreCompletedNotification: false,
         );
       }
       // Stop explicitly dismisses both the ongoing notification and its
@@ -269,8 +275,9 @@ class SessionActionHandler {
 
   Future<FocusSessionState?> _repairForStaleAction(
     DateTime? expected,
-    FocusSessionSnapshot? currentSnapshot,
-  ) async {
+    FocusSessionSnapshot? currentSnapshot, {
+    bool restoreCompletedNotification = true,
+  }) async {
     if (currentSnapshot != null &&
         currentSnapshot.sessionStartedAtUtc != null) {
       final now = _clock().toUtc();
@@ -289,8 +296,15 @@ class SessionActionHandler {
       );
       for (final record in records) {
         if (_sameInstant(record.startedAtUtc, expected)) {
-          final completed = _completedStateForRecord(record);
-          await _postCompletedSession(completed);
+          final completed = _completedStateForRecord(
+            record,
+            suppressNotification: !restoreCompletedNotification,
+          );
+          if (restoreCompletedNotification) {
+            await _postCompletedSession(completed);
+          } else {
+            await _cancelNotifications();
+          }
           return completed;
         }
       }
@@ -504,7 +518,10 @@ class SessionActionHandler {
         note: session.note,
       );
 
-  FocusSessionState _completedStateForRecord(FocusSessionRecord record) =>
+  FocusSessionState _completedStateForRecord(
+    FocusSessionRecord record, {
+    bool suppressNotification = false,
+  }) =>
       FocusSessionState(
         mode: record.mode,
         durationSeconds: record.targetDurationSeconds,

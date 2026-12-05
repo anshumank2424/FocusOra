@@ -115,8 +115,8 @@ void main() {
       await handler.stop(expectedSessionStartedAtUtc: startedAt);
 
       expect(await repository.getRecentSessions(), hasLength(1));
-      expect(notifications.completed, hasLength(1));
-      expect(notifications.cancelCount, 1);
+      expect(notifications.completed, isEmpty);
+      expect(notifications.cancelCount, 2);
     });
 
     test('stale action after session ended restores completion without writing',
@@ -139,8 +139,8 @@ void main() {
 
       expect(await repository.getRecentSessions(), hasLength(1));
       expect(await repository.getActiveSnapshot(), isNull);
-      expect(notifications.completed, hasLength(1));
-      expect(notifications.cancelCount, 0);
+      expect(notifications.completed, isEmpty);
+      expect(notifications.cancelCount, 1);
     });
 
     test('stale action cannot mutate a newer active session', () async {
