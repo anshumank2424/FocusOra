@@ -1,13 +1,14 @@
 import 'dart:async';
 
+export 'focus_session_notification_content.dart'
+    show focusSessionPauseActionId, focusSessionResumeActionId, focusSessionStopActionId,
+        focusSessionStartBreakActionId, focusSessionNewSessionActionId,
+        focusSessionStartFocusActionId;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'focus_session_controller.dart';
-
-const String focusSessionPauseActionId = 'focusora_pause_session';
-const String focusSessionResumeActionId = 'focusora_resume_session';
-const String focusSessionStopActionId = 'focusora_stop_session';
 
 enum FocusSessionNotificationIssue {
   permissionDenied,
@@ -227,6 +228,9 @@ class FocusSessionNotificationScheduler {
         previous.isRunning == next.isRunning &&
         previous.isComplete == next.isComplete &&
         previous.mode == next.mode &&
+        previous.durationSeconds == next.durationSeconds &&
+        previous.taskTitle == next.taskTitle &&
+        previous.note == next.note &&
         previous.countdownEndsAtUtc == next.countdownEndsAtUtc) {
       return Future<void>.value();
     }

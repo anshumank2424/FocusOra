@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focusora/features/focus/application/focus_session_controller.dart';
+import 'package:focusora/features/focus/application/focus_session_notification_content.dart';
 import 'package:focusora/features/focus/application/focus_session_notification_service.dart';
 
 class _FakeNotificationService implements FocusSessionNotificationService {
@@ -19,6 +20,8 @@ class _FakeNotificationService implements FocusSessionNotificationService {
   void Function(String? actionId)? tapHandler;
   final List<FocusSessionState> ongoingPosts = [];
   final List<FocusSessionState> pausedPosts = [];
+  final List<FocusSessionNotificationContent> ongoingContent = [];
+  final List<FocusSessionNotificationContent> pausedContent = [];
 
   @override
   Future<void> initialize() async {}
@@ -31,11 +34,17 @@ class _FakeNotificationService implements FocusSessionNotificationService {
   @override
   Future<void> showOngoingSession({required FocusSessionState session}) async {
     ongoingPosts.add(session);
+    ongoingContent.add(
+      FocusSessionNotificationCopy.ongoing(session, paused: false),
+    );
   }
 
   @override
   Future<void> showPausedSession({required FocusSessionState session}) async {
     pausedPosts.add(session);
+    pausedContent.add(
+      FocusSessionNotificationCopy.ongoing(session, paused: true),
+    );
   }
 
   @override
@@ -78,21 +87,106 @@ FocusSessionState _session({
   bool isRunning = true,
   bool isComplete = false,
   DateTime? deadline,
+  int? durationSeconds,
+  int elapsedSeconds = 0,
+  String? taskTitle,
+  String? note,
 }) {
   return FocusSessionState(
     mode: mode,
-    durationSeconds: mode.defaultDurationSeconds,
-    remainingSeconds: mode.defaultDurationSeconds,
-    elapsedSeconds: 0,
+    durationSeconds: durationSeconds ?? mode.defaultDurationSeconds,
+    remainingSeconds: durationSeconds ?? mode.defaultDurationSeconds,
+    elapsedSeconds: elapsedSeconds,
     isRunning: isRunning,
     isComplete: isComplete,
     sessionStartedAtUtc: DateTime.utc(2026, 12, 4, 10),
     countdownEndsAtUtc: deadline ?? DateTime.utc(2026, 12, 4, 10, 25),
+    taskTitle: taskTitle,
+    note: note,
   );
 }
 
 void main() {
   group('FocusSessionNotificationScheduler', () {
+
+    test('formats ongoing notifications with task, note, mode duration and deadline',
+        () async {
+      final service = _FakeNotificationService();
+      final session = _session(
+        mode: FocusMode.custom,
+        durationSeconds: 38 * 60,
+        deadline: DateTime.utc(2026, 12, 4, 10, 50),
+        taskTitle: 'Physics numericals',
+        note: 'Start with question 3.',
+      );
+
+      await service.showOngoingSession(session: session);
+
+      final content = service.ongoingContent.single;
+      expect(content.title, 'Focus · 38 min');
+      expect(content.body, 'Physics numericals');
+      expect(content.body, isNot('Custom'));
+      expect(content.subText, startsWith('Ends '));
+      expect(content.subText, matches(r'^Ends \\d{1,2}:\\d{2} (AM|PM)$'));
+    });
+
+    test('uses a note when no task is attached and avoids Custom as title/body',
+        () async {
+      final service = _FakeNotificationService();
+      final custom = _session(
+        mode: FocusMode.custom,
+        durationSeconds: 45 * 60,
+        note: 'Revise integration by parts.',
+      );
+      await service.showOngoingSession(session: custom);
+
+      expect(service.ongoingContent.single.title, 'Focus · 45 min');
+      expect(service.ongoingContent.single.body, 'Revise integration by parts.');
+
+      final pomodoro = _session();
+      await service.showOngoingSession(session: pomodoro);
+      expect(service.ongoingContent.last.title, 'Focus · 25 min');
+      expect(service.ongoingContent.last.body, 'Pomodoro');
+    });
+
+    test('formats stopwatch and break notification titles correctly', () async {
+      final service = _FakeNotificationService();
+      final stopwatch = _session(
+        mode: FocusMode.stopwatch,
+        durationSeconds: 0,
+        deadline: null,
+      );
+      await service.showOngoingSession(session: stopwatch);
+      expect(service.ongoingContent.single.title, 'Stopwatch');
+      expect(service.ongoingContent.single.subText, isNull);
+      expect(service.ongoingContent.single.body, 'Stopwatch');
+
+      final shortBreak = _session(mode: FocusMode.shortBreak);
+      await service.showOngoingSession(session: shortBreak);
+      expect(service.ongoingContent.last.title, 'Break · 5 min');
+      expect(service.ongoingContent.last.body, 'Short Break');
+    });
+
+    test('refreshes ongoing copy when only the task or note changes', () async {
+      final service = _FakeNotificationService();
+      final scheduler = FocusSessionNotificationScheduler(
+        service: service,
+        onHintChanged: (_) {},
+        clock: () => DateTime.utc(2026, 12, 4, 10),
+      );
+      final started = _session();
+      await scheduler.restore(started);
+      final annotated = started.copyWith(
+        taskTitle: 'Chemistry revision',
+        note: 'Coordination compounds',
+      );
+      await scheduler.onSessionChanged(previous: started, next: annotated);
+
+      expect(service.ongoingContent, hasLength(2));
+      expect(service.ongoingContent.last.body, 'Chemistry revision');
+      expect(service.scheduled, hasLength(1));
+      await scheduler.dispose();
+    });
     test('schedules the exact UTC deadline immediately when countdown starts',
         () async {
       final service = _FakeNotificationService();

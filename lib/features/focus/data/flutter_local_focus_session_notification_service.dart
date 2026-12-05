@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -7,7 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../../core/theme/focusora_colors.dart';
 import '../application/focus_session_controller.dart';
+import '../application/focus_session_notification_content.dart';
 import '../application/focus_session_notification_service.dart';
 
 class FlutterLocalFocusSessionNotificationService
@@ -25,6 +28,7 @@ class FlutterLocalFocusSessionNotificationService
   bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
 
   bool _initialized = false;
+  Future<ByteArrayAndroidBitmap>? _brandMarkBitmap;
   Object? _initializationFailure;
   NotificationResponse? _pendingNotificationResponse;
 
@@ -85,13 +89,20 @@ class FlutterLocalFocusSessionNotificationService
     scheduleMicrotask(() => handler(response.actionId));
   }
 
-  String _ongoingTitle(FocusMode mode) =>
-      mode.isBreak ? 'Break' : 'Focus session';
+  Future<ByteArrayAndroidBitmap> _loadBrandMarkBitmap() async {
+    final data = await rootBundle.load('assets/branding/focusora-mark.webp');
+    final bytes = Uint8List.sublistView(data);
+    return ByteArrayAndroidBitmap(bytes);
+  }
 
-  AndroidNotificationDetails _ongoingDetails({
+  Future<ByteArrayAndroidBitmap> get _largeIcon =>
+      _brandMarkBitmap ??= _loadBrandMarkBitmap();
+
+  Future<AndroidNotificationDetails> _ongoingDetails({
     required FocusSessionState session,
     required bool paused,
-  }) {
+    required FocusSessionNotificationContent content,
+  }) async {
     final isCountdown = session.mode.isCountdown;
     final nowUtc = DateTime.now().toUtc();
     final stopwatchStart = nowUtc.subtract(
@@ -108,6 +119,9 @@ class FlutterLocalFocusSessionNotificationService
       'Active session',
       channelDescription: 'Quiet, persistent status for an active FocusOra session.',
       icon: 'ic_stat_focusora',
+      largeIcon: await _largeIcon,
+      color: FocusOraColors.primary,
+      subText: content.subText,
       importance: Importance.low,
       priority: Priority.low,
       playSound: false,
@@ -121,20 +135,16 @@ class FlutterLocalFocusSessionNotificationService
       autoCancel: false,
       onlyAlertOnce: true,
       visibility: NotificationVisibility.public,
-      actions: <AndroidNotificationAction>[
-        AndroidNotificationAction(
-          paused ? focusSessionResumeActionId : focusSessionPauseActionId,
-          paused ? 'Resume' : 'Pause',
-          showsUserInterface: true,
-          cancelNotification: false,
-        ),
-        AndroidNotificationAction(
-          focusSessionStopActionId,
-          'Stop',
-          showsUserInterface: true,
-          cancelNotification: false,
-        ),
-      ],
+      actions: content.actions
+          .map(
+            (action) => AndroidNotificationAction(
+              action.id,
+              action.label,
+              showsUserInterface: action.showsUserInterface,
+              cancelNotification: false,
+            ),
+          )
+          .toList(growable: false),
     );
   }
 
@@ -154,12 +164,20 @@ class FlutterLocalFocusSessionNotificationService
       throw StateError('A running countdown is missing its UTC end time.');
     }
 
+    final content = FocusSessionNotificationCopy.ongoing(
+      session,
+      paused: false,
+    );
     await _plugin.show(
       id: _notificationId,
-      title: _ongoingTitle(session.mode),
-      body: session.mode.label,
+      title: content.title,
+      body: content.body,
       notificationDetails: NotificationDetails(
-        android: _ongoingDetails(session: session, paused: false),
+        android: await _ongoingDetails(
+          session: session,
+          paused: false,
+          content: content,
+        ),
       ),
       payload: _payload,
     );
@@ -178,12 +196,20 @@ class FlutterLocalFocusSessionNotificationService
       throw StateError('POST_NOTIFICATIONS permission is not granted.');
     }
 
+    final content = FocusSessionNotificationCopy.ongoing(
+      session,
+      paused: true,
+    );
     await _plugin.show(
       id: _notificationId,
-      title: _ongoingTitle(session.mode),
-      body: 'Paused · ${session.mode.label}',
+      title: content.title,
+      body: content.body,
       notificationDetails: NotificationDetails(
-        android: _ongoingDetails(session: session, paused: true),
+        android: await _ongoingDetails(
+          session: session,
+          paused: true,
+          content: content,
+        ),
       ),
       payload: _payload,
     );
