@@ -287,13 +287,13 @@ class _LockOnceRepository extends InMemoryFocusSessionRepository {
   @override
   Future<bool> saveActiveSnapshotIfCurrent(
     FocusSessionSnapshot snapshot,
-    DateTime expectedStartedAtUtc,
+    FocusSessionSnapshot expectedSnapshot,
   ) async {
     conditionalWriteAttempts++;
     if (lockNextConditionalWrite) {
       lockNextConditionalWrite = false;
       throw StateError('database is locked');
     }
-    return super.saveActiveSnapshotIfCurrent(snapshot, expectedStartedAtUtc);
+    return super.saveActiveSnapshotIfCurrent(snapshot, expectedSnapshot);
   }
 }

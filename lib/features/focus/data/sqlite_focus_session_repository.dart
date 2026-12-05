@@ -160,21 +160,18 @@ class SqliteFocusSessionRepository
   @override
   Future<bool> saveActiveSnapshotIfCurrent(
     FocusSessionSnapshot snapshot,
-    DateTime expectedStartedAtUtc,
+    FocusSessionSnapshot expectedSnapshot,
   ) async {
     return _database.transaction<bool>((transaction) async {
       final rows = await transaction.query(
         'active_focus_session',
-        columns: <String>['session_started_at_ms'],
         where: 'id = ?',
         whereArgs: <Object?>[1],
         limit: 1,
       );
       if (rows.isEmpty) return false;
-      final storedStart = rows.single['session_started_at_ms'] as int?;
-      if (storedStart != expectedStartedAtUtc.toUtc().millisecondsSinceEpoch) {
-        return false;
-      }
+      final stored = FocusSessionSnapshot.fromDatabaseMap(rows.single);
+      if (!_sameFocusSessionSnapshot(stored, expectedSnapshot)) return false;
       await transaction.insert(
         'active_focus_session',
         <String, Object?>{'id': 1, ...snapshot.toDatabaseMap()},
@@ -186,21 +183,18 @@ class SqliteFocusSessionRepository
 
   @override
   Future<bool> clearActiveSnapshotIfCurrent(
-    DateTime expectedStartedAtUtc,
+    FocusSessionSnapshot expectedSnapshot,
   ) async {
     return _database.transaction<bool>((transaction) async {
       final rows = await transaction.query(
         'active_focus_session',
-        columns: <String>['session_started_at_ms'],
         where: 'id = ?',
         whereArgs: <Object?>[1],
         limit: 1,
       );
       if (rows.isEmpty) return false;
-      final storedStart = rows.single['session_started_at_ms'] as int?;
-      if (storedStart != expectedStartedAtUtc.toUtc().millisecondsSinceEpoch) {
-        return false;
-      }
+      final stored = FocusSessionSnapshot.fromDatabaseMap(rows.single);
+      if (!_sameFocusSessionSnapshot(stored, expectedSnapshot)) return false;
       await transaction.delete(
         'active_focus_session',
         where: 'id = ?',
@@ -213,21 +207,18 @@ class SqliteFocusSessionRepository
   @override
   Future<bool> completeActiveSessionIfCurrent(
     FocusSessionRecord record,
-    DateTime expectedStartedAtUtc,
+    FocusSessionSnapshot expectedSnapshot,
   ) async {
     return _database.transaction<bool>((transaction) async {
       final rows = await transaction.query(
         'active_focus_session',
-        columns: <String>['session_started_at_ms'],
         where: 'id = ?',
         whereArgs: <Object?>[1],
         limit: 1,
       );
       if (rows.isEmpty) return false;
-      final storedStart = rows.single['session_started_at_ms'] as int?;
-      if (storedStart != expectedStartedAtUtc.toUtc().millisecondsSinceEpoch) {
-        return false;
-      }
+      final stored = FocusSessionSnapshot.fromDatabaseMap(rows.single);
+      if (!_sameFocusSessionSnapshot(stored, expectedSnapshot)) return false;
       await transaction.insert(
         'completed_focus_sessions',
         record.toDatabaseMap(),
@@ -332,4 +323,15 @@ class SqliteFocusSessionRepository
   }
 
   Future<void> close() => _database.close();
+}
+
+bool _sameFocusSessionSnapshot(
+  FocusSessionSnapshot actual,
+  FocusSessionSnapshot expected,
+) {
+  final actualValues = actual.toDatabaseMap();
+  final expectedValues = expected.toDatabaseMap();
+  return expectedValues.entries.every(
+    (entry) => actualValues[entry.key] == entry.value,
+  );
 }

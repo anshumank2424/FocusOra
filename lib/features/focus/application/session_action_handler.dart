@@ -90,7 +90,7 @@ class SessionActionHandler {
       );
       final saved = await _writeActiveSnapshotIfCurrent(
         _snapshotFor(paused),
-        snapshot.sessionStartedAtUtc!,
+        snapshot,
       );
       if (!saved) {
         return _repairForStaleAction(
@@ -151,7 +151,7 @@ class SessionActionHandler {
 
       final saved = await _writeActiveSnapshotIfCurrent(
         _snapshotFor(resumed),
-        snapshot.sessionStartedAtUtc!,
+        snapshot,
       );
       if (!saved) {
         return _repairForStaleAction(
@@ -191,9 +191,7 @@ class SessionActionHandler {
 
       if (current.elapsedSeconds <= 0) {
         if (current.mode.isCountdown) {
-          final cleared = await _clearActiveSnapshotIfCurrent(
-            snapshot.sessionStartedAtUtc!,
-          );
+          final cleared = await _clearActiveSnapshotIfCurrent(snapshot);
           if (!cleared) {
             return _repairForStaleAction(
               snapshot.sessionStartedAtUtc,
@@ -235,7 +233,7 @@ class SessionActionHandler {
 
       final saved = await _completeActiveSessionIfCurrent(
         record,
-        snapshot.sessionStartedAtUtc!,
+        snapshot,
       );
       if (!saved) {
         return _repairForStaleAction(
@@ -340,7 +338,7 @@ class SessionActionHandler {
       taskCategory: restored.taskCategory,
       note: restored.note,
     );
-    final saved = await _completeActiveSessionIfCurrent(record, startedAt);
+    final saved = await _completeActiveSessionIfCurrent(record, snapshot);
     if (saved) {
       await _postCompletedSession(restored);
       return restored;
@@ -432,31 +430,31 @@ class SessionActionHandler {
 
   Future<bool> _writeActiveSnapshotIfCurrent(
     FocusSessionSnapshot snapshot,
-    DateTime expectedStartedAtUtc,
+    FocusSessionSnapshot expectedSnapshot,
   ) =>
       _retryDatabaseOperation(
         'save active session if current',
         () => repository.saveActiveSnapshotIfCurrent(
           snapshot,
-          expectedStartedAtUtc,
+          expectedSnapshot,
         ),
       );
 
-  Future<bool> _clearActiveSnapshotIfCurrent(DateTime expectedStartedAtUtc) =>
+  Future<bool> _clearActiveSnapshotIfCurrent(FocusSessionSnapshot expectedSnapshot) =>
       _retryDatabaseOperation(
         'clear active session if current',
-        () => repository.clearActiveSnapshotIfCurrent(expectedStartedAtUtc),
+        () => repository.clearActiveSnapshotIfCurrent(expectedSnapshot),
       );
 
   Future<bool> _completeActiveSessionIfCurrent(
     FocusSessionRecord record,
-    DateTime expectedStartedAtUtc,
+    FocusSessionSnapshot expectedSnapshot,
   ) =>
       _retryDatabaseOperation(
         'complete active session if current',
         () => repository.completeActiveSessionIfCurrent(
           record,
-          expectedStartedAtUtc,
+          expectedSnapshot,
         ),
       );
 

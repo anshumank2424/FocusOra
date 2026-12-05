@@ -13,20 +13,20 @@ abstract interface class FocusSessionRepository {
   /// requiring a particular active session.
   Future<void> completeSession(FocusSessionRecord record);
 
-  /// Updates the active row only while it still belongs to [expectedStartedAtUtc].
+  /// Updates the active row only while it still belongs to [expectedSnapshot].
   Future<bool> saveActiveSnapshotIfCurrent(
     FocusSessionSnapshot snapshot,
-    DateTime expectedStartedAtUtc,
+    FocusSessionSnapshot expectedSnapshot,
   );
 
-  /// Clears the active row only while it still belongs to [expectedStartedAtUtc].
-  Future<bool> clearActiveSnapshotIfCurrent(DateTime expectedStartedAtUtc);
+  /// Clears the active row only while it still belongs to [expectedSnapshot].
+  Future<bool> clearActiveSnapshotIfCurrent(FocusSessionSnapshot expectedSnapshot);
 
   /// Completes and clears the active row in one transaction, only if its
-  /// session start still matches [expectedStartedAtUtc].
+  /// session start still matches [expectedSnapshot].
   Future<bool> completeActiveSessionIfCurrent(
     FocusSessionRecord record,
-    DateTime expectedStartedAtUtc,
+    FocusSessionSnapshot expectedSnapshot,
   );
 
   Future<List<FocusSessionRecord>> getRecentSessions({int limit = 50});
@@ -71,9 +71,9 @@ class InMemoryFocusSessionRepository
   @override
   Future<bool> saveActiveSnapshotIfCurrent(
     FocusSessionSnapshot snapshot,
-    DateTime expectedStartedAtUtc,
+    FocusSessionSnapshot expectedSnapshot,
   ) async {
-    if (!_sameSessionStart(_activeSnapshot?.sessionStartedAtUtc, expectedStartedAtUtc)) {
+    if (!_sameFocusSessionSnapshot(_activeSnapshot, expectedSnapshot)) {
       return false;
     }
     _activeSnapshot = snapshot;
@@ -82,9 +82,9 @@ class InMemoryFocusSessionRepository
 
   @override
   Future<bool> clearActiveSnapshotIfCurrent(
-    DateTime expectedStartedAtUtc,
+    FocusSessionSnapshot expectedSnapshot,
   ) async {
-    if (!_sameSessionStart(_activeSnapshot?.sessionStartedAtUtc, expectedStartedAtUtc)) {
+    if (!_sameFocusSessionSnapshot(_activeSnapshot, expectedSnapshot)) {
       return false;
     }
     _activeSnapshot = null;
@@ -94,9 +94,9 @@ class InMemoryFocusSessionRepository
   @override
   Future<bool> completeActiveSessionIfCurrent(
     FocusSessionRecord record,
-    DateTime expectedStartedAtUtc,
+    FocusSessionSnapshot expectedSnapshot,
   ) async {
-    if (!_sameSessionStart(_activeSnapshot?.sessionStartedAtUtc, expectedStartedAtUtc)) {
+    if (!_sameFocusSessionSnapshot(_activeSnapshot, expectedSnapshot)) {
       return false;
     }
     _appendCompletedRecord(record);
@@ -186,10 +186,17 @@ class InMemoryFocusSessionRepository
   }
 }
 
-bool _sameSessionStart(DateTime? actual, DateTime expected) =>
-    actual != null &&
-    actual.toUtc().millisecondsSinceEpoch ==
-        expected.toUtc().millisecondsSinceEpoch;
+bool _sameFocusSessionSnapshot(
+  FocusSessionSnapshot? actual,
+  FocusSessionSnapshot expected,
+) {
+  if (actual == null) return false;
+  final actualValues = actual.toDatabaseMap();
+  final expectedValues = expected.toDatabaseMap();
+  return expectedValues.entries.every(
+    (entry) => actualValues[entry.key] == entry.value,
+  );
+}
 
 final focusSessionRepositoryProvider = Provider<FocusSessionRepository>(
   (ref) => InMemoryFocusSessionRepository(),
