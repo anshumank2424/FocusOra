@@ -108,8 +108,9 @@ abstract final class FocusAnalyticsCalculator {
   static FocusAnalyticsSummary calculate(List<FocusSessionRecord> records, {required DateTime now}) {
     final today = _localDate(now);
     final weekStart = DateTime(today.year, today.month, today.day - today.weekday + 1);
-    final weekEnd = weekStart.add(const Duration(days: 7));
-    final previousWeekStart = weekStart.subtract(const Duration(days: 7));
+    final weekEnd = DateTime(weekStart.year, weekStart.month, weekStart.day + 7);
+    final previousWeekStart =
+        DateTime(weekStart.year, weekStart.month, weekStart.day - 7);
     final monthStart = DateTime(today.year, today.month);
     final nextMonthStart = DateTime(today.year, today.month + 1);
     final monthDaysElapsed = today.day;
@@ -118,8 +119,11 @@ abstract final class FocusAnalyticsCalculator {
     final previousMonthComparisonDays = monthDaysElapsed < previousMonthDays
         ? monthDaysElapsed
         : previousMonthDays;
-    final previousMonthEnd =
-        previousMonthStart.add(Duration(days: previousMonthComparisonDays));
+    final previousMonthEnd = DateTime(
+      previousMonthStart.year,
+      previousMonthStart.month,
+      previousMonthStart.day + previousMonthComparisonDays,
+    );
 
     final dailySeconds = List<int>.filled(7, 0);
     final dailyCounts = List<int>.filled(7, 0);
@@ -197,7 +201,7 @@ abstract final class FocusAnalyticsCalculator {
     final dailyBreakdown = List<FocusAnalyticsDay>.generate(
       7,
       (i) => FocusAnalyticsDay(
-        date: weekStart.add(Duration(days: i)),
+        date: DateTime(weekStart.year, weekStart.month, weekStart.day + i),
         focusSeconds: dailySeconds[i],
         completedSessions: dailyCounts[i],
       ),
