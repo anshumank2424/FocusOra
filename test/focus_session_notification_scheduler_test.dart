@@ -395,7 +395,11 @@ void main() {
       await scheduler.restore(started);
       expect(service.scheduled, hasLength(1));
 
-      final completed = _session(isRunning: false, isComplete: true);
+      final completed = _session(
+        isRunning: false,
+        isComplete: true,
+        elapsedSeconds: 25 * 60,
+      );
       await scheduler.onSessionChanged(previous: started, next: completed);
 
       expect(service.cancelCount, 1);
