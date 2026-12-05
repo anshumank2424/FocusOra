@@ -236,7 +236,7 @@ jobs:
 
           print(f"Validated {len(files)} raster image file(s).")
           PY
-build-universal-release-apk:
+  build-universal-release-apk:
     name: Build universal signed release APK
     if: github.event_name != 'pull_request'
     needs: validate
