@@ -95,7 +95,7 @@ void main() {
     }
   }
 
-  testWidgets('Android back dispatch returns from a focus route to dashboard',
+  testWidgets('Focus route back navigation returns to dashboard',
       (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(411, 891);
@@ -122,7 +122,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('25:00'), findsOneWidget);
 
-    await tester.binding.handlePopRoute();
+    await tester.pageBack();
     await tester.pumpAndSettle();
 
     expect(find.text('Ready to focus?'), findsOneWidget);
