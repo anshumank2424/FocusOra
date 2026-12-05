@@ -40,7 +40,7 @@ class FlutterLocalFocusSessionNotificationService
       // required. Initialise the timezone database needed by TZDateTime.
       tz_data.initializeTimeZones();
       const initializationSettings = InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('ic_stat_focusora'),
       );
       await _plugin.initialize(
         settings: initializationSettings,
@@ -169,6 +169,7 @@ class FlutterLocalFocusSessionNotificationService
         _channelId,
         'Session alerts',
         channelDescription: 'Alerts when a FocusOra countdown ends.',
+        icon: 'ic_stat_focusora',
         importance: Importance.high,
         priority: Priority.high,
       ),

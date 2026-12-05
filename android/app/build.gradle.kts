@@ -51,6 +51,13 @@ android {
 
     buildTypes {
         release {
+            // Keep notification receiver code and resources working in the shrunk APK.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             // Production and sideload release variants must never use the Android debug key.
             signingConfig = signingConfigs.getByName("release")
         }
