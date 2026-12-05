@@ -527,7 +527,7 @@ class _FocusSessionNotificationCoordinatorState
           return;
         }
         final session = ref.read(focusSessionProvider);
-        if (session.sessionStartedAtUtc == null && !session.isRunning) return;
+        if (session.sessionStartedAtUtc == null || session.isComplete) return;
         unawaited(
           ref.read(focusSessionProvider.notifier).syncFromRepository(),
         );

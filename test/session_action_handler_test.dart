@@ -191,7 +191,7 @@ void main() {
         repository: repository,
         notifications: notifications,
         clock: () => now,
-        logger: (message, _, __) => failures.add(message),
+        logger: (message, _, _) => failures.add(message),
       );
 
       await handler.pause(expectedSessionStartedAtUtc: startedAt);
@@ -213,7 +213,7 @@ SessionActionHandler _handler(
       repository: repository,
       notifications: notifications,
       clock: clock,
-      logger: (_, __, ___) {},
+      logger: (_, _, _) {},
     );
 
 FocusSessionSnapshot _runningSnapshot(
