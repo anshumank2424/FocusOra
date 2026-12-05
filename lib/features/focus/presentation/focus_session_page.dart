@@ -39,6 +39,39 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     }
   }
 
+  Future<void> _openSessionAlertSettings() async {
+    final service = ref.read(focusSessionNotificationServiceProvider);
+    try {
+      final enabled = await service.areNotificationsEnabled();
+      if (!mounted) return;
+      if (!enabled) {
+        ref.read(focusSessionNotificationHintProvider.notifier).show(
+              FocusSessionNotificationIssue.permissionDenied,
+            );
+        return;
+      }
+
+      await showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        isScrollControlled: true,
+        backgroundColor: FocusOraColors.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        builder: (_) => const _SessionAlertSettingsSheet(),
+      );
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not open session alert settings: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      ref.read(focusSessionNotificationHintProvider.notifier).show(
+            FocusSessionNotificationIssue.schedulingFailed,
+            errorText: error.toString(),
+          );
+    }
+  }
+
   Future<void> _selectMode(FocusMode mode) async {
     final controller = ref.read(focusSessionProvider.notifier);
     if (mode != FocusMode.custom) {
@@ -218,6 +251,14 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           'Focus',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
+        actions: <Widget>[
+          IconButton(
+            key: const ValueKey<String>('active-focus-session-alert-settings'),
+            tooltip: 'Session alert settings',
+            onPressed: _openSessionAlertSettings,
+            icon: const Icon(Icons.notifications_active_outlined),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Center(
@@ -498,6 +539,145 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _SessionAlertSettingsSheet extends ConsumerWidget {
+  const _SessionAlertSettingsSheet();
+
+  Future<void> _selectStyle(
+    BuildContext context,
+    WidgetRef ref,
+    FocusSessionEndAlertStyle style,
+  ) async {
+    try {
+      await ref.read(focusSessionEndAlertStyleProvider.notifier).select(style);
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not save session alert preference: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save your session alert preference.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _openAndroidChannelSettings(
+    BuildContext context,
+    WidgetRef ref,
+    FocusSessionEndAlertStyle style,
+  ) async {
+    try {
+      await ref
+          .read(focusSessionNotificationServiceProvider)
+          .openEndAlertChannelSettings(style: style);
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not open Android channel settings: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not open Android notification settings.'),
+        ),
+      );
+    }
+  }
+
+  IconData _iconFor(FocusSessionEndAlertStyle style) => switch (style) {
+        FocusSessionEndAlertStyle.soundAndVibration =>
+          Icons.notifications_active_outlined,
+        FocusSessionEndAlertStyle.soundOnly => Icons.volume_up_outlined,
+        FocusSessionEndAlertStyle.vibrationOnly => Icons.vibration_rounded,
+        FocusSessionEndAlertStyle.silent => Icons.notifications_off_outlined,
+      };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selectedStyle = ref.watch(focusSessionEndAlertStyleProvider);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: FocusOraColors.textSecondary.withAlpha(100),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            'Session alerts',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: FocusOraColors.textPrimary,
+                  fontWeight: FontWeight.w800,
+                ),
+          ),
+          const SizedBox(height: 5),
+          const Text(
+            'Choose how FocusOra notifies you when a session ends.',
+            style: TextStyle(
+              color: FocusOraColors.textSecondary,
+              fontSize: 12,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (final style in FocusSessionEndAlertStyle.values)
+            ListTile(
+              key: ValueKey<String>(
+                'session-alert-style-${style.preferenceValue}',
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              leading: Radio<FocusSessionEndAlertStyle>(
+                value: style,
+                groupValue: selectedStyle,
+                onChanged: (value) {
+                  if (value != null) {
+                    unawaited(_selectStyle(context, ref, value));
+                  }
+                },
+                activeColor: FocusOraColors.secondary,
+              ),
+              title: Text(
+                style.label,
+                style: TextStyle(
+                  color: selectedStyle == style
+                      ? FocusOraColors.textPrimary
+                      : FocusOraColors.textSecondary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              trailing: Icon(
+                _iconFor(style),
+                size: 18,
+                color: FocusOraColors.secondary,
+              ),
+              onTap: () => unawaited(_selectStyle(context, ref, style)),
+            ),
+          const Divider(height: 12, color: Colors.white12),
+          SizedBox(
+            width: double.infinity,
+            child: TextButton.icon(
+              onPressed: () => unawaited(
+                _openAndroidChannelSettings(context, ref, selectedStyle),
+              ),
+              icon: const Icon(Icons.tune_rounded, size: 18),
+              label: const Text('More sound options'),
+            ),
+          ),
+        ],
       ),
     );
   }
