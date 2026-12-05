@@ -9,7 +9,6 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/theme/focusora_colors.dart';
 import '../application/focus_session_controller.dart';
-import '../application/focus_session_end_alert_style.dart';
 import '../application/focus_session_notification_content.dart';
 import '../application/focus_session_notification_service.dart';
 

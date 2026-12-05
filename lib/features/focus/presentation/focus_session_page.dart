@@ -633,39 +633,43 @@ class _SessionAlertSettingsSheet extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 12),
-          for (final style in FocusSessionEndAlertStyle.values)
-            ListTile(
-              key: ValueKey<String>(
-                'session-alert-style-${style.preferenceValue}',
-              ),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-              leading: Radio<FocusSessionEndAlertStyle>(
-                value: style,
-                groupValue: selectedStyle,
-                onChanged: (value) {
-                  if (value != null) {
-                    unawaited(_selectStyle(context, ref, value));
-                  }
-                },
-                activeColor: FocusOraColors.secondary,
-              ),
-              title: Text(
-                style.label,
-                style: TextStyle(
-                  color: selectedStyle == style
-                      ? FocusOraColors.textPrimary
-                      : FocusOraColors.textSecondary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              trailing: Icon(
-                _iconFor(style),
-                size: 18,
-                color: FocusOraColors.secondary,
-              ),
-              onTap: () => unawaited(_selectStyle(context, ref, style)),
+          RadioGroup<FocusSessionEndAlertStyle>(
+            groupValue: selectedStyle,
+            onChanged: (value) {
+              if (value != null) {
+                unawaited(_selectStyle(context, ref, value));
+              }
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                for (final style in FocusSessionEndAlertStyle.values)
+                  ListTile(
+                    key: ValueKey<String>(
+                      'session-alert-style-${style.preferenceValue}',
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    leading: Radio<FocusSessionEndAlertStyle>(value: style),
+                    title: Text(
+                      style.label,
+                      style: TextStyle(
+                        color: selectedStyle == style
+                            ? FocusOraColors.textPrimary
+                            : FocusOraColors.textSecondary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    trailing: Icon(
+                      _iconFor(style),
+                      size: 18,
+                      color: FocusOraColors.secondary,
+                    ),
+                    onTap: () => unawaited(_selectStyle(context, ref, style)),
+                  ),
+              ],
             ),
+          ),
           const Divider(height: 12, color: Colors.white12),
           SizedBox(
             width: double.infinity,
