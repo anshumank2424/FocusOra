@@ -21,6 +21,39 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+          cache: true
+
+      - name: Show toolchain versions
+        run: flutter --version
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Commit resolved lockfile on feature branches
+        if: github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/feature/') || startsWith(github.ref, 'refs/heads/release/'))
+        continue-on-error: true
+        run: |
+          if git diff --quiet -- pubspec.lock; then
+            echo "pubspec.lock is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pubspec.lock
+          git commit -m "chore: sync pubspec.lock"
+          git push origin "HEAD:${GITHUB_REF#refs/heads/}"
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run widget tests
+        run: flutter test
+
       - name: Validate raster image assets
         shell: bash
         run: |
@@ -71,39 +104,6 @@ jobs:
 
           print(f"Validated {len(files)} raster image file(s).")
           PY
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.47.0'
-          channel: stable
-          cache: true
-
-      - name: Show toolchain versions
-        run: flutter --version
-
-      - name: Resolve dependencies
-        run: flutter pub get
-
-      - name: Commit resolved lockfile on feature branches
-        if: github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/feature/') || startsWith(github.ref, 'refs/heads/release/'))
-        continue-on-error: true
-        run: |
-          if git diff --quiet -- pubspec.lock; then
-            echo "pubspec.lock is already up to date."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pubspec.lock
-          git commit -m "chore: sync pubspec.lock"
-          git push origin "HEAD:${GITHUB_REF#refs/heads/}"
-
-      - name: Analyze
-        run: flutter analyze
-
-      - name: Run widget tests
-        run: flutter test
 
       - name: Configure release signing and build signed ARM64 APK
         if: github.event_name != 'pull_request'

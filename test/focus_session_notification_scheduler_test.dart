@@ -263,6 +263,26 @@ void main() {
       await scheduler.dispose();
     });
 
+    test('retries with exact scheduling after exact-alarm access is granted',
+        () async {
+      final service = _FakeNotificationService()..exactAllowed = false;
+      final scheduler = FocusSessionNotificationScheduler(
+        service: service,
+        onHintChanged: (_) {},
+        clock: () => DateTime.utc(2026, 12, 4, 10),
+      );
+      final started = _session();
+      await scheduler.restore(started);
+      expect(service.scheduled, hasLength(1));
+
+      service.exactAllowed = true;
+      await scheduler.onLifecycleChanged(AppLifecycleState.resumed);
+
+      expect(service.scheduled, hasLength(2));
+      expect(service.cancelCount, 1);
+      await scheduler.dispose();
+    });
+
     test('shows an exact-alarm hint while retaining the inexact alert', () async {
       final service = _FakeNotificationService()..exactAllowed = false;
       final hints = <FocusSessionNotificationHintState?>[];

@@ -196,6 +196,7 @@ class FocusSessionNotificationScheduler {
   bool _isBackground = false;
   bool _disposed = false;
   bool _hasScheduledNotification = false;
+  bool _scheduledExact = false;
   FocusMode? _scheduledMode;
   DateTime? _scheduledEndAtUtc;
 
@@ -291,6 +292,7 @@ class FocusSessionNotificationScheduler {
     // Schedule on start/resume while the app is still foregrounded. If the
     // live timer completes there, the completed state cancels this alert.
     if (_hasScheduledNotification &&
+        _scheduledExact &&
         _scheduledMode == session.mode &&
         _scheduledEndAtUtc == deadline) {
       return;
@@ -302,6 +304,7 @@ class FocusSessionNotificationScheduler {
       endsAtUtc: deadline,
     );
     _hasScheduledNotification = true;
+    _scheduledExact = exactScheduleUsed;
     _scheduledMode = session.mode;
     _scheduledEndAtUtc = deadline;
     onHintChanged(
@@ -318,6 +321,7 @@ class FocusSessionNotificationScheduler {
       await service.cancelCompletion();
     }
     _hasScheduledNotification = false;
+    _scheduledExact = false;
     _scheduledMode = null;
     _scheduledEndAtUtc = null;
   }
