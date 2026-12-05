@@ -125,7 +125,10 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    expect(find.text('Ready to focus?'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('focusora-home-dashboard')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }
