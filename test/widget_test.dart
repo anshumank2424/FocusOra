@@ -3,10 +3,81 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focusora/app/focusora_app.dart';
 import 'package:focusora/features/focus/application/focus_session_controller.dart';
+import 'package:focusora/features/focus/application/focus_session_notification_service.dart';
 import 'package:focusora/core/widgets/focusora_horizon_visual.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _PermissionDeniedNotificationService
+    extends NoopFocusSessionNotificationService {
+  @override
+  Future<bool> areNotificationsEnabled() async => false;
+}
+
 void main() {
+  testWidgets('Focus screen exposes four session alert settings', (tester) async {
+    final service = NoopFocusSessionNotificationService();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          focusSessionNotificationServiceProvider.overrideWithValue(service),
+        ],
+        child: const FocusOraApp(initialLocation: '/focus'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(
+        const ValueKey<String>('active-focus-session-alert-settings'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Session alerts'), findsOneWidget);
+    expect(find.text('Sound + vibration'), findsOneWidget);
+    expect(find.text('Sound only'), findsOneWidget);
+    expect(find.text('Vibration only'), findsOneWidget);
+    expect(find.text('Silent'), findsOneWidget);
+    expect(find.text('More sound options'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('session-alert-style-silent')),
+    );
+    await tester.pumpAndSettle();
+    expect(service.endAlertStyle, FocusSessionEndAlertStyle.silent);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('permission denial shows the existing hint instead of selector',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          focusSessionNotificationServiceProvider.overrideWithValue(
+            _PermissionDeniedNotificationService(),
+          ),
+        ],
+        child: const FocusOraApp(initialLocation: '/focus'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(
+        const ValueKey<String>('active-focus-session-alert-settings'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Session alerts'), findsNothing);
+    expect(
+      find.text(
+        'Notification permission is denied. Enable FocusOra notifications in Android Settings.',
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Pomodoro Play opens Active Focus with note and end actions',
       (WidgetTester tester) async {
