@@ -224,11 +224,6 @@ class DashboardPage extends ConsumerWidget {
                             ),
                           ),
                         ),
-                        KeepAlive(
-                          keepAlive: true,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: <Widget>[
                         const _SectionHeading(
                           title: 'Quick Start',
                           subtitle: 'Pick the rhythm that suits your work',
@@ -281,8 +276,44 @@ class DashboardPage extends ConsumerWidget {
                             );
                           },
                         ),
-                            ],
+                        const SizedBox(height: 26),
+                        Row(
+                          children: <Widget>[
+                            const Expanded(
+                              child: _SectionHeading(
+                                title: 'Today’s Tasks',
+                                subtitle: 'Turn your plan into small wins',
+                              ),
+                            ),
+                            TextButton.icon(
+                              key: const ValueKey<String>('add-focus-task'),
+                              onPressed: () => _openTaskEditor(context, ref),
+                              icon: const Icon(Icons.add_rounded, size: 18),
+                              label: const Text('Add'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        tasks.when(
+                          loading: () => const _TasksLoadingCard(),
+                          error: (_, _) => const _WarningCard(
+                            message: 'Your tasks could not be loaded. Reopen this screen and try again.',
                           ),
+                          data: (items) {
+                            final completed = items.where((task) => task.isCompleted).length;
+                            if (items.isEmpty) {
+                              return _EmptyTasksCard(
+                                onAdd: () => _openTaskEditor(context, ref),
+                              );
+                            }
+                            return _TasksCard(
+                              tasks: items,
+                              completedCount: completed,
+                              onToggle: (task, value) => _toggleTask(context, ref, task, value),
+                              onEdit: (task) => _openTaskEditor(context, ref, task: task),
+                              onDelete: (task) => _deleteTask(context, ref, task),
+                            );
+                          },
                         ),
                         Container(
                           width: double.infinity,
@@ -438,45 +469,6 @@ class DashboardPage extends ConsumerWidget {
                             onTap: () => context.push('/focus'),
                           ),
                         ],
-                        const SizedBox(height: 26),
-                        Row(
-                          children: <Widget>[
-                            const Expanded(
-                              child: _SectionHeading(
-                                title: 'Today’s Tasks',
-                                subtitle: 'Turn your plan into small wins',
-                              ),
-                            ),
-                            TextButton.icon(
-                              key: const ValueKey<String>('add-focus-task'),
-                              onPressed: () => _openTaskEditor(context, ref),
-                              icon: const Icon(Icons.add_rounded, size: 18),
-                              label: const Text('Add'),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        tasks.when(
-                          loading: () => const _TasksLoadingCard(),
-                          error: (_, _) => const _WarningCard(
-                            message: 'Your tasks could not be loaded. Reopen this screen and try again.',
-                          ),
-                          data: (items) {
-                            final completed = items.where((task) => task.isCompleted).length;
-                            if (items.isEmpty) {
-                              return _EmptyTasksCard(
-                                onAdd: () => _openTaskEditor(context, ref),
-                              );
-                            }
-                            return _TasksCard(
-                              tasks: items,
-                              completedCount: completed,
-                              onToggle: (task, value) => _toggleTask(context, ref, task, value),
-                              onEdit: (task) => _openTaskEditor(context, ref, task: task),
-                              onDelete: (task) => _deleteTask(context, ref, task),
-                            );
-                          },
-                        ),
                         const SizedBox(height: 24),
                         const Center(
                           child: Text(
