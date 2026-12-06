@@ -62,6 +62,12 @@ internal class BigTimerNotificationDecorator(private val context: Context) {
             }
         }
 
+    /** Used by FocusOraApplication when the shared active flag becomes true. */
+    fun decorateFromStoredState(): Boolean {
+        val request = requestFromPreferences(context) ?: return false
+        return decorateAndSchedule(request)
+    }
+
     fun refreshProgress(): Boolean = synchronized(LOCK) {
         val request = requestFromPreferences(context)
         if (request == null) {
