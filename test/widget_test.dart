@@ -186,7 +186,11 @@ void main() {
     await tester.tap(
       find.byKey(const ValueKey<String>('dashboard-primary-focus-action')),
     );
-    await tester.pumpAndSettle();
+    // A running session has a periodic ticker, so use bounded pumps instead
+    // of waiting for the frame scheduler to become completely idle.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
 
     expect(
       find.byKey(const ValueKey<String>('active-focus-countdown')),
