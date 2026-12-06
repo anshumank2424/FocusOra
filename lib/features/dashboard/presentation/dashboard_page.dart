@@ -181,10 +181,9 @@ class DashboardPage extends ConsumerWidget {
               slivers: <Widget>[
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 13, 20, 30),
-                  sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
+                  sliver: SliverList(
+                  delegate: SliverChildListDelegate(
+                    <Widget>[
                         _buildHeader(),
                         const SizedBox(height: 27),
                         Text(
@@ -213,6 +212,70 @@ class DashboardPage extends ConsumerWidget {
                           _WarningCard(message: storageWarning),
                         ],
                         const SizedBox(height: 19),
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 10),
+                          child: Text(
+                            'TODAY’S FOCUS GOAL',
+                            style: TextStyle(
+                              color: FocusOraColors.textSecondary,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.1,
+                            ),
+                          ),
+                        ),
+                        const _SectionHeading(
+                          title: 'Quick Start',
+                          subtitle: 'Pick the rhythm that suits your work',
+                        ),
+                        const SizedBox(height: 12),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final cardWidth = (constraints.maxWidth - 12) / 2;
+                            return Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              children: <Widget>[
+                                _QuickModeCard(
+                                  width: cardWidth,
+                                  icon: Icons.timer_outlined,
+                                  title: 'Pomodoro',
+                                  subtitle: '25 min focus',
+                                  iconBackground: const Color(0xFF512333),
+                                  iconColor: const Color(0xFFFF8297),
+                                  onTap: () => context.push('/pomodoro?mode=pomodoro'),
+                                ),
+                                _QuickModeCard(
+                                  width: cardWidth,
+                                  icon: Icons.waves_rounded,
+                                  title: 'Deep Focus',
+                                  subtitle: '50 min focus',
+                                  iconBackground: const Color(0xFF202044),
+                                  iconColor: const Color(0xFFB49AFF),
+                                  onTap: () => context.push('/focus?mode=deepFocus'),
+                                ),
+                                _QuickModeCard(
+                                  width: cardWidth,
+                                  icon: Icons.tune_rounded,
+                                  title: 'Custom',
+                                  subtitle: 'Set your own',
+                                  iconBackground: const Color(0xFF173B35),
+                                  iconColor: const Color(0xFF55D8AA),
+                                  onTap: () => context.push('/focus?mode=custom'),
+                                ),
+                                _QuickModeCard(
+                                  width: cardWidth,
+                                  icon: Icons.event_available_rounded,
+                                  title: 'Plan',
+                                  subtitle: 'Schedule a task',
+                                  iconBackground: const Color(0xFF30234F),
+                                  iconColor: const Color(0xFFC4A5FF),
+                                  onTap: () => _openTaskEditor(context, ref, planned: true),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.fromLTRB(18, 18, 18, 17),
@@ -254,7 +317,7 @@ class DashboardPage extends ConsumerWidget {
                                   const SizedBox(width: 10),
                                   const Expanded(
                                     child: Text(
-                                      'YOUR FOCUS HORIZON',
+                                      'NEXT SESSION',
                                       style: TextStyle(
                                         color: FocusOraColors.textSecondary,
                                         fontSize: 10,
@@ -346,58 +409,6 @@ class DashboardPage extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 18),
-                        const _SectionHeading(
-                          title: 'Quick Start',
-                          subtitle: 'Pick the rhythm that suits your work',
-                        ),
-                        const SizedBox(height: 12),
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final cardWidth = (constraints.maxWidth - 12) / 2;
-                            return Wrap(
-                              spacing: 12,
-                              runSpacing: 12,
-                              children: <Widget>[
-                                _QuickModeCard(
-                                  width: cardWidth,
-                                  icon: Icons.timer_outlined,
-                                  title: 'Pomodoro',
-                                  subtitle: '25 min focus',
-                                  iconBackground: const Color(0xFF512333),
-                                  iconColor: const Color(0xFFFF8297),
-                                  onTap: () => context.push('/pomodoro?mode=pomodoro'),
-                                ),
-                                _QuickModeCard(
-                                  width: cardWidth,
-                                  icon: Icons.waves_rounded,
-                                  title: 'Deep Focus',
-                                  subtitle: '50 min focus',
-                                  iconBackground: const Color(0xFF202044),
-                                  iconColor: const Color(0xFFB49AFF),
-                                  onTap: () => context.push('/focus?mode=deepFocus'),
-                                ),
-                                _QuickModeCard(
-                                  width: cardWidth,
-                                  icon: Icons.tune_rounded,
-                                  title: 'Custom',
-                                  subtitle: 'Set your own',
-                                  iconBackground: const Color(0xFF173B35),
-                                  iconColor: const Color(0xFF55D8AA),
-                                  onTap: () => context.push('/focus?mode=custom'),
-                                ),
-                                _QuickModeCard(
-                                  width: cardWidth,
-                                  icon: Icons.event_available_rounded,
-                                  title: 'Plan',
-                                  subtitle: 'Schedule a task',
-                                  iconBackground: const Color(0xFF30234F),
-                                  iconColor: const Color(0xFFC4A5FF),
-                                  onTap: () => _openTaskEditor(context, ref, planned: true),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
                         _TodayFocusCard(
                           focusDuration: _formatDuration(todaySeconds),
                           completedMinutes: completedMinutes,
