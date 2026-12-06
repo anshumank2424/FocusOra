@@ -78,7 +78,7 @@ abstract final class FocusOraTheme {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         side: BorderSide(color: Colors.white.withAlpha(18)),
       ),
     ),
@@ -86,7 +86,7 @@ abstract final class FocusOraTheme {
       style: FilledButton.styleFrom(
         backgroundColor: FocusOraColors.primary,
         foregroundColor: Colors.white,
-        minimumSize: const Size(0, 52),
+        minimumSize: const Size(0, 54),
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),

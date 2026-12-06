@@ -17,7 +17,7 @@ class FocusOraBottomNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFF080711),
+        color: FocusOraColors.background,
         border: Border(
           top: BorderSide(color: Colors.white.withAlpha(18), width: 1),
         ),
@@ -27,11 +27,11 @@ class FocusOraBottomNavigation extends StatelessWidget {
         child: NavigationBar(
           key: const ValueKey<String>('focusora-bottom-navigation'),
           selectedIndex: currentIndex,
-          height: 70,
+          height: 74,
           elevation: 0,
           shadowColor: Colors.transparent,
-          backgroundColor: const Color(0xFF080711),
-          indicatorColor: FocusOraColors.primary.withAlpha(48),
+          backgroundColor: FocusOraColors.background,
+          indicatorColor: FocusOraColors.primary.withAlpha(58),
           indicatorShape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),

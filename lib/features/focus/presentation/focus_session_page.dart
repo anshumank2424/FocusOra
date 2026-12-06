@@ -205,27 +205,17 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
       orElse: () => <FocusTask>[],
     );
     final storageWarning = ref.watch(storageWarningProvider);
-    final visibleStorageWarning =
-        session.persistenceError ?? storageWarning;
-
+    final visibleStorageWarning = session.persistenceError ?? storageWarning;
     final isStopwatch = session.mode == FocusMode.stopwatch;
-    final displayedSeconds =
-        isStopwatch ? session.elapsedSeconds : session.remainingSeconds;
+    final displayedSeconds = isStopwatch ? session.elapsedSeconds : session.remainingSeconds;
     final progress = session.durationSeconds <= 0
         ? 0.0
-        : (session.elapsedSeconds / session.durationSeconds)
-            .clamp(0.0, 1.0)
-            .toDouble();
-
+        : (session.elapsedSeconds / session.durationSeconds).clamp(0.0, 1.0).toDouble();
     final hasSession = session.sessionStartedAtUtc != null;
     final canChangeTask = !session.isComplete;
-    final selectedTaskIsListed =
-        tasks.any((task) => task.id == session.taskId);
+    final selectedTaskIsListed = tasks.any((task) => task.id == session.taskId);
     final menuTasks = <DropdownMenuItem<int?>>[
-      const DropdownMenuItem<int?>(
-        value: null,
-        child: Text('No task selected'),
-      ),
+      const DropdownMenuItem<int?>(value: null, child: Text('No task selected')),
       if (session.taskId != null && !selectedTaskIsListed)
         DropdownMenuItem<int?>(
           value: session.taskId,
@@ -234,11 +224,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
       ...tasks.where((task) => task.id != null).map(
             (task) => DropdownMenuItem<int?>(
               value: task.id,
-              child: Text(
-                task.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text(task.title, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           ),
     ];
@@ -246,11 +232,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     return Scaffold(
       backgroundColor: FocusOraColors.background,
       appBar: AppBar(
-        centerTitle: true,
-        title: const Text(
-          'Focus',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-        ),
+        title: const Text('Focus'),
         actions: <Widget>[
           IconButton(
             key: const ValueKey<String>('active-focus-session-alert-settings'),
@@ -264,284 +246,321 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(22, 12, 22, 25),
-              child: Column(
-                children: <Widget>[
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'CURRENT TASK',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: FocusOraColors.textSecondary,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.25,
-                          ),
-                    ),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 9, 20, 28),
+              children: <Widget>[
+                Container(
+                  padding: const EdgeInsets.fromLTRB(15, 13, 15, 8),
+                  decoration: BoxDecoration(
+                    color: FocusOraColors.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.white.withAlpha(18)),
                   ),
-                  const SizedBox(height: 8),
-                  Container(
-                    key: const ValueKey<String>('active-focus-task-selector'),
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: FocusOraColors.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withAlpha(19)),
-                    ),
-                    child: DropdownButtonFormField<int?>(
-                      key: ValueKey<String>('active-focus-task-dropdown-${session.taskId ?? 'none'}'),
-                      initialValue: session.taskId,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        border: InputBorder.none,
-                        prefixIcon: Icon(Icons.task_alt_rounded),
-                        hintText: 'Choose a task',
-                      ),
-                      items: menuTasks,
-                      onChanged: canChangeTask
-                          ? (id) => _assignTask(id, tasks)
-                          : null,
-                    ),
-                  ),
-                  if (session.taskCategory != null) ...<Widget>[
-                    const SizedBox(height: 7),
-                    Text(
-                      session.taskCategory!,
-                      style: const TextStyle(
-                        color: FocusOraColors.textSecondary,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 18),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 7,
-                    runSpacing: 5,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      _modeChip(FocusMode.pomodoro, session),
-                      _modeChip(FocusMode.deepFocus, session),
-                      _modeChip(FocusMode.custom, session),
-                      _modeChip(FocusMode.stopwatch, session),
-                    ],
-                  ),
-                  const SizedBox(height: 19),
-                  Text(
-                    session.mode == FocusMode.stopwatch
-                        ? 'COUNT-UP SESSION'
-                        : '${session.mode.label.toUpperCase()} · ${session.durationSeconds ~/ 60} MINUTES',
-                    style: const TextStyle(
-                      color: FocusOraColors.textSecondary,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.15,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: FocusOraColors.primary.withAlpha(28),
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(
-                        color: FocusOraColors.primary.withAlpha(90),
-                      ),
-                    ),
-                    child: Text(
-                      session.mode.label,
-                      key: const ValueKey<String>('active-focus-mode'),
-                      style: const TextStyle(
-                        color: FocusOraColors.secondary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 19),
-                  Text(
-                    _formatTime(displayedSeconds),
-                    key: const ValueKey<String>('active-focus-countdown'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 68,
-                      height: 1,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -2.3,
-                      fontFeatures: <FontFeature>[
-                        FontFeature.tabularFigures(),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    session.isComplete
-                        ? 'Session complete.'
-                        : session.isRunning
-                            ? 'Stay with one task.'
-                            : hasSession
-                                ? 'Your session is paused.'
-                                : 'Begin when you are ready.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: FocusOraColors.textSecondary,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const FocusSessionNotificationHint(),
-                  const SizedBox(height: 5),
-                  const SizedBox(height: 6),
-                  FocusOraHorizonVisual(
-                    progress: progress,
-                    height: 144,
-                  ),
-                  const SizedBox(height: 2),
-                  Container(
-                    width: 88,
-                    height: 88,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      boxShadow: <BoxShadow>[
-                        BoxShadow(
-                          color: FocusOraColors.primary.withAlpha(75),
-                          blurRadius: 30,
-                          spreadRadius: 2,
-                        ),
-                      ],
-                    ),
-                    child: FilledButton(
-                      key: const ValueKey<String>('active-focus-pause-resume'),
-                      onPressed: session.isComplete
-                          ? null
-                          : () {
-                              final controller =
-                                  ref.read(focusSessionProvider.notifier);
-                              if (session.isRunning) {
-                                unawaited(controller.pause());
-                              } else {
-                                unawaited(
-                                  startFocusSessionWithNotificationPermission(
-                                    context,
-                                    ref,
-                                  ),
-                                );
-                              }
-                            },
-                      style: FilledButton.styleFrom(
-                        backgroundColor: FocusOraColors.primary,
-                        shape: const CircleBorder(),
-                        padding: EdgeInsets.zero,
-                      ),
-                      child: Icon(
-                        session.isRunning
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
-                        size: 39,
-                      ),
-                    ),
-                  ),
-                  if (session.note?.isNotEmpty == true) ...<Widget>[
-                    const SizedBox(height: 18),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(13),
-                      decoration: BoxDecoration(
-                        color: FocusOraColors.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.white.withAlpha(16)),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Row(
                         children: <Widget>[
-                          const Icon(
-                            Icons.sticky_note_2_outlined,
-                            color: FocusOraColors.secondary,
-                            size: 17,
-                          ),
-                          const SizedBox(width: 9),
-                          Expanded(
+                          const Expanded(
                             child: Text(
-                              session.note!,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              'FOCUSING ON',
+                              style: TextStyle(
                                 color: FocusOraColors.textSecondary,
-                                fontSize: 12,
-                                height: 1.45,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.1,
                               ),
                             ),
                           ),
+                          if (session.taskCategory != null)
+                            Text(
+                              session.taskCategory!,
+                              style: const TextStyle(
+                                color: FocusOraColors.secondary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                         ],
                       ),
-                    ),
-                  ],
-                  if (session.persistenceError != null ||
-                      visibleStorageWarning != null) ...<Widget>[
-                    const SizedBox(height: 14),
-                    Text(
-                      visibleStorageWarning!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: FocusOraColors.accent,
-                        fontSize: 11,
-                        height: 1.4,
+                      const SizedBox(height: 6),
+                      DropdownButtonFormField<int?>(
+                        key: const ValueKey<String>('active-focus-task-selector'),
+                        initialValue: session.taskId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(vertical: 8),
+                          prefixIcon: Icon(Icons.task_alt_rounded),
+                          hintText: 'Choose a task',
+                        ),
+                        items: menuTasks,
+                        onChanged: canChangeTask ? (id) => _assignTask(id, tasks) : null,
                       ),
-                    ),
-                  ],
-                  const SizedBox(height: 23),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          key: const ValueKey<String>('active-focus-end-session'),
-                          onPressed: hasSession && !session.isComplete
-                              ? () => _endSession(session)
-                              : null,
-                          icon: const Icon(Icons.stop_rounded),
-                          label: const Text('End Session'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: <Widget>[
+                    const Expanded(
+                      child: Text(
+                        'SESSION TYPE',
+                        style: TextStyle(
+                          color: FocusOraColors.textSecondary,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.1,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: FilledButton.tonalIcon(
-                          key: const ValueKey<String>('active-focus-add-note'),
-                          onPressed: hasSession && !session.isComplete
-                              ? () => _showNoteDialog(session)
-                              : null,
-                          icon: const Icon(Icons.note_add_outlined),
-                          label: const Text('Add Note'),
+                    ),
+                    Text(
+                      session.isRunning
+                          ? 'In progress'
+                          : hasSession && !session.isComplete
+                              ? 'Paused'
+                              : session.isComplete
+                                  ? 'Completed'
+                                  : 'Ready',
+                      style: TextStyle(
+                        color: session.isRunning ? FocusOraColors.success : FocusOraColors.textSecondary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 9),
+                Wrap(
+                  alignment: WrapAlignment.start,
+                  spacing: 7,
+                  runSpacing: 7,
+                  children: <Widget>[
+                    _modeChip(FocusMode.pomodoro, session),
+                    _modeChip(FocusMode.deepFocus, session),
+                    _modeChip(FocusMode.custom, session),
+                    _modeChip(FocusMode.stopwatch, session),
+                  ],
+                ),
+                const SizedBox(height: 19),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(18, 21, 18, 19),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: <Color>[
+                        Color(0xFF211936),
+                        Color(0xFF171523),
+                        Color(0xFF12111D),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: FocusOraColors.secondary.withAlpha(42)),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: FocusOraColors.primary.withAlpha(24),
+                        blurRadius: 28,
+                        offset: const Offset(0, 12),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: <Widget>[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: FocusOraColors.primary.withAlpha(32),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(color: FocusOraColors.primary.withAlpha(72)),
+                        ),
+                        child: Text(
+                          session.mode == FocusMode.stopwatch
+                              ? 'STOPWATCH'
+                              : 'TIMER',
+                          key: const ValueKey<String>('active-focus-mode'),
+                          style: const TextStyle(
+                            color: FocusOraColors.secondary,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.65,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      FocusOraHorizonVisual(progress: progress, height: 137),
+                      const SizedBox(height: 3),
+                      Text(
+                        _formatTime(displayedSeconds),
+                        key: const ValueKey<String>('active-focus-countdown'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 66,
+                          height: 1,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -2.4,
+                          fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        session.isComplete
+                            ? 'Session complete.'
+                            : session.isRunning
+                                ? 'Stay with one task.'
+                                : hasSession
+                                    ? 'Your session is paused.'
+                                    : 'Begin when you are ready.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: FocusOraColors.textSecondary,
+                          fontSize: 13,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      const FocusSessionNotificationHint(),
+                      const SizedBox(height: 15),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          key: const ValueKey<String>('active-focus-pause-resume'),
+                          onPressed: session.isComplete
+                              ? null
+                              : () {
+                                  final controller = ref.read(focusSessionProvider.notifier);
+                                  if (session.isRunning) {
+                                    unawaited(controller.pause());
+                                  } else {
+                                    unawaited(
+                                      startFocusSessionWithNotificationPermission(context, ref),
+                                    );
+                                  }
+                                },
+                          icon: Icon(
+                            session.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                          ),
+                          label: Text(
+                            session.isComplete
+                                ? 'Session completed'
+                                : session.isRunning
+                                    ? 'Pause session'
+                                    : hasSession
+                                        ? 'Resume session'
+                                        : 'Start focus session',
+                          ),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(56),
+                            backgroundColor: FocusOraColors.primary,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 13),
-                  Text(
-                    session.isComplete
-                        ? 'Your completed session is saved in local history.'
-                        : 'Your session and any saved note stay on this device.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: FocusOraColors.textSecondary,
-                      fontSize: 11,
-                      height: 1.45,
+                ),
+                if (session.note?.isNotEmpty == true) ...<Widget>[
+                  const SizedBox(height: 15),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: FocusOraColors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.white.withAlpha(18)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        const Icon(Icons.sticky_note_2_outlined,
+                            color: FocusOraColors.secondary, size: 18),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              const Text(
+                                'SESSION NOTE',
+                                style: TextStyle(
+                                  color: FocusOraColors.textSecondary,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.9,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                session.note!,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: FocusOraColors.textPrimary,
+                                  fontSize: 12,
+                                  height: 1.45,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
-              ),
+                if (session.persistenceError != null || visibleStorageWarning != null) ...<Widget>[
+                  const SizedBox(height: 13),
+                  Text(
+                    visibleStorageWarning!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: FocusOraColors.accent,
+                      fontSize: 11,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 15),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        key: const ValueKey<String>('active-focus-end-session'),
+                        onPressed: hasSession && !session.isComplete ? () => _endSession(session) : null,
+                        icon: const Icon(Icons.stop_rounded, size: 18),
+                        label: const Text('End session'),
+                        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        key: const ValueKey<String>('active-focus-add-note'),
+                        onPressed: hasSession && !session.isComplete ? () => _showNoteDialog(session) : null,
+                        icon: const Icon(Icons.note_add_outlined, size: 18),
+                        label: const Text('Add note'),
+                        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 13),
+                Text(
+                  session.isComplete
+                      ? 'Your completed session is saved in local history.'
+                      : 'Your session and any saved note stay on this device.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: FocusOraColors.textSecondary,
+                    fontSize: 11,
+                    height: 1.45,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       ),
     );
   }
+
 }
 
 class _SessionAlertSettingsSheet extends ConsumerWidget {

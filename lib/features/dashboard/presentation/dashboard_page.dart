@@ -157,16 +157,18 @@ class DashboardPage extends ConsumerWidget {
     final tasks = ref.watch(todayFocusTasksProvider);
     final session = ref.watch(focusSessionProvider);
     final storageWarning = ref.watch(storageWarningProvider);
-
     final goalMinutes = dailyGoal.maybeWhen(
       data: (minutes) => minutes,
       orElse: () => defaultDailyFocusGoalMinutes,
     );
-    final todaySeconds =
-        analytics.maybeWhen(data: (summary) => summary.todayFocusSeconds, orElse: () => 0);
+    final todaySeconds = analytics.maybeWhen(
+      data: (summary) => summary.todayFocusSeconds,
+      orElse: () => 0,
+    );
     final completedMinutes = todaySeconds ~/ 60;
     final goalProgress = (completedMinutes / goalMinutes).clamp(0.0, 1.0).toDouble();
     final percentage = (completedMinutes * 100 / goalMinutes).round();
+    final hasUnfinishedSession = session.sessionStartedAtUtc != null && !session.isComplete;
 
     return Scaffold(
       backgroundColor: FocusOraColors.background,
@@ -178,45 +180,179 @@ class DashboardPage extends ConsumerWidget {
               key: const ValueKey<String>('focusora-home-dashboard'),
               slivers: <Widget>[
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 13, 20, 26),
+                  padding: const EdgeInsets.fromLTRB(20, 13, 20, 30),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate(
                       <Widget>[
                         _buildHeader(),
-                        const SizedBox(height: 23),
+                        const SizedBox(height: 27),
                         Text(
-                          '$_greeting 👋',
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.35,
+                          _greeting,
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                color: FocusOraColors.secondary,
+                                fontWeight: FontWeight.w700,
                               ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 5),
+                        Text(
+                          'Make today count.',
+                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                fontSize: 27,
+                                height: 1.12,
+                                letterSpacing: -0.9,
+                              ),
+                        ),
+                        const SizedBox(height: 6),
                         const Text(
-                          'Ready to focus?',
-                          style: TextStyle(
-                            color: FocusOraColors.textSecondary,
-                            fontSize: 13,
-                          ),
+                          'One task at a time. One focused session at a time.',
+                          style: TextStyle(color: FocusOraColors.textSecondary, fontSize: 13),
                         ),
                         if (storageWarning != null) ...<Widget>[
-                          const SizedBox(height: 13),
+                          const SizedBox(height: 15),
                           _WarningCard(message: storageWarning),
                         ],
                         const SizedBox(height: 19),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(18, 18, 18, 17),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: <Color>[
+                                Color(0xFF24183D),
+                                Color(0xFF171426),
+                                Color(0xFF12111E),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(25),
+                            border: Border.all(color: FocusOraColors.secondary.withAlpha(48)),
+                            boxShadow: <BoxShadow>[
+                              BoxShadow(
+                                color: FocusOraColors.primary.withAlpha(24),
+                                blurRadius: 26,
+                                offset: const Offset(0, 10),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Row(
+                                children: <Widget>[
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: FocusOraColors.primary.withAlpha(45),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Icon(Icons.wb_twilight_rounded,
+                                        color: FocusOraColors.secondary, size: 19),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  const Expanded(
+                                    child: Text(
+                                      'YOUR NEXT SESSION',
+                                      style: TextStyle(
+                                        color: FocusOraColors.textSecondary,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 1.15,
+                                      ),
+                                    ),
+                                  ),
+                                  if (hasUnfinishedSession)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: FocusOraColors.success.withAlpha(22),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: const Text('IN PROGRESS',
+                                        style: TextStyle(
+                                          color: FocusOraColors.success,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.45,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                hasUnfinishedSession
+                                    ? session.isRunning
+                                        ? 'Your focus session is running.'
+                                        : 'Ready to pick up where you left off?'
+                                    : 'Give your attention one clear direction.',
+                                style: const TextStyle(
+                                  color: FocusOraColors.textPrimary,
+                                  fontSize: 20,
+                                  height: 1.22,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.45,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                hasUnfinishedSession
+                                    ? 'Your timer and progress are saved on this device.'
+                                    : 'Choose a focus mode and start with a manageable block.',
+                                style: const TextStyle(
+                                  color: FocusOraColors.textSecondary,
+                                  fontSize: 12,
+                                  height: 1.45,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              FocusOraHorizonVisual(
+                                progress: hasUnfinishedSession
+                                    ? session.durationSeconds <= 0
+                                        ? 0
+                                        : (session.elapsedSeconds / session.durationSeconds)
+                                            .clamp(0.0, 1.0).toDouble()
+                                    : goalProgress,
+                                height: 92,
+                              ),
+                              const SizedBox(height: 13),
+                              SizedBox(
+                                width: double.infinity,
+                                child: FilledButton.icon(
+                                  key: const ValueKey<String>('dashboard-primary-focus-action'),
+                                  onPressed: () => context.push(
+                                    hasUnfinishedSession ? '/focus' : '/focus?mode=deepFocus',
+                                  ),
+                                  icon: Icon(
+                                    hasUnfinishedSession ? Icons.play_arrow_rounded : Icons.bolt_rounded,
+                                    size: 20,
+                                  ),
+                                  label: Text(
+                                    hasUnfinishedSession ? 'Open focus session' : 'Start a focus session',
+                                  ),
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(54),
+                                    backgroundColor: FocusOraColors.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 18),
                         _TodayFocusCard(
                           focusDuration: _formatDuration(todaySeconds),
                           completedMinutes: completedMinutes,
                           goalMinutes: goalMinutes,
                           progress: goalProgress,
                           percentage: percentage,
-                          onEditGoal: () =>
-                              _editDailyGoal(context, ref, goalMinutes),
+                          onEditGoal: () => _editDailyGoal(context, ref, goalMinutes),
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 25),
                         const _SectionHeading(
                           title: 'Quick Start',
-                          subtitle: 'Choose how you want to focus',
+                          subtitle: 'Pick the rhythm that suits your work',
                         ),
                         const SizedBox(height: 12),
                         LayoutBuilder(
@@ -232,16 +368,16 @@ class DashboardPage extends ConsumerWidget {
                                   title: 'Pomodoro',
                                   subtitle: '25 min focus',
                                   iconBackground: const Color(0xFF512333),
-                                  iconColor: const Color(0xFFFF657D),
+                                  iconColor: const Color(0xFFFF8297),
                                   onTap: () => context.push('/pomodoro?mode=pomodoro'),
                                 ),
                                 _QuickModeCard(
                                   width: cardWidth,
-                                  icon: Icons.water_drop_rounded,
+                                  icon: Icons.waves_rounded,
                                   title: 'Deep Focus',
                                   subtitle: '50 min focus',
-                                  iconBackground: const Color(0xFF172B52),
-                                  iconColor: const Color(0xFF65A6FF),
+                                  iconBackground: const Color(0xFF202044),
+                                  iconColor: const Color(0xFFB49AFF),
                                   onTap: () => context.push('/focus?mode=deepFocus'),
                                 ),
                                 _QuickModeCard(
@@ -250,33 +386,41 @@ class DashboardPage extends ConsumerWidget {
                                   title: 'Custom',
                                   subtitle: 'Set your own',
                                   iconBackground: const Color(0xFF173B35),
-                                  iconColor: const Color(0xFF48D5A3),
+                                  iconColor: const Color(0xFF55D8AA),
                                   onTap: () => context.push('/focus?mode=custom'),
                                 ),
                                 _QuickModeCard(
                                   width: cardWidth,
-                                  icon: Icons.calendar_month_rounded,
+                                  icon: Icons.event_available_rounded,
                                   title: 'Plan',
                                   subtitle: 'Schedule a task',
                                   iconBackground: const Color(0xFF30234F),
-                                  iconColor: const Color(0xFFB58AFF),
-                                  onTap: () => _openTaskEditor(
-                                    context,
-                                    ref,
-                                    planned: true,
-                                  ),
+                                  iconColor: const Color(0xFFC4A5FF),
+                                  onTap: () => _openTaskEditor(context, ref, planned: true),
                                 ),
                               ],
                             );
                           },
                         ),
-                        const SizedBox(height: 24),
+                        if (hasUnfinishedSession) ...<Widget>[
+                          const SizedBox(height: 18),
+                          _ResumeSessionCard(
+                            time: session.mode.isCountdown
+                                ? _formatDuration(session.remainingSeconds)
+                                : _formatDuration(session.elapsedSeconds),
+                            label: session.isRunning
+                                ? 'Return to active session'
+                                : 'Resume paused session',
+                            onTap: () => context.push('/focus'),
+                          ),
+                        ],
+                        const SizedBox(height: 26),
                         Row(
                           children: <Widget>[
                             const Expanded(
                               child: _SectionHeading(
                                 title: 'Today’s Tasks',
-                                subtitle: 'Small steps, one at a time',
+                                subtitle: 'Turn your plan into small wins',
                               ),
                             ),
                             TextButton.icon(
@@ -287,14 +431,14 @@ class DashboardPage extends ConsumerWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 9),
+                        const SizedBox(height: 10),
                         tasks.when(
                           loading: () => const _TasksLoadingCard(),
                           error: (_, _) => const _WarningCard(
                             message: 'Your tasks could not be loaded. Reopen this screen and try again.',
                           ),
                           data: (items) {
-                            final completed = items.where((t) => t.isCompleted).length;
+                            final completed = items.where((task) => task.isCompleted).length;
                             if (items.isEmpty) {
                               return _EmptyTasksCard(
                                 onAdd: () => _openTaskEditor(context, ref),
@@ -303,35 +447,22 @@ class DashboardPage extends ConsumerWidget {
                             return _TasksCard(
                               tasks: items,
                               completedCount: completed,
-                              onToggle: (task, value) =>
-                                  _toggleTask(context, ref, task, value),
-                              onEdit: (task) =>
-                                  _openTaskEditor(context, ref, task: task),
-                              onDelete: (task) =>
-                                  _deleteTask(context, ref, task),
+                              onToggle: (task, value) => _toggleTask(context, ref, task, value),
+                              onEdit: (task) => _openTaskEditor(context, ref, task: task),
+                              onDelete: (task) => _deleteTask(context, ref, task),
                             );
                           },
                         ),
-                        if (session.sessionStartedAtUtc != null && !session.isComplete) ...<Widget>[
-                          const SizedBox(height: 19),
-                          _ResumeSessionCard(
-                            time: session.mode.isCountdown
-                                ? _formatDuration(session.remainingSeconds)
-                                : _formatDuration(session.elapsedSeconds),
-                            label: session.isRunning ? 'Return to active session' : 'Resume paused session',
-                            onTap: () => context.push('/focus'),
-                          ),
-                        ],
-                        const SizedBox(height: 21),
+                        const SizedBox(height: 24),
                         const Center(
                           child: Text(
                             'STAY FOCUSED. BUILD HABITS. ACHIEVE MORE.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: FocusOraColors.textSecondary,
-                              fontSize: 11,
+                              fontSize: 10,
                               fontWeight: FontWeight.w700,
-                              letterSpacing: 1.15,
+                              letterSpacing: 1.05,
                             ),
                           ),
                         ),
