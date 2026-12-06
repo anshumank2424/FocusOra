@@ -12,7 +12,6 @@ import '../../../core/theme/focusora_colors.dart';
 import '../application/focus_session_controller.dart';
 import '../application/focus_session_notification_content.dart';
 import '../application/focus_session_notification_decoration.dart';
-import '../application/focus_session_notification_style.dart';
 import '../application/focus_session_notification_service.dart';
 import '../application/session_action_handler.dart';
 import 'sqlite_focus_session_repository.dart';
