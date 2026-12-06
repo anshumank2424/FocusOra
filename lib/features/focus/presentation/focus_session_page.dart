@@ -303,49 +303,64 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
-                Row(
-                  children: <Widget>[
-                    const Expanded(
-                      child: Text(
-                        'SESSION TYPE',
-                        style: TextStyle(
-                          color: FocusOraColors.textSecondary,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.1,
-                        ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
+                  decoration: BoxDecoration(
+                    color: FocusOraColors.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.white.withAlpha(18)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          const Expanded(
+                            child: Text(
+                              'SESSION TYPE',
+                              style: TextStyle(
+                                color: FocusOraColors.textSecondary,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.1,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            session.isRunning
+                                ? 'In progress'
+                                : hasSession && !session.isComplete
+                                    ? 'Paused'
+                                    : session.isComplete
+                                        ? 'Completed'
+                                        : 'Ready',
+                            style: TextStyle(
+                              color: session.isRunning
+                                  ? FocusOraColors.success
+                                  : FocusOraColors.textSecondary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    Text(
-                      session.isRunning
-                          ? 'In progress'
-                          : hasSession && !session.isComplete
-                              ? 'Paused'
-                              : session.isComplete
-                                  ? 'Completed'
-                                  : 'Ready',
-                      style: TextStyle(
-                        color: session.isRunning ? FocusOraColors.success : FocusOraColors.textSecondary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                      const SizedBox(height: 10),
+                      Wrap(
+                        alignment: WrapAlignment.start,
+                        spacing: 7,
+                        runSpacing: 7,
+                        children: <Widget>[
+                          _modeChip(FocusMode.pomodoro, session),
+                          _modeChip(FocusMode.deepFocus, session),
+                          _modeChip(FocusMode.custom, session),
+                          _modeChip(FocusMode.stopwatch, session),
+                        ],
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 9),
-                Wrap(
-                  alignment: WrapAlignment.start,
-                  spacing: 7,
-                  runSpacing: 7,
-                  children: <Widget>[
-                    _modeChip(FocusMode.pomodoro, session),
-                    _modeChip(FocusMode.deepFocus, session),
-                    _modeChip(FocusMode.custom, session),
-                    _modeChip(FocusMode.stopwatch, session),
-                  ],
-                ),
-                const SizedBox(height: 19),
+                const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.fromLTRB(18, 21, 18, 19),
                   decoration: BoxDecoration(
@@ -392,7 +407,18 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                       ),
                       const SizedBox(height: 12),
                       FocusOraHorizonVisual(progress: progress, height: 137),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 5),
+                      Text(
+                        isStopwatch ? 'TIME ELAPSED' : 'TIME REMAINING',
+                        key: const ValueKey<String>('active-focus-time-label'),
+                        style: const TextStyle(
+                          color: FocusOraColors.secondary,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                       Text(
                         _formatTime(displayedSeconds),
                         key: const ValueKey<String>('active-focus-countdown'),
