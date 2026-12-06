@@ -319,9 +319,9 @@ class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
                             ),
                           ],
                         ),
-                            ],
-                          ),
-                        ),
+                      ],
+                    ),
+                  ),
                   if (session.persistenceError != null) ...<Widget>[
                     const SizedBox(height: 11),
                     Text(
