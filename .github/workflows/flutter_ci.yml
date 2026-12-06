@@ -43,6 +43,9 @@ jobs:
       - name: Run widget tests
         run: flutter test
 
+      - name: Run Android JVM unit tests
+        run: cd android && ./gradlew app:testDebugUnitTest
+
       - name: Configure release signing and build Play Store AAB
         if: github.event_name != 'pull_request'
         shell: bash
