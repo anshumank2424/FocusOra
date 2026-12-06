@@ -345,15 +345,6 @@ class DashboardPage extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 18),
-                        _TodayFocusCard(
-                          focusDuration: _formatDuration(todaySeconds),
-                          completedMinutes: completedMinutes,
-                          goalMinutes: goalMinutes,
-                          progress: goalProgress,
-                          percentage: percentage,
-                          onEditGoal: () => _editDailyGoal(context, ref, goalMinutes),
-                        ),
-                        const SizedBox(height: 25),
                         const _SectionHeading(
                           title: 'Quick Start',
                           subtitle: 'Pick the rhythm that suits your work',
@@ -406,6 +397,15 @@ class DashboardPage extends ConsumerWidget {
                             );
                           },
                         ),
+                        _TodayFocusCard(
+                          focusDuration: _formatDuration(todaySeconds),
+                          completedMinutes: completedMinutes,
+                          goalMinutes: goalMinutes,
+                          progress: goalProgress,
+                          percentage: percentage,
+                          onEditGoal: () => _editDailyGoal(context, ref, goalMinutes),
+                        ),
+                        const SizedBox(height: 25),
                         if (hasUnfinishedSession) ...<Widget>[
                           const SizedBox(height: 18),
                           _ResumeSessionCard(

@@ -379,7 +379,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                         ),
                         child: Text(
                           session.mode == FocusMode.stopwatch
-                              ? 'STOPWATCH'
+                              ? 'COUNT-UP SESSION'
                               : '${session.mode.label.toUpperCase()} · ${session.durationSeconds ~/ 60} MIN',
                           key: const ValueKey<String>('active-focus-mode'),
                           style: const TextStyle(
@@ -528,7 +528,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                         key: const ValueKey<String>('active-focus-end-session'),
                         onPressed: hasSession && !session.isComplete ? () => _endSession(session) : null,
                         icon: const Icon(Icons.stop_rounded, size: 18),
-                        label: const Text('End session'),
+                        label: const Text('End Session'),
                         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                       ),
                     ),
