@@ -224,7 +224,7 @@ void main() {
         decorate: () async {
           decorationAttempted = true;
         },
-        onDecorationError: (_, __) {},
+        onDecorationError: (_, _) {},
       );
 
       expect(simplePosted, isTrue);
