@@ -456,6 +456,7 @@ class DashboardPage extends ConsumerWidget {
                           percentage: percentage,
                           onEditGoal: () => _editDailyGoal(context, ref, goalMinutes),
                         ),
+                        const SizedBox(height: 25),
                         _DashboardKeepAlive(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1181,23 +1182,6 @@ class _TasksLoadingCard extends StatelessWidget {
           child: CircularProgressIndicator(strokeWidth: 2),
         ),
       ),
-    );
-  }
-}
-
-class _ResumeSessionCard extends StatelessWidget {
-  const _ResumeSessionCard({required this.time, required this.label, required this.onTap});
-
-  final String time;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      onPressed: onTap,
-      icon: const Icon(Icons.play_arrow_rounded),
-      label: Text('$label · $time'),
     );
   }
 }
