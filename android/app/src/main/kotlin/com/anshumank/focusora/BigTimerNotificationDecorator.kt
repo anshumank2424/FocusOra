@@ -118,7 +118,7 @@ internal class BigTimerNotificationDecorator(private val context: Context) {
         ).apply {
             setChronometer(R.id.focusora_collapsed_chronometer, elapsedRealtimeBase, "%s remaining", true)
             setChronometerCountDown(R.id.focusora_collapsed_chronometer, true)
-            setTextViewText(R.id.focusora_collapsed_label, request.label)
+            setTextViewText(R.id.focusora_collapsed_label, "· ${request.label}")
         }
         val expanded = RemoteViews(
             context.packageName,
