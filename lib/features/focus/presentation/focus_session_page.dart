@@ -377,7 +377,10 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                         child: Text(
                           session.mode == FocusMode.stopwatch
                               ? 'STOPWATCH'
-                              : 'TIMER',
+                              : session.mode.label.toUpperCase() +
+                                  ' · ' +
+                                  (session.durationSeconds ~/ 60).toString() +
+                                  ' MIN',
                           key: const ValueKey<String>('active-focus-mode'),
                           style: const TextStyle(
                             color: FocusOraColors.secondary,

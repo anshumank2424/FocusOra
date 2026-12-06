@@ -195,7 +195,7 @@ class DashboardPage extends ConsumerWidget {
                         ),
                         const SizedBox(height: 5),
                         Text(
-                          'Make today count.',
+                          'Ready to focus?',
                           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                                 fontSize: 27,
                                 height: 1.12,
@@ -269,7 +269,7 @@ class DashboardPage extends ConsumerWidget {
                                         color: FocusOraColors.success.withAlpha(22),
                                         borderRadius: BorderRadius.circular(20),
                                       ),
-                                      child: const Text('IN PROGRESS',
+                                      child: Text(session.isRunning ? 'IN PROGRESS' : 'PAUSED',
                                         style: TextStyle(
                                           color: FocusOraColors.success,
                                           fontSize: 9,
@@ -322,14 +322,18 @@ class DashboardPage extends ConsumerWidget {
                                 child: FilledButton.icon(
                                   key: const ValueKey<String>('dashboard-primary-focus-action'),
                                   onPressed: () => context.push(
-                                    hasUnfinishedSession ? '/focus' : '/focus?mode=deepFocus',
+                                    hasUnfinishedSession || session.isComplete ? '/focus' : '/focus?mode=deepFocus',
                                   ),
                                   icon: Icon(
                                     hasUnfinishedSession ? Icons.play_arrow_rounded : Icons.bolt_rounded,
                                     size: 20,
                                   ),
                                   label: Text(
-                                    hasUnfinishedSession ? 'Open focus session' : 'Start a focus session',
+                                    hasUnfinishedSession
+                                        ? 'Open focus session'
+                                        : session.isComplete
+                                            ? 'Choose a new focus mode'
+                                            : 'Start a focus session',
                                   ),
                                   style: FilledButton.styleFrom(
                                     minimumSize: const Size.fromHeight(54),
