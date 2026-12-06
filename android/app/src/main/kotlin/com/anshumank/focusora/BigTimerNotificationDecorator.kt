@@ -63,7 +63,7 @@ internal class BigTimerNotificationDecorator(private val context: Context) {
                 manager.notify(active.tag, active.id, decorated)
                 true
             } catch (error: Exception) {
-                alarm.cancel(pendingIntent)
+                cancelProgressUpdates(context, request.notificationId)
                 Log.e(TAG, "Big timer decoration failed; retaining the plugin notification.", error)
                 throw error
             }
@@ -263,8 +263,9 @@ internal class BigTimerNotificationDecorator(private val context: Context) {
                 notificationId,
                 progressIntent(context, notificationId),
                 PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
-            ) ?: return
-            alarm.cancel(pendingIntent)
+            )
+            if (pendingIntent != null) alarm.cancel(pendingIntent)
+
             val endPendingIntent = PendingIntent.getBroadcast(
                 context,
                 notificationId + END_REQUEST_CODE_OFFSET,
