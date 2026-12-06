@@ -295,7 +295,7 @@ void main() {
     );
 
     final dashboardScroll = find.byType(Scrollable).first;
-    expect(find.text('Good afternoon 👋'), findsOneWidget);
+    expect(find.text('Ready to focus?'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Quick Start'),
       180,
