@@ -60,6 +60,7 @@ class FocusOraApplication : Application() {
                 }
             } catch (error: Exception) {
                 Log.e(TAG, "Background Big timer decoration failed; Simple stays visible.", error)
+                preferences.edit().putBoolean(BIG_TIMER_ACTIVE_KEY, false).apply()
                 cancelBigTimerAlarm()
             }
         }, DECORATION_RETRY_DELAY_MS)
