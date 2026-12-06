@@ -29,6 +29,9 @@
             android:name="flutterEmbedding"
             android:value="2" />
         <receiver
+            android:name="com.anshumank.focusora.BigTimerProgressReceiver"
+            android:exported="false" />
+        <receiver
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
             android:exported="false" />
         <receiver
