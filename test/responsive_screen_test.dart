@@ -118,6 +118,8 @@ void main() {
       180,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(pomodoroCard);
+    await tester.pumpAndSettle();
     await tester.tap(pomodoroCard);
     await tester.pumpAndSettle();
     expect(find.text('25:00'), findsOneWidget);
