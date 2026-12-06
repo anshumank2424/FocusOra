@@ -261,67 +261,67 @@ class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
                         const SizedBox(height: 8),
                         const FocusSessionNotificationHint(),
                         const SizedBox(height: 17),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      SizedBox(
-                        width: 68,
-                        height: 68,
-                        child: FilledButton(
-                          key: const ValueKey<String>('pomodoro-play-pause'),
-                          onPressed: !cycleMode
-                              ? () => context.push('/focus')
-                              : () {
-                                  final controller =
-                                      ref.read(focusSessionProvider.notifier);
-                                  if (session.isRunning) {
-                                    unawaited(controller.pause());
-                                  } else {
-                                    unawaited(() async {
-                                      await startFocusSessionWithNotificationPermission(
-                                        context,
-                                        ref,
-                                      );
-                                      if (context.mounted &&
-                                          ref.read(focusSessionProvider).isRunning) {
-                                        context.push('/focus');
-                                      }
-                                    }());
-                                  }
-                                },
-                          style: FilledButton.styleFrom(
-                            shape: const CircleBorder(),
-                            padding: EdgeInsets.zero,
-                            backgroundColor: FocusOraColors.primary,
-                          ),
-                          child: Icon(
-                            session.isRunning
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
-                            size: 34,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            SizedBox(
+                              width: 68,
+                              height: 68,
+                              child: FilledButton(
+                                key: const ValueKey<String>('pomodoro-play-pause'),
+                                onPressed: !cycleMode
+                                    ? () => context.push('/focus')
+                                    : () {
+                                        final controller =
+                                            ref.read(focusSessionProvider.notifier);
+                                        if (session.isRunning) {
+                                          unawaited(controller.pause());
+                                        } else {
+                                          unawaited(() async {
+                                            await startFocusSessionWithNotificationPermission(
+                                              context,
+                                              ref,
+                                            );
+                                            if (context.mounted &&
+                                                ref.read(focusSessionProvider).isRunning) {
+                                              context.push('/focus');
+                                            }
+                                          }());
+                                        }
+                                      },
+                                style: FilledButton.styleFrom(
+                                  shape: const CircleBorder(),
+                                  padding: EdgeInsets.zero,
+                                  backgroundColor: FocusOraColors.primary,
+                                ),
+                                child: Icon(
+                                  session.isRunning
+                                      ? Icons.pause_rounded
+                                      : Icons.play_arrow_rounded,
+                                  size: 34,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 21),
+                            IconButton(
+                              key: const ValueKey<String>('pomodoro-reset'),
+                              tooltip: 'Reset timer',
+                              onPressed: cycleMode && !session.isRunning
+                                  ? () => unawaited(
+                                        ref
+                                            .read(focusSessionProvider.notifier)
+                                            .reset(),
+                                      )
+                                  : null,
+                              icon: const Icon(Icons.replay_rounded),
+                              iconSize: 26,
+                              color: FocusOraColors.textPrimary,
+                            ),
+                          ],
+                        ),
+                            ],
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 21),
-                      IconButton(
-                        key: const ValueKey<String>('pomodoro-reset'),
-                        tooltip: 'Reset timer',
-                        onPressed: cycleMode && !session.isRunning
-                            ? () => unawaited(
-                                  ref
-                                      .read(focusSessionProvider.notifier)
-                                      .reset(),
-                                )
-                            : null,
-                        icon: const Icon(Icons.replay_rounded),
-                        iconSize: 26,
-                        color: FocusOraColors.textPrimary,
-                      ),
-                    ],
-                  ),
-                      ],
-                    ),
-                  ),
                   if (session.persistenceError != null) ...<Widget>[
                     const SizedBox(height: 11),
                     Text(
