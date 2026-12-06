@@ -41,7 +41,10 @@ void main() {
       decorate: () async {
         decorationAttempted = true;
       },
-      onDecorationError: (_, __) {},
+      onDecorationError: (error, stackTrace) {
+        expect(error, isNotNull);
+        expect(stackTrace, isA<StackTrace>());
+      },
     );
 
     expect(simplePostCount, 1);
