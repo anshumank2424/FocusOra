@@ -181,9 +181,10 @@ class DashboardPage extends ConsumerWidget {
               slivers: <Widget>[
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 13, 20, 30),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate(
-                      <Widget>[
+                  sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
                         _buildHeader(),
                         const SizedBox(height: 27),
                         Text(
