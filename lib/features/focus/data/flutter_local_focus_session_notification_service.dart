@@ -365,12 +365,19 @@ class FlutterLocalFocusSessionNotificationService
   Future<void> _decorateBigTimerCountdown(
     Map<String, Object> request,
   ) async {
-    final decorated = await _bigTimerChannel.invokeMethod<bool>(
-      'decorateCountdown',
-      request,
-    );
-    if (decorated != true) {
-      throw StateError('Android Big timer decoration was unavailable.');
+    try {
+      final decorated = await _bigTimerChannel.invokeMethod<bool>(
+        'decorateCountdown',
+        request,
+      );
+      if (decorated != true) {
+        throw StateError('Android Big timer decoration was unavailable.');
+      }
+    } on MissingPluginException {
+      // The notification-action engine has no Activity MethodChannel.
+      // FocusOraApplication observes the same active-state preference and
+      // decorates the plugin's Simple post natively after it becomes active.
+      debugPrint('FocusOra Big timer decoration deferred to the native Application observer.');
     }
   }
 
