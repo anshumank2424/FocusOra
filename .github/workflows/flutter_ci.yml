@@ -43,14 +43,6 @@ jobs:
       - name: Run widget tests
         run: flutter test
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.3.1'
-
-      - name: Run Android JVM unit tests
-        run: gradle -p android app:testDebugUnitTest
-
       - name: Configure release signing and build Play Store AAB
         if: github.event_name != 'pull_request'
         shell: bash

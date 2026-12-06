@@ -1,18 +1,12 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focusora/features/focus/application/focus_session_controller.dart';
 import 'package:focusora/features/focus/application/focus_session_notification_content.dart';
-import 'package:focusora/features/focus/application/focus_session_notification_decoration.dart';
 import 'package:focusora/features/focus/application/focus_session_notification_service.dart';
 
 class _FakeNotificationService implements FocusSessionNotificationService {
   @override
   FocusSessionEndAlertStyle get endAlertStyle => selectedStyle;
-
-  @override
-  FocusSessionNotificationStyle get notificationStyle =>
-      selectedNotificationStyle;
 
   @override
   String? get initializationError => _initializationError;
@@ -25,8 +19,6 @@ class _FakeNotificationService implements FocusSessionNotificationService {
   bool exactAllowed = true;
   FocusSessionEndAlertStyle selectedStyle =
       FocusSessionEndAlertStyle.defaultStyle;
-  FocusSessionNotificationStyle selectedNotificationStyle =
-      FocusSessionNotificationStyle.defaultStyle;
   final List<({
     FocusMode mode,
     DateTime endsAtUtc,
@@ -77,11 +69,6 @@ class _FakeNotificationService implements FocusSessionNotificationService {
   @override
   Future<void> setEndAlertStyle(FocusSessionEndAlertStyle style) async {
     selectedStyle = style;
-  }
-
-  @override
-  Future<void> setNotificationStyle(FocusSessionNotificationStyle style) async {
-    selectedNotificationStyle = style;
   }
 
   @override
@@ -157,82 +144,6 @@ FocusSessionState _session({
 }
 
 void main() {
-  group('FocusSessionNotificationStyle', () {
-    test('defaults to Big timer and persists a selected Simple style', () async {
-      final service = _FakeNotificationService();
-      final container = ProviderContainer(
-        overrides: [
-          focusSessionNotificationServiceProvider.overrideWithValue(service),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      expect(
-        container.read(focusSessionNotificationStyleProvider),
-        FocusSessionNotificationStyle.bigTimer,
-      );
-
-      await container
-          .read(focusSessionNotificationStyleProvider.notifier)
-          .select(FocusSessionNotificationStyle.simple);
-
-      expect(
-        service.selectedNotificationStyle,
-        FocusSessionNotificationStyle.simple,
-      );
-      expect(
-        container.read(focusSessionNotificationStyleProvider),
-        FocusSessionNotificationStyle.simple,
-      );
-    });
-
-    test('falls back to the already-posted Simple notification if decoration throws',
-        () async {
-      var simplePosted = false;
-      var decorationAttempted = false;
-      Object? loggedError;
-
-      final decorated = await postSimpleThenDecorate(
-        postSimple: () async {
-          simplePosted = true;
-        },
-        shouldDecorate: true,
-        decorate: () async {
-          decorationAttempted = true;
-          throw StateError('RemoteViews decoration failed');
-        },
-        onDecorationError: (error, stackTrace) {
-          loggedError = error;
-        },
-      );
-
-      expect(simplePosted, isTrue);
-      expect(decorationAttempted, isTrue);
-      expect(decorated, isFalse);
-      expect(loggedError, isA<StateError>());
-    });
-
-    test('Simple preference never attempts native decoration', () async {
-      var simplePosted = false;
-      var decorationAttempted = false;
-
-      final decorated = await postSimpleThenDecorate(
-        postSimple: () async {
-          simplePosted = true;
-        },
-        shouldDecorate: false,
-        decorate: () async {
-          decorationAttempted = true;
-        },
-        onDecorationError: (_, _) {},
-      );
-
-      expect(simplePosted, isTrue);
-      expect(decorationAttempted, isFalse);
-      expect(decorated, isFalse);
-    });
-  });
-
   test('ongoing actions run in background while completion actions open UI',
       () {
     final now = DateTime.utc(2026, 12, 5, 9);

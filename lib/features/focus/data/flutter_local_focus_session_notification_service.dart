@@ -11,7 +11,6 @@ import 'package:timezone/timezone.dart' as tz;
 import '../../../core/theme/focusora_colors.dart';
 import '../application/focus_session_controller.dart';
 import '../application/focus_session_notification_content.dart';
-import '../application/focus_session_notification_decoration.dart';
 import '../application/focus_session_notification_service.dart';
 import '../application/session_action_handler.dart';
 import 'sqlite_focus_session_repository.dart';
@@ -26,25 +25,9 @@ class FlutterLocalFocusSessionNotificationService
   // Existing installs retain the old `focusora_session_complete` channel.
   // It is deliberately not deleted, reused, or modified.
   static const String _endAlertPreferenceKey = 'focusora_end_alert_style_v1';
-  static const String _notificationStylePreferenceKey =
-      'focusora_notification_style_v1';
-  static const String _bigTimerActiveKey = 'focusora_big_timer_active_v1';
-  static const String _bigTimerSessionStartKey =
-      'focusora_big_timer_session_start_v1';
-  static const String _bigTimerProgressStartKey =
-      'focusora_big_timer_progress_start_v1';
-  static const String _bigTimerEndKey = 'focusora_big_timer_end_v1';
-  static const String _bigTimerExpectedTitleKey =
-      'focusora_big_timer_expected_title_v1';
-  static const String _bigTimerExpectedBodyKey =
-      'focusora_big_timer_expected_body_v1';
-  static const String _bigTimerLabelKey = 'focusora_big_timer_label_v1';
   static const String _ongoingChannelId = 'focusora_ongoing_session';
   static const MethodChannel _notificationSettingsChannel = MethodChannel(
     'com.anshumank.focusora/notification_settings',
-  );
-  static const MethodChannel _bigTimerChannel = MethodChannel(
-    'com.anshumank.focusora/big_timer_notification',
   );
 
   final FlutterLocalNotificationsPlugin _plugin =
@@ -55,8 +38,6 @@ class FlutterLocalFocusSessionNotificationService
   bool _initialized = false;
   FocusSessionEndAlertStyle _endAlertStyle =
       FocusSessionEndAlertStyle.defaultStyle;
-  FocusSessionNotificationStyle _notificationStyle =
-      FocusSessionNotificationStyle.defaultStyle;
   Future<ByteArrayAndroidBitmap>? _brandMarkBitmap;
   Object? _initializationFailure;
   NotificationResponse? _pendingNotificationResponse;
@@ -91,7 +72,6 @@ class FlutterLocalFocusSessionNotificationService
       }
       _initialized = true;
       await _restoreEndAlertStyle();
-      await _restoreNotificationStyle();
       await _createEndAlertChannels();
       _dispatchPendingTap();
     } catch (error, stackTrace) {
@@ -113,19 +93,6 @@ class FlutterLocalFocusSessionNotificationService
       debugPrint('FocusOra end-alert preference could not be read: $error');
       debugPrintStack(stackTrace: stackTrace);
       _endAlertStyle = FocusSessionEndAlertStyle.defaultStyle;
-    }
-  }
-
-  Future<void> _restoreNotificationStyle() async {
-    try {
-      final preferences = await SharedPreferences.getInstance();
-      _notificationStyle = FocusSessionNotificationStyle.fromPreferenceValue(
-        preferences.getString(_notificationStylePreferenceKey),
-      );
-    } catch (error, stackTrace) {
-      debugPrint('FocusOra notification style preference could not be read: $error');
-      debugPrintStack(stackTrace: stackTrace);
-      _notificationStyle = FocusSessionNotificationStyle.defaultStyle;
     }
   }
 
@@ -155,22 +122,6 @@ class FlutterLocalFocusSessionNotificationService
 
   @override
   FocusSessionEndAlertStyle get endAlertStyle => _endAlertStyle;
-
-  @override
-  FocusSessionNotificationStyle get notificationStyle => _notificationStyle;
-
-  @override
-  Future<void> setNotificationStyle(FocusSessionNotificationStyle style) async {
-    final preferences = await SharedPreferences.getInstance();
-    final saved = await preferences.setString(
-      _notificationStylePreferenceKey,
-      style.preferenceValue,
-    );
-    if (!saved) {
-      throw StateError('The notification style preference could not be saved.');
-    }
-    _notificationStyle = style;
-  }
 
   @override
   Future<void> setEndAlertStyle(FocusSessionEndAlertStyle style) async {
@@ -322,34 +273,19 @@ class FlutterLocalFocusSessionNotificationService
       session,
       paused: false,
     );
-    final notificationDetails = NotificationDetails(
-      android: await _ongoingDetails(
-        session: session,
-        paused: false,
-        content: content,
+    await _plugin.show(
+      id: _notificationId,
+      title: content.title,
+      body: content.body,
+      notificationDetails: NotificationDetails(
+        android: await _ongoingDetails(
+          session: session,
+          paused: false,
+          content: content,
+        ),
       ),
+      payload: _ongoingPayload(session),
     );
-    final shouldDecorate =
-        _notificationStyle == FocusSessionNotificationStyle.bigTimer &&
-        session.mode.isCountdown;
-    final decorated = await postSimpleThenDecorate(
-      postSimple: () => _plugin.show(
-        id: _notificationId,
-        title: content.title,
-        body: content.body,
-        notificationDetails: notificationDetails,
-        payload: _ongoingPayload(session),
-      ),
-      shouldDecorate: shouldDecorate,
-      decorate: () => _decorateBigTimerCountdown(session, content),
-      onDecorationError: (error, stackTrace) {
-        debugPrint('FocusOra Big timer decoration failed; Simple notification retained: $error');
-        debugPrintStack(stackTrace: stackTrace);
-      },
-    );
-    if (!decorated) {
-      await _deactivateBigTimerProgress();
-    }
   }
 
   @override
@@ -365,7 +301,6 @@ class FlutterLocalFocusSessionNotificationService
       throw StateError('POST_NOTIFICATIONS permission is not granted.');
     }
 
-    await _deactivateBigTimerProgress();
     final content = FocusSessionNotificationCopy.ongoing(
       session,
       paused: true,
@@ -388,94 +323,6 @@ class FlutterLocalFocusSessionNotificationService
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
-
-  String _bigTimerLabel(FocusSessionState session) {
-    final task = session.taskTitle?.trim();
-    if (task != null && task.isNotEmpty) return task;
-    return switch (session.mode) {
-      FocusMode.pomodoro => 'Pomodoro',
-      FocusMode.shortBreak => 'Short Break',
-      FocusMode.longBreak => 'Long Break',
-      FocusMode.deepFocus => 'Deep Focus',
-      FocusMode.custom => 'Focus',
-      FocusMode.stopwatch => 'Stopwatch',
-    };
-  }
-
-  Future<void> _decorateBigTimerCountdown(
-    FocusSessionState session,
-    FocusSessionNotificationContent content,
-  ) async {
-    try {
-      final sessionStartedAt = session.sessionStartedAtUtc;
-      final end = session.countdownEndsAtUtc?.toUtc();
-      if (sessionStartedAt == null || end == null) {
-        throw StateError('Big timer needs the current session start and end timestamps.');
-      }
-
-      final endEpochMs = end.millisecondsSinceEpoch;
-      final progressStartEpochMs =
-          endEpochMs - (session.durationSeconds * 1000);
-      final sessionStartedAtEpochMs =
-          sessionStartedAt.toUtc().millisecondsSinceEpoch;
-      final label = _bigTimerLabel(session);
-      final preferences = await SharedPreferences.getInstance();
-
-      await preferences.setBool(_bigTimerActiveKey, false);
-      final writes = await Future.wait<bool>([
-        preferences.setInt(_bigTimerSessionStartKey, sessionStartedAtEpochMs),
-        preferences.setInt(_bigTimerProgressStartKey, progressStartEpochMs),
-        preferences.setInt(_bigTimerEndKey, endEpochMs),
-        preferences.setString(_bigTimerExpectedTitleKey, content.title),
-        preferences.setString(_bigTimerExpectedBodyKey, content.body),
-        preferences.setString(_bigTimerLabelKey, label),
-      ]);
-      if (writes.any((saved) => !saved)) {
-        throw StateError('Big timer progress state could not be saved.');
-      }
-      if (!await preferences.setBool(_bigTimerActiveKey, true)) {
-        throw StateError('Big timer active state could not be saved.');
-      }
-
-      final decorated = await _bigTimerChannel.invokeMethod<bool>(
-        'decorateCountdown',
-        <String, Object>{
-          'notificationId': _notificationId,
-          'sessionStartedAtEpochMs': sessionStartedAtEpochMs,
-          'progressStartEpochMs': progressStartEpochMs,
-          'endEpochMs': endEpochMs,
-          'expectedTitle': content.title,
-          'expectedBody': content.body,
-          'label': label,
-        },
-      );
-      if (decorated != true) {
-        throw StateError('Android Big timer decoration was unavailable.');
-      }
-    } catch (_) {
-      await _deactivateBigTimerProgress();
-      rethrow;
-    }
-  }
-
-  Future<void> _deactivateBigTimerProgress() async {
-    try {
-      final preferences = await SharedPreferences.getInstance();
-      await preferences.setBool(_bigTimerActiveKey, false);
-    } catch (error, stackTrace) {
-      debugPrint('FocusOra could not clear Big timer progress state: $error');
-      debugPrintStack(stackTrace: stackTrace);
-    }
-    try {
-      await _bigTimerChannel.invokeMethod<bool>('cancelProgressUpdates');
-    } catch (error, stackTrace) {
-      // Background notification-action engines do not register MainActivity's
-      // MethodChannel. The receiver reads the shared inactive flag and cancels
-      // its own repeating alarm at its next tick.
-      debugPrint('FocusOra native Big timer alarm cancellation was unavailable: $error');
-      debugPrintStack(stackTrace: stackTrace);
-    }
-  }
 
   @override
   Future<bool> areNotificationsEnabled() async {
@@ -655,7 +502,6 @@ class FlutterLocalFocusSessionNotificationService
     required FocusSessionState session,
     required FocusSessionEndAlertStyle endAlertStyle,
   }) async {
-    await _deactivateBigTimerProgress();
     if (!_isAndroid) return;
     _throwIfInitializationFailed();
     if (!_initialized) {
@@ -706,7 +552,6 @@ class FlutterLocalFocusSessionNotificationService
   @override
   Future<void> cancelCompletion() async {
     if (!_isAndroid || !_initialized) return;
-    await _deactivateBigTimerProgress();
     await _plugin.cancel(id: _notificationId);
   }
 }
