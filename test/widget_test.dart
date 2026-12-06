@@ -267,25 +267,14 @@ void main() {
     expect(find.text('Pomodoro'), findsOneWidget);
     expect(find.text('Plan'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('Today’s Tasks'),
-      240,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(find.text('Today’s Tasks'));
+    await tester.pumpAndSettle();
     expect(find.text('Today’s Tasks'), findsOneWidget);
 
     final pomodoroCard = find.byKey(
       const ValueKey<String>('quick-start-pomodoro'),
     );
-    await tester.scrollUntilVisible(
-      pomodoroCard,
-      180,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.drag(
-      find.byKey(const ValueKey<String>('focusora-home-dashboard')),
-      const Offset(0, -110),
-    );
+    await tester.ensureVisible(pomodoroCard);
     await tester.pumpAndSettle();
     await tester.tap(pomodoroCard);
     await tester.pumpAndSettle();
@@ -392,15 +381,7 @@ void main() {
     final customCard = find.byKey(
       const ValueKey<String>('quick-start-custom'),
     );
-    await tester.scrollUntilVisible(
-      customCard,
-      220,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.drag(
-      find.byKey(const ValueKey<String>('focusora-home-dashboard')),
-      const Offset(0, -180),
-    );
+    await tester.ensureVisible(customCard);
     await tester.pumpAndSettle();
     await tester.tap(customCard);
     await tester.pumpAndSettle();
