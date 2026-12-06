@@ -53,6 +53,13 @@ internal class BigTimerNotificationDecorator(private val context: Context) {
                     MINUTE_MS,
                     pendingIntent,
                 )
+                try {
+                    scheduleEndCleanup(context, request)
+                } catch (cleanupError: Exception) {
+                    // The live chronometer and minute receiver still work.
+                    // refreshProgress also cancels after the stored deadline.
+                    Log.e(TAG, "Could not schedule the end cleanup alarm.", cleanupError)
+                }
                 manager.notify(active.tag, active.id, decorated)
                 true
             } catch (error: Exception) {
@@ -183,6 +190,28 @@ internal class BigTimerNotificationDecorator(private val context: Context) {
         }
     }
 
+    fun cancelAtSessionDeadline(expectedEndEpochMs: Long): Boolean = synchronized(LOCK) {
+        val request = requestFromPreferences(context)
+        if (request == null) {
+            cancelProgressUpdates(context, NOTIFICATION_ID)
+            return@synchronized false
+        }
+
+        // A delayed end alarm from an older session must not cancel a newer one.
+        if (request.endEpochMs != expectedEndEpochMs) return@synchronized false
+
+        if (System.currentTimeMillis() < request.endEpochMs) {
+            // Wall-clock changes can make a previously scheduled alarm early.
+            runCatching { scheduleEndCleanup(context, request) }
+                .onFailure { Log.e(TAG, "Could not reschedule an early end cleanup alarm.", it) }
+            return@synchronized false
+        }
+
+        deactivateStoredState(context)
+        cancelProgressUpdates(context, request.notificationId)
+        true
+    }
+
     private fun isCurrentRequest(request: BigTimerDecorationRequest): Boolean {
         val preferences = flutterPreferences(context)
         return request.notificationId == NOTIFICATION_ID &&
@@ -202,6 +231,9 @@ internal class BigTimerNotificationDecorator(private val context: Context) {
         internal const val ONGOING_CHANNEL_ID = "focusora_ongoing_session"
         internal const val ACTION_PROGRESS_TICK =
             "com.anshumank.focusora.BIG_TIMER_PROGRESS_TICK"
+        internal const val ACTION_SESSION_END =
+            "com.anshumank.focusora.BIG_TIMER_SESSION_END"
+        internal const val EXTRA_END_EPOCH_MS = "endEpochMs"
 
         private const val TAG = "FocusOraBigTimer"
         private const val SYSTEM_SUB_TEXT = "Ongoing focus session"
@@ -233,6 +265,13 @@ internal class BigTimerNotificationDecorator(private val context: Context) {
                 PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
             ) ?: return
             alarm.cancel(pendingIntent)
+            val endPendingIntent = PendingIntent.getBroadcast(
+                context,
+                notificationId + END_REQUEST_CODE_OFFSET,
+                endIntent(context, notificationId),
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+            )
+            if (endPendingIntent != null) alarm.cancel(endPendingIntent)
         }
 
         private fun progressPendingIntent(context: Context, notificationId: Int): PendingIntent =
@@ -246,8 +285,59 @@ internal class BigTimerNotificationDecorator(private val context: Context) {
         private fun progressIntent(context: Context, notificationId: Int) =
             Intent(context, BigTimerProgressReceiver::class.java).apply {
                 action = ACTION_PROGRESS_TICK
-                data = Uri.parse("focusora://big-timer/$notificationId")
+                data = Uri.parse("focusora://big-timer/progress/$notificationId")
             }
+
+        private fun endIntent(context: Context, notificationId: Int) =
+            Intent(context, BigTimerProgressReceiver::class.java).apply {
+                action = ACTION_SESSION_END
+                data = Uri.parse("focusora://big-timer/end/$notificationId")
+            }
+
+        private fun scheduleEndCleanup(
+            context: Context,
+            request: BigTimerDecorationRequest,
+        ) {
+            val alarm = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+                ?: return
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                request.notificationId + END_REQUEST_CODE_OFFSET,
+                endIntent(context, request.notificationId).putExtra(
+                    EXTRA_END_EPOCH_MS,
+                    request.endEpochMs,
+                ),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+
+            val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                alarm.canScheduleExactAlarms()
+            try {
+                if (exactAllowed) {
+                    alarm.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        request.endEpochMs,
+                        pendingIntent,
+                    )
+                } else {
+                    alarm.setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        request.endEpochMs,
+                        pendingIntent,
+                    )
+                }
+            } catch (error: SecurityException) {
+                // Permission may be revoked between the check and scheduling.
+                Log.w(TAG, "Exact end cleanup unavailable; using inexact idle alarm.", error)
+                alarm.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    request.endEpochMs,
+                    pendingIntent,
+                )
+            }
+        }
+
+        private const val END_REQUEST_CODE_OFFSET = 47_032
 
         private fun flutterPreferences(context: Context) =
             context.getSharedPreferences(PREFERENCES_FILE, Context.MODE_PRIVATE)
@@ -294,13 +384,29 @@ internal fun countdownChronometerBase(
 /** Small process-local receiver that updates only the existing ongoing notification. */
 class BigTimerProgressReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent?.action != BigTimerNotificationDecorator.ACTION_PROGRESS_TICK) return
+        val appContext = context.applicationContext
+        val decorator = BigTimerNotificationDecorator(appContext)
+
         try {
-            BigTimerNotificationDecorator(context.applicationContext).refreshProgress()
+            when (intent?.action) {
+                BigTimerNotificationDecorator.ACTION_PROGRESS_TICK -> {
+                    decorator.refreshProgress()
+                }
+
+                BigTimerNotificationDecorator.ACTION_SESSION_END -> {
+                    val expectedEnd = intent.getLongExtra(
+                        BigTimerNotificationDecorator.EXTRA_END_EPOCH_MS,
+                        -1L,
+                    )
+                    if (expectedEnd > 0L) {
+                        decorator.cancelAtSessionDeadline(expectedEnd)
+                    }
+                }
+            }
         } catch (error: Exception) {
-            Log.e("FocusOraBigTimer", "Progress refresh failed; cancelling its alarm.", error)
+            Log.e("FocusOraBigTimer", "Progress/end cleanup receiver failed.", error)
             BigTimerNotificationDecorator.cancelProgressUpdates(
-                context.applicationContext,
+                appContext,
                 BigTimerNotificationDecorator.NOTIFICATION_ID,
             )
         }
