@@ -185,6 +185,11 @@ void main() {
 
     expect(find.byKey(const ValueKey<String>('focusora-home-dashboard')), findsOneWidget);
     expect(find.text('YOUR FOCUS HORIZON'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Quick Start'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Quick Start'), findsOneWidget);
 
     expect(tester.takeException(), isNull);
@@ -263,16 +268,30 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('YOUR FOCUS HORIZON'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Quick Start'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Quick Start'), findsOneWidget);
     expect(find.text('Pomodoro'), findsOneWidget);
     expect(find.text('Plan'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Today’s Tasks'));
+    await tester.scrollUntilVisible(
+      find.text('Today’s Tasks'),
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Today’s Tasks'), findsOneWidget);
 
     final pomodoroCard = find.byKey(
       const ValueKey<String>('quick-start-pomodoro'),
+    );
+    await tester.scrollUntilVisible(
+      pomodoroCard,
+      180,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.ensureVisible(pomodoroCard);
     await tester.pumpAndSettle();
@@ -381,6 +400,11 @@ void main() {
     final customCard = find.byKey(
       const ValueKey<String>('quick-start-custom'),
     );
+    await tester.scrollUntilVisible(
+      customCard,
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.ensureVisible(customCard);
     await tester.pumpAndSettle();
     await tester.tap(customCard);
@@ -411,13 +435,10 @@ void main() {
     );
     await tester.scrollUntilVisible(
       customCard,
-      220,
+      180,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.drag(
-      find.byKey(const ValueKey<String>('focusora-home-dashboard')),
-      const Offset(0, -180),
-    );
+    await tester.ensureVisible(customCard);
     await tester.pumpAndSettle();
     await tester.tap(customCard);
     await tester.pumpAndSettle();
