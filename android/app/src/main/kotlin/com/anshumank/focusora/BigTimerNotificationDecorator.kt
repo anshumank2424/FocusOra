@@ -149,7 +149,7 @@ internal class BigTimerNotificationDecorator(private val context: Context) {
             statusBar.id == request.notificationId &&
                 (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
                     notification.channelId == ONGOING_CHANNEL_ID) &&
-                notification.when == request.endEpochMs &&
+                notification.`when` == request.endEpochMs &&
                 (notification.flags and Notification.FLAG_ONGOING_EVENT) != 0 &&
                 extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString() == request.expectedTitle &&
                 extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() == request.expectedBody
