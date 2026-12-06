@@ -19,6 +19,12 @@ class _FakeNotificationService implements FocusSessionNotificationService {
   bool exactAllowed = true;
   FocusSessionEndAlertStyle selectedStyle =
       FocusSessionEndAlertStyle.defaultStyle;
+  FocusSessionNotificationStyle selectedNotificationStyle =
+      FocusSessionNotificationStyle.defaultStyle;
+
+  @override
+  FocusSessionNotificationStyle get notificationStyle =>
+      selectedNotificationStyle;
   final List<({
     FocusMode mode,
     DateTime endsAtUtc,
@@ -69,6 +75,13 @@ class _FakeNotificationService implements FocusSessionNotificationService {
   @override
   Future<void> setEndAlertStyle(FocusSessionEndAlertStyle style) async {
     selectedStyle = style;
+  }
+
+  @override
+  Future<void> setNotificationStyle(
+    FocusSessionNotificationStyle style,
+  ) async {
+    selectedNotificationStyle = style;
   }
 
   @override
@@ -144,6 +157,42 @@ FocusSessionState _session({
 }
 
 void main() {
+  test('new installs default to the Big timer notification style', () {
+    expect(
+      FocusSessionNotificationStyle.fromPreferenceValue(null),
+      FocusSessionNotificationStyle.bigTimer,
+    );
+    expect(
+      FocusSessionNotificationStyle.fromPreferenceValue('unknown'),
+      FocusSessionNotificationStyle.bigTimer,
+    );
+  });
+
+  test('notification style selector persists the selected layout', () async {
+    final service = _FakeNotificationService();
+    final container = ProviderContainer(
+      overrides: [
+        focusSessionNotificationServiceProvider.overrideWithValue(service),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    expect(
+      container.read(focusSessionNotificationStyleProvider),
+      FocusSessionNotificationStyle.bigTimer,
+    );
+
+    await container
+        .read(focusSessionNotificationStyleProvider.notifier)
+        .select(FocusSessionNotificationStyle.simple);
+
+    expect(service.selectedNotificationStyle, FocusSessionNotificationStyle.simple);
+    expect(
+      container.read(focusSessionNotificationStyleProvider),
+      FocusSessionNotificationStyle.simple,
+    );
+  });
+
   test('ongoing actions run in background while completion actions open UI',
       () {
     final now = DateTime.utc(2026, 12, 5, 9);
