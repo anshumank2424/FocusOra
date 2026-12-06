@@ -566,6 +566,27 @@ class _SessionAlertSettingsSheet extends ConsumerWidget {
     }
   }
 
+  Future<void> _selectNotificationStyle(
+    BuildContext context,
+    WidgetRef ref,
+    FocusSessionNotificationStyle style,
+  ) async {
+    try {
+      await ref
+          .read(focusSessionNotificationStyleProvider.notifier)
+          .select(style);
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not change notification style: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not change the notification style.'),
+        ),
+      );
+    }
+  }
+
   Future<void> _openAndroidChannelSettings(
     BuildContext context,
     WidgetRef ref,
@@ -598,6 +619,8 @@ class _SessionAlertSettingsSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedStyle = ref.watch(focusSessionEndAlertStyleProvider);
+    final selectedNotificationStyle =
+        ref.watch(focusSessionNotificationStyleProvider);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
@@ -666,6 +689,64 @@ class _SessionAlertSettingsSheet extends ConsumerWidget {
                       color: FocusOraColors.secondary,
                     ),
                     onTap: () => unawaited(_selectStyle(context, ref, style)),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Notification style',
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: FocusOraColors.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+          const SizedBox(height: 3),
+          const Text(
+            'Choose the layout used by an active focus notification.',
+            style: TextStyle(
+              color: FocusOraColors.textSecondary,
+              fontSize: 12,
+              height: 1.4,
+            ),
+          ),
+          RadioGroup<FocusSessionNotificationStyle>(
+            groupValue: selectedNotificationStyle,
+            onChanged: (value) {
+              if (value != null) {
+                unawaited(_selectNotificationStyle(context, ref, value));
+              }
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                for (final style in FocusSessionNotificationStyle.values)
+                  ListTile(
+                    key: ValueKey<String>(
+                      'session-notification-style-${style.preferenceValue}',
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    leading: Radio<FocusSessionNotificationStyle>(value: style),
+                    title: Text(
+                      style.label,
+                      style: TextStyle(
+                        color: selectedNotificationStyle == style
+                            ? FocusOraColors.textPrimary
+                            : FocusOraColors.textSecondary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    trailing: Icon(
+                      style == FocusSessionNotificationStyle.bigTimer
+                          ? Icons.timer_outlined
+                          : Icons.view_agenda_outlined,
+                      size: 18,
+                      color: FocusOraColors.secondary,
+                    ),
+                    onTap: () => unawaited(
+                      _selectNotificationStyle(context, ref, style),
+                    ),
                   ),
               ],
             ),
