@@ -215,7 +215,7 @@ class DashboardPage extends ConsumerWidget {
                         const Padding(
                           padding: EdgeInsets.only(bottom: 10),
                           child: Text(
-                            'TODAY’S FOCUS GOAL',
+                            'YOUR FOCUS HORIZON',
                             style: TextStyle(
                               color: FocusOraColors.textSecondary,
                               fontSize: 10,
@@ -622,7 +622,7 @@ class _TodayFocusCard extends StatelessWidget {
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'YOUR FOCUS HORIZON',
+                  'TODAY’S FOCUS GOAL',
                   style: TextStyle(
                     color: FocusOraColors.textSecondary,
                     fontSize: 10,
