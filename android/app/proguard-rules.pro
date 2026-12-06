@@ -1,3 +1,6 @@
+# Keep FocusOra's manifest-declared minute refresh receiver after shrinking.
+-keep class com.anshumank.focusora.BigTimerProgressReceiver { *; }
+
 # Keep flutter_local_notifications Android receivers and their reflected entry points.
 -keep class com.dexterous.flutterlocalnotifications.** { *; }
 
