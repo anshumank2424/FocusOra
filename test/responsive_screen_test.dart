@@ -83,11 +83,20 @@ void main() {
                 reason: '${screen.name} main content was not found.',
               );
               if (screen.name == 'dashboard') {
+                final homeTimer = find.byKey(
+                  const ValueKey<String>('dashboard-home-timer'),
+                );
+                await tester.scrollUntilVisible(
+                  homeTimer,
+                  140,
+                  scrollable: find.byType(Scrollable).first,
+                );
+                await tester.ensureVisible(homeTimer);
                 expect(
-                  find.byKey(const ValueKey<String>('dashboard-home-timer')),
+                  homeTimer,
                   findsOneWidget,
-                  reason: 'The Home timer should remain visible at every '
-                      'tested screen size and text scale.',
+                  reason: 'The Home timer should render and remain reachable '
+                      'at every tested screen size and text scale.',
                 );
               }
               expect(

@@ -293,11 +293,13 @@ void main() {
       find.byKey(const ValueKey<String>('focusora-brand-mark')),
       findsOneWidget,
     );
-    expect(find.text('YOUR FOCUS HORIZON'), findsOneWidget);
+
+    final dashboardScroll = find.byType(Scrollable).first;
+    expect(find.text('Good afternoon 👋'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Quick Start'),
       180,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: dashboardScroll,
     );
     expect(find.text('Quick Start'), findsOneWidget);
     expect(find.text('Pomodoro'), findsOneWidget);
@@ -306,10 +308,13 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Today’s Tasks'),
       220,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: dashboardScroll,
     );
-    await tester.pumpAndSettle();
     expect(find.text('Today’s Tasks'), findsOneWidget);
+
+    // Return to the top before opening a Quick Start card above the task list.
+    await tester.drag(dashboardScroll, const Offset(0, 900));
+    await tester.pumpAndSettle();
 
     final pomodoroCard = find.byKey(
       const ValueKey<String>('quick-start-pomodoro'),
@@ -317,7 +322,7 @@ void main() {
     await tester.scrollUntilVisible(
       pomodoroCard,
       180,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: dashboardScroll,
     );
     await tester.ensureVisible(pomodoroCard);
     await tester.pumpAndSettle();
