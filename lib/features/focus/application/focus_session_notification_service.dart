@@ -5,9 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'focus_session_controller.dart';
 import 'focus_session_end_alert_style.dart';
+import 'focus_session_notification_style.dart';
 
 export 'focus_session_end_alert_style.dart'
     show FocusSessionEndAlertStyle;
+export 'focus_session_notification_style.dart'
+    show FocusSessionNotificationStyle;
 export 'focus_session_notification_content.dart'
     show focusSessionPauseActionId, focusSessionResumeActionId,
         focusSessionStopActionId, focusSessionStartBreakActionId,
@@ -60,6 +63,10 @@ abstract interface class FocusSessionNotificationService {
 
   Future<void> setEndAlertStyle(FocusSessionEndAlertStyle style);
 
+  FocusSessionNotificationStyle get notificationStyle;
+
+  Future<void> setNotificationStyle(FocusSessionNotificationStyle style);
+
   Future<void> openEndAlertChannelSettings({
     required FocusSessionEndAlertStyle style,
   });
@@ -89,9 +96,14 @@ class NoopFocusSessionNotificationService
     implements FocusSessionNotificationService {
   FocusSessionEndAlertStyle _endAlertStyle =
       FocusSessionEndAlertStyle.defaultStyle;
+  FocusSessionNotificationStyle _notificationStyle =
+      FocusSessionNotificationStyle.defaultStyle;
 
   @override
   FocusSessionEndAlertStyle get endAlertStyle => _endAlertStyle;
+
+  @override
+  FocusSessionNotificationStyle get notificationStyle => _notificationStyle;
 
   @override
   String? get initializationError => null;
@@ -117,6 +129,11 @@ class NoopFocusSessionNotificationService
   @override
   Future<void> setEndAlertStyle(FocusSessionEndAlertStyle style) async {
     _endAlertStyle = style;
+  }
+
+  @override
+  Future<void> setNotificationStyle(FocusSessionNotificationStyle style) async {
+    _notificationStyle = style;
   }
 
   @override
@@ -173,6 +190,30 @@ class FocusSessionEndAlertStyleController
   Future<void> select(FocusSessionEndAlertStyle style) async {
     await ref.read(focusSessionNotificationServiceProvider).setEndAlertStyle(style);
     state = style;
+  }
+}
+
+final focusSessionNotificationStyleProvider =
+    NotifierProvider<FocusSessionNotificationStyleController,
+        FocusSessionNotificationStyle>(
+  FocusSessionNotificationStyleController.new,
+);
+
+class FocusSessionNotificationStyleController
+    extends Notifier<FocusSessionNotificationStyle> {
+  @override
+  FocusSessionNotificationStyle build() =>
+      ref.read(focusSessionNotificationServiceProvider).notificationStyle;
+
+  Future<void> select(FocusSessionNotificationStyle style) async {
+    final service = ref.read(focusSessionNotificationServiceProvider);
+    await service.setNotificationStyle(style);
+    state = style;
+
+    final session = ref.read(focusSessionProvider);
+    if (session.isRunning) {
+      await service.showOngoingSession(session: session);
+    }
   }
 }
 
