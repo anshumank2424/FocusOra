@@ -224,6 +224,10 @@ class DashboardPage extends ConsumerWidget {
                             ),
                           ),
                         ),
+                        _DashboardKeepAlive(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
                         const _SectionHeading(
                           title: 'Quick Start',
                           subtitle: 'Pick the rhythm that suits your work',
@@ -275,6 +279,9 @@ class DashboardPage extends ConsumerWidget {
                               ],
                             );
                           },
+                        ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 26),
                         Row(
@@ -557,6 +564,27 @@ class DashboardPage extends ConsumerWidget {
         );
       },
     );
+  }
+}
+
+class _DashboardKeepAlive extends StatefulWidget {
+  const _DashboardKeepAlive({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_DashboardKeepAlive> createState() => _DashboardKeepAliveState();
+}
+
+class _DashboardKeepAliveState extends State<_DashboardKeepAlive>
+    with AutomaticKeepAliveClientMixin<_DashboardKeepAlive> {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
 
