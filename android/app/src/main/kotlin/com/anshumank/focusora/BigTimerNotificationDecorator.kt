@@ -223,18 +223,6 @@ internal class BigTimerNotificationDecorator(private val context: Context) {
 
         private val LOCK = Any()
 
-        fun scheduleProgressUpdates(context: Context, notificationId: Int) {
-            val alarm = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
-                ?: return
-            val nextMinute = ((System.currentTimeMillis() / MINUTE_MS) + 1L) * MINUTE_MS
-            alarm.setInexactRepeating(
-                AlarmManager.RTC_WAKEUP,
-                nextMinute,
-                MINUTE_MS,
-                progressPendingIntent(context, notificationId),
-            )
-        }
-
         fun cancelProgressUpdates(context: Context, notificationId: Int) {
             val alarm = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
                 ?: return
