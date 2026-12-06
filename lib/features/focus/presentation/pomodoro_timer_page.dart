@@ -174,16 +174,38 @@ class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 30),
-                  SizedBox(
-                    width: double.infinity,
+                  const SizedBox(height: 24),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(18, 19, 18, 20),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: <Color>[
+                          Color(0xFF211936),
+                          Color(0xFF171523),
+                          Color(0xFF12111D),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(27),
+                      border: Border.all(
+                        color: FocusOraColors.secondary.withAlpha(42),
+                      ),
+                      boxShadow: <BoxShadow>[
+                        BoxShadow(
+                          color: FocusOraColors.primary.withAlpha(22),
+                          blurRadius: 26,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
                     child: Column(
                       children: <Widget>[
                         FocusOraHorizonVisual(
                           progress: progress,
                           height: 126,
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 7),
                         Text(
                           _timerLabel(session.mode),
                           style: const TextStyle(
@@ -194,7 +216,24 @@ class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
                         ),
                         const SizedBox(height: 9),
                         Text(
-                          _formatTime(session.remainingSeconds),
+                          session.mode == FocusMode.stopwatch
+                              ? 'TIME ELAPSED'
+                              : 'TIME REMAINING',
+                          key: const ValueKey<String>('pomodoro-time-label'),
+                          style: const TextStyle(
+                            color: FocusOraColors.secondary,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _formatTime(
+                            session.mode == FocusMode.stopwatch
+                                ? session.elapsedSeconds
+                                : session.remainingSeconds,
+                          ),
                           key: const ValueKey<String>('pomodoro-countdown'),
                           style: const TextStyle(
                             fontSize: 52,
@@ -206,7 +245,7 @@ class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 9),
+                        const SizedBox(height: 10),
                         Text(
                           _statusMessage(
                             session.mode,
@@ -221,10 +260,7 @@ class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
                         ),
                         const SizedBox(height: 8),
                         const FocusSessionNotificationHint(),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
+                        const SizedBox(height: 17),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: <Widget>[
@@ -282,6 +318,9 @@ class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
                         color: FocusOraColors.textPrimary,
                       ),
                     ],
+                  ),
+                      ],
+                    ),
                   ),
                   if (session.persistenceError != null) ...<Widget>[
                     const SizedBox(height: 11),
