@@ -703,20 +703,26 @@ class _FocusHeroCard extends StatelessWidget {
                   builder: (context, constraints) {
                     final timerFontSize =
                         (constraints.maxWidth * 0.19).clamp(48.0, 66.0);
-                    return Text(
-                      timerValue,
-                      key: const ValueKey<String>('dashboard-home-timer'),
-                      maxLines: 1,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: FocusOraColors.textPrimary,
-                        fontSize: timerFontSize,
-                        height: 1.0,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -2.2,
-                        fontFeatures: const <FontFeature>[
-                          FontFeature.tabularFigures(),
-                        ],
+                    return SizedBox(
+                      width: constraints.maxWidth,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          timerValue,
+                          key: const ValueKey<String>('dashboard-home-timer'),
+                          maxLines: 1,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: FocusOraColors.textPrimary,
+                            fontSize: timerFontSize,
+                            height: 1.0,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -2.2,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
                       ),
                     );
                   },
