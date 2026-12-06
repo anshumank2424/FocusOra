@@ -447,6 +447,8 @@ class DashboardPage extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
   ) async {
+    final router = GoRouter.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     final session = ref.read(focusSessionProvider);
     final hasUnfinishedSession =
         session.sessionStartedAtUtc != null && !session.isComplete;
@@ -457,20 +459,20 @@ class DashboardPage extends ConsumerWidget {
             .read(focusSessionProvider.notifier)
             .selectMode(FocusMode.pomodoro);
       } else if (session.isRunning) {
-        if (context.mounted) context.push('/focus');
+        if (context.mounted) router.push('/focus');
         return;
       }
 
       await startFocusSessionWithNotificationPermission(context, ref);
       if (!context.mounted) return;
       if (ref.read(focusSessionProvider).isRunning) {
-        context.push('/focus');
+        router.push('/focus');
       }
     } catch (error, stackTrace) {
       debugPrint('FocusOra could not start the Home session: $error');
       debugPrintStack(stackTrace: stackTrace);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           const SnackBar(
             content: Text('Could not start your focus session. Please try again.'),
           ),
