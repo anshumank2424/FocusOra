@@ -458,6 +458,7 @@ class DashboardPage extends ConsumerWidget {
         await ref
             .read(focusSessionProvider.notifier)
             .selectMode(FocusMode.pomodoro);
+        if (!context.mounted) return;
       } else if (session.isRunning) {
         if (context.mounted) router.push('/focus');
         return;
