@@ -224,6 +224,11 @@ class DashboardPage extends ConsumerWidget {
                             ),
                           ),
                         ),
+                        KeepAlive(
+                          keepAlive: true,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
                         const _SectionHeading(
                           title: 'Quick Start',
                           subtitle: 'Pick the rhythm that suits your work',
@@ -275,6 +280,9 @@ class DashboardPage extends ConsumerWidget {
                               ],
                             );
                           },
+                        ),
+                            ],
+                          ),
                         ),
                         Container(
                           width: double.infinity,
