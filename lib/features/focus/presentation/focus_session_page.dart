@@ -246,9 +246,12 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 9, 20, 28),
-              children: <Widget>[
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 9, 20, 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
                 Container(
                   padding: const EdgeInsets.fromLTRB(15, 13, 15, 8),
                   decoration: BoxDecoration(
@@ -377,10 +380,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                         child: Text(
                           session.mode == FocusMode.stopwatch
                               ? 'STOPWATCH'
-                              : session.mode.label.toUpperCase() +
-                                  ' · ' +
-                                  (session.durationSeconds ~/ 60).toString() +
-                                  ' MIN',
+                              : '${session.mode.label.toUpperCase()} · ${session.durationSeconds ~/ 60} MIN',
                           key: const ValueKey<String>('active-focus-mode'),
                           style: const TextStyle(
                             color: FocusOraColors.secondary,
@@ -556,7 +556,9 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                     height: 1.45,
                   ),
                 ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),

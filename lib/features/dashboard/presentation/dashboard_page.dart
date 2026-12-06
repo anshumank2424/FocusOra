@@ -253,7 +253,7 @@ class DashboardPage extends ConsumerWidget {
                                   const SizedBox(width: 10),
                                   const Expanded(
                                     child: Text(
-                                      'YOUR NEXT SESSION',
+                                      'YOUR FOCUS HORIZON',
                                       style: TextStyle(
                                         color: FocusOraColors.textSecondary,
                                         fontSize: 10,
