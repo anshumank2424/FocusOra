@@ -385,17 +385,18 @@ internal fun countdownChronometerBase(
 /** Small process-local receiver that updates only the existing ongoing notification. */
 class BigTimerProgressReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
+        val incoming = intent ?: return
         val appContext = context.applicationContext
         val decorator = BigTimerNotificationDecorator(appContext)
 
         try {
-            when (intent?.action) {
+            when (incoming.action) {
                 BigTimerNotificationDecorator.ACTION_PROGRESS_TICK -> {
                     decorator.refreshProgress()
                 }
 
                 BigTimerNotificationDecorator.ACTION_SESSION_END -> {
-                    val expectedEnd = intent.getLongExtra(
+                    val expectedEnd = incoming.getLongExtra(
                         BigTimerNotificationDecorator.EXTRA_END_EPOCH_MS,
                         -1L,
                     )
