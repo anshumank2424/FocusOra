@@ -82,6 +82,14 @@ void main() {
                 findsAtLeastNWidgets(1),
                 reason: '${screen.name} main content was not found.',
               );
+              if (screen.name == 'dashboard') {
+                expect(
+                  find.byKey(const ValueKey<String>('dashboard-home-timer')),
+                  findsOneWidget,
+                  reason: 'The Home timer should remain visible at every '
+                      'tested screen size and text scale.',
+                );
+              }
               expect(
                 tester.takeException(),
                 isNull,

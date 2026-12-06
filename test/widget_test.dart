@@ -173,6 +173,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Home hero starts the default Pomodoro session', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('dashboard-home-timer')),
+      findsOneWidget,
+    );
+    expect(find.text('25:00'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('dashboard-primary-focus-action')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('active-focus-countdown')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Home remains free of layout overflows on a narrow phone',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(320, 640);
