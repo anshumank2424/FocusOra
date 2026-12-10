@@ -575,6 +575,7 @@ class _FlipDigitFace extends StatelessWidget {
         ),
       ],
     );
+    final textHeight = fontSize * 1.15;
 
     return Expanded(
       child: ClipRect(
@@ -582,8 +583,16 @@ class _FlipDigitFace extends StatelessWidget {
           color: upper
               ? const Color(0x1FFFFFFF)
               : const Color(0x14000000),
-          child: Center(
-            child: Text(value, style: style),
+          child: OverflowBox(
+            minHeight: textHeight,
+            maxHeight: textHeight,
+            alignment: upper
+                ? Alignment.bottomCenter
+                : Alignment.topCenter,
+            child: SizedBox(
+              height: textHeight,
+              child: Center(child: Text(value, style: style)),
+            ),
           ),
         ),
       ),
@@ -827,8 +836,8 @@ class FocusBottomAction extends StatelessWidget {
   }
 }
 
-class _HeaderIconButton extends StatelessWidget {
-  const _HeaderIconButton({
+class FocusHeaderIconButton extends StatelessWidget {
+  const FocusHeaderIconButton({
     super.key,
     required this.icon,
     required this.tooltip,
