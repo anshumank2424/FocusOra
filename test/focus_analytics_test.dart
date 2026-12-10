@@ -68,11 +68,13 @@ void main() {
         mode: FocusMode.pomodoro,
         completedAt: DateTime(2026, 12, 10, 12),
         seconds: 10 * 60,
+        taskCategory: 'Pomodoro',
       ),
       _record(
         mode: FocusMode.deepFocus,
         completedAt: DateTime(2026, 12, 5, 12),
         seconds: 20 * 60,
+        taskCategory: 'Deep Focus',
       ),
       _record(
         mode: FocusMode.custom,
@@ -383,6 +385,7 @@ FocusSessionRecord _record({
   required FocusMode mode,
   required DateTime completedAt,
   required int seconds,
+  String? taskCategory,
 }) {
   final completedUtc = completedAt.toUtc();
   return FocusSessionRecord(
@@ -392,5 +395,6 @@ FocusSessionRecord _record({
     durationSeconds: seconds,
     targetDurationSeconds:
         mode.isCountdown ? mode.defaultDurationSeconds : 0,
+    taskCategory: taskCategory,
   );
 }
