@@ -5,6 +5,7 @@ import 'package:focusora/app/focusora_app.dart';
 import 'package:focusora/features/focus/application/focus_session_controller.dart';
 import 'package:focusora/features/focus/application/focus_session_notification_service.dart';
 import 'package:focusora/core/widgets/focusora_horizon_visual.dart';
+import 'package:focusora/features/focus/presentation/focus_clock_components.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _PermissionDeniedNotificationService
@@ -14,6 +15,53 @@ class _PermissionDeniedNotificationService
 }
 
 void main() {
+  testWidgets('Cosmic Focus backdrop paints without a layout exception',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(411, 891);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: CosmicFocusBackdrop(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(CosmicFocusBackdrop), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Flip clock animates individual digits when time changes',
+      (tester) async {
+    Widget buildClock(int seconds) {
+      return MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 360,
+              child: FlipClock(seconds: seconds),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildClock(60));
+    expect(find.byType(FlipClock), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(buildClock(59));
+    await tester.pump(const Duration(milliseconds: 180));
+    expect(find.byType(FlipClock), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Focus screen exposes four session alert settings', (tester) async {
     final service = NoopFocusSessionNotificationService();
     await tester.pumpWidget(
