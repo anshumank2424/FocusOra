@@ -45,7 +45,9 @@ class FocusOraBottomNavigation extends StatelessWidget {
             labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
             animationDuration: const Duration(milliseconds: 220),
             onDestinationSelected: (index) {
-              if (index != currentIndex) context.go(_destinations[index]);
+              // History is nested under the Focus destination. Re-selecting
+              // Focus from history must still navigate to the live focus screen.
+              context.go(_destinations[index]);
             },
             destinations: const <NavigationDestination>[
               NavigationDestination(
