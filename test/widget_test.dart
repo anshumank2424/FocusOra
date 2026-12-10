@@ -413,11 +413,8 @@ void main() {
     final thirtyDayFilter = find.byKey(
       const ValueKey<String>('analytics-period-30'),
     );
-    await tester.scrollUntilVisible(
-      thirtyDayFilter,
-      180,
-      scrollable: analyticsScroll,
-    );
+    await tester.drag(analyticsScroll, const Offset(0, 1600));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(thirtyDayFilter);
     await tester.tap(thirtyDayFilter);
     await tester.pumpAndSettle();
