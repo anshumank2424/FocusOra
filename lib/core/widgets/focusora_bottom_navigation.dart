@@ -11,7 +11,12 @@ class FocusOraBottomNavigation extends StatelessWidget {
 
   final int currentIndex;
 
-  static const _destinations = <String>['/home', '/history', '/analytics'];
+  static const _destinations = <String>[
+    '/home',
+    '/focus',
+    '/analytics',
+    '/settings',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -19,44 +24,52 @@ class FocusOraBottomNavigation extends StatelessWidget {
       decoration: BoxDecoration(
         color: FocusOraColors.background,
         border: Border(
-          top: BorderSide(color: Colors.white.withAlpha(18), width: 1),
+          top: BorderSide(color: Colors.white.withAlpha(14), width: 1),
         ),
       ),
       child: SafeArea(
         top: false,
-        child: NavigationBar(
-          key: const ValueKey<String>('focusora-bottom-navigation'),
-          selectedIndex: currentIndex,
-          height: 74,
-          elevation: 0,
-          shadowColor: Colors.transparent,
-          backgroundColor: FocusOraColors.background,
-          indicatorColor: FocusOraColors.primary.withAlpha(58),
-          indicatorShape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 5, 8, 3),
+          child: NavigationBar(
+            key: const ValueKey<String>('focusora-bottom-navigation'),
+            selectedIndex: currentIndex,
+            height: 72,
+            elevation: 0,
+            shadowColor: Colors.transparent,
+            backgroundColor: FocusOraColors.background,
+            indicatorColor: FocusOraColors.primary.withAlpha(54),
+            indicatorShape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            animationDuration: const Duration(milliseconds: 220),
+            onDestinationSelected: (index) {
+              if (index != currentIndex) context.go(_destinations[index]);
+            },
+            destinations: const <NavigationDestination>[
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded),
+                label: 'Home',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.track_changes_outlined),
+                selectedIcon: Icon(Icons.track_changes_rounded),
+                label: 'Focus',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.bar_chart_outlined),
+                selectedIcon: Icon(Icons.bar_chart_rounded),
+                label: 'Analytics',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.settings_outlined),
+                selectedIcon: Icon(Icons.settings_rounded),
+                label: 'Settings',
+              ),
+            ],
           ),
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          animationDuration: const Duration(milliseconds: 220),
-          onDestinationSelected: (index) {
-            if (index != currentIndex) context.go(_destinations[index]);
-          },
-          destinations: const <NavigationDestination>[
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'Home',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.play_circle_outline_rounded),
-              selectedIcon: Icon(Icons.play_circle_fill_rounded),
-              label: 'Sessions',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.bar_chart_outlined),
-              selectedIcon: Icon(Icons.bar_chart_rounded),
-              label: 'Analytics',
-            ),
-          ],
         ),
       ),
     );
