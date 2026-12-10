@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focusora_horizon_visual.dart';
+import '../../../core/widgets/focusora_bottom_navigation.dart';
 import '../../tasks/domain/focus_task.dart';
 import '../../tasks/domain/focus_task_repository.dart';
 import '../application/focus_session_controller.dart';
@@ -589,6 +590,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           ),
         ),
       ),
+      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 1),
     );
   }
 
