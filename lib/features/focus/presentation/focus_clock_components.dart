@@ -23,6 +23,10 @@ class _CosmicFocusPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     final bounds = Offset.zero & size;
+    final w = size.width;
+    final h = size.height;
+
+    // Deep night sky with a purple horizon glow.
     canvas.drawRect(
       bounds,
       Paint()
@@ -30,272 +34,177 @@ class _CosmicFocusPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: <Color>[
-            Color(0xFF050615),
-            Color(0xFF0D1030),
-            Color(0xFF17113D),
-            Color(0xFF08091D),
-            Color(0xFF080711),
+            Color(0xFF03040F),
+            Color(0xFF080B22),
+            Color(0xFF171039),
+            Color(0xFF11102D),
+            Color(0xFF09091B),
           ],
-          stops: <double>[0, 0.25, 0.48, 0.72, 1],
+          stops: <double>[0, 0.24, 0.48, 0.70, 1],
         ).createShader(bounds),
     );
 
-    final galaxyCenter = Offset(size.width * 0.53, size.height * 0.30);
-    final galaxyRect = Rect.fromCenter(
-      center: galaxyCenter,
-      width: size.width * 1.05,
-      height: size.height * 0.48,
+    // Nebula clouds: overlapping soft colour fields create depth without
+    // external image assets, shaders, particle loops or runtime animation.
+    _drawNebula(
+      canvas,
+      Rect.fromCenter(
+        center: Offset(w * 0.18, h * 0.34),
+        width: w * 0.78,
+        height: h * 0.42,
+      ),
+      const <Color>[
+        Color(0x3F7B35D8),
+        Color(0x20614AB6),
+        Colors.transparent,
+      ],
     );
-    canvas.drawOval(
-      galaxyRect,
-      Paint()
-        ..shader = RadialGradient(
-          colors: <Color>[
-            const Color(0xFFB24BFF).withAlpha(55),
-            const Color(0xFF6244B8).withAlpha(34),
-            const Color(0xFF17204D).withAlpha(12),
-            Colors.transparent,
-          ],
-          stops: const <double>[0, 0.38, 0.72, 1],
-        ).createShader(galaxyRect)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 24),
+    _drawNebula(
+      canvas,
+      Rect.fromCenter(
+        center: Offset(w * 0.77, h * 0.29),
+        width: w * 0.74,
+        height: h * 0.48,
+      ),
+      const <Color>[
+        Color(0x347C45CF),
+        Color(0x24455EAC),
+        Colors.transparent,
+      ],
+    );
+    _drawNebula(
+      canvas,
+      Rect.fromCenter(
+        center: Offset(w * 0.52, h * 0.43),
+        width: w * 0.82,
+        height: h * 0.30,
+      ),
+      const <Color>[
+        Color(0x3CB34CF2),
+        Color(0x1F7449D6),
+        Colors.transparent,
+      ],
     );
 
+    // Milky Way band, tilted diagonally across the upper sky.
     canvas.save();
-    canvas.translate(galaxyCenter.dx, galaxyCenter.dy);
-    canvas.rotate(-0.43);
-    canvas.translate(-galaxyCenter.dx, -galaxyCenter.dy);
-    final milkyWay = Rect.fromCenter(
-      center: galaxyCenter,
-      width: size.width * 1.25,
-      height: size.height * 0.12,
+    canvas.translate(w * 0.52, h * 0.31);
+    canvas.rotate(-0.48);
+    final milkyWayRect = Rect.fromCenter(
+      center: Offset.zero,
+      width: w * 1.42,
+      height: h * 0.15,
     );
     canvas.drawOval(
-      milkyWay,
+      milkyWayRect,
       Paint()
-        ..shader = LinearGradient(
+        ..shader = const LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
           colors: <Color>[
             Colors.transparent,
-            const Color(0xFF8F85D9).withAlpha(13),
-            const Color(0xFFB9A5FF).withAlpha(38),
-            const Color(0xFF8F70D5).withAlpha(20),
+            Color(0x167D72BC),
+            Color(0x397D73B8),
+            Color(0x52D7C2FF),
+            Color(0x277C71B9),
             Colors.transparent,
           ],
-          stops: const <double>[0, 0.2, 0.52, 0.78, 1],
-        ).createShader(milkyWay)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
+          stops: <double>[0, 0.17, 0.36, 0.53, 0.76, 1],
+        ).createShader(milkyWayRect)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 20),
     );
-    for (var band = 0; band < 4; band++) {
+    for (var band = 0; band < 7; band++) {
+      final y = (band - 3) * h * 0.012;
       final bandRect = Rect.fromCenter(
-        center: Offset(
-          galaxyCenter.dx,
-          galaxyCenter.dy + band * size.height * 0.017,
-        ),
-        width: size.width * 0.82,
-        height: size.height * 0.008,
+        center: Offset(0, y),
+        width: w * (1.05 - band * 0.025),
+        height: h * 0.009,
       );
       canvas.drawOval(
         bandRect,
         Paint()
-          ..color = const Color(0xFFC7BCFF).withAlpha(8 + band * 3)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+          ..color = const Color(0xFFE4D9FF).withAlpha(5 + band % 3 * 3)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
       );
     }
     canvas.restore();
 
-    final auroraLeft = Rect.fromCircle(
-      center: Offset(size.width * 0.10, size.height * 0.43),
-      radius: size.width * 0.38,
+    // Distant blue-violet aurora haze on both sides of the sky.
+    _drawNebula(
+      canvas,
+      Rect.fromCircle(
+        center: Offset(w * 0.04, h * 0.49),
+        radius: w * 0.35,
+      ),
+      const <Color>[
+        Color(0x2546B6C0),
+        Color(0x247D52C8),
+        Colors.transparent,
+      ],
     );
-    final auroraRight = Rect.fromCircle(
-      center: Offset(size.width * 0.92, size.height * 0.40),
-      radius: size.width * 0.34,
-    );
-    canvas.drawOval(
-      auroraLeft,
-      Paint()
-        ..shader = RadialGradient(
-          colors: <Color>[
-            const Color(0xFF49B8AE).withAlpha(31),
-            const Color(0xFF7357D9).withAlpha(21),
-            Colors.transparent,
-          ],
-        ).createShader(auroraLeft)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 22),
-    );
-    canvas.drawOval(
-      auroraRight,
-      Paint()
-        ..shader = RadialGradient(
-          colors: <Color>[
-            const Color(0xFF4B9CC7).withAlpha(23),
-            const Color(0xFF8855C9).withAlpha(25),
-            Colors.transparent,
-          ],
-        ).createShader(auroraRight)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 24),
+    _drawNebula(
+      canvas,
+      Rect.fromCircle(
+        center: Offset(w * 0.97, h * 0.46),
+        radius: w * 0.34,
+      ),
+      const <Color>[
+        Color(0x284C9CC7),
+        Color(0x287D52C8),
+        Colors.transparent,
+      ],
     );
 
-    // Deterministic static star field. No timers, particles or image assets.
-    for (var index = 0; index < 94; index++) {
-      final x = ((index * 37) % 101) / 100 * size.width;
-      final y = ((index * 61 + 11) % 433) / 1000 * size.height;
-      final radius = index % 17 == 0 ? 1.65 : index % 5 == 0 ? 1.05 : 0.58;
-      final alpha = index % 3 == 0 ? 165 : 100;
+    // A restrained, deterministic star field. Bright stars receive a soft
+    // halo and four-point glint; all positions are stable between frames.
+    for (var index = 0; index < 82; index++) {
+      final x = ((index * 37 + 19) % 103) / 102 * w;
+      final y = 0.035 * h + ((index * 61 + 23) % 509) / 509 * h * 0.54;
+      final radius = index % 19 == 0
+          ? 1.65
+          : index % 7 == 0
+              ? 1.1
+              : 0.52;
+      final star = Offset(x, y);
+      if (index % 19 == 0) {
+        canvas.drawCircle(
+          star,
+          radius * 4.2,
+          Paint()
+            ..color = const Color(0xFFB99BFF).withAlpha(36)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+        );
+      }
       canvas.drawCircle(
-        Offset(x, y),
+        star,
         radius,
-        Paint()..color = const Color(0xFFE9E2FF).withAlpha(alpha),
+        Paint()
+          ..color = const Color(0xFFF3EDFF)
+              .withAlpha(index % 4 == 0 ? 190 : 105),
       );
-      if (index % 17 == 0) {
-        final star = Offset(x, y);
-        final flare = Paint()
-          ..color = const Color(0xFFDCCBFF).withAlpha(85)
+      if (index % 19 == 0) {
+        final glint = Paint()
+          ..color = const Color(0xFFE6D5FF).withAlpha(125)
           ..strokeWidth = 0.7;
         canvas.drawLine(
-          star.translate(-4, 0),
-          star.translate(4, 0),
-          flare,
+          star.translate(-4.5, 0),
+          star.translate(4.5, 0),
+          glint,
         );
         canvas.drawLine(
-          star.translate(0, -4),
-          star.translate(0, 4),
-          flare,
+          star.translate(0, -4.5),
+          star.translate(0, 4.5),
+          glint,
         );
       }
     }
 
-    final horizonY = size.height * 0.525;
-    final sunCenter = Offset(size.width * 0.5, horizonY);
-    final sunBounds = Rect.fromCircle(
-      center: sunCenter,
-      radius: size.width * 0.10,
-    );
-    canvas.drawCircle(
-      sunCenter,
-      size.width * 0.32,
-      Paint()
-        ..shader = RadialGradient(
-          colors: <Color>[
-            const Color(0xFFDCA4FF).withAlpha(35),
-            const Color(0xFF9D4BFF).withAlpha(28),
-            Colors.transparent,
-          ],
-        ).createShader(
-          Rect.fromCircle(center: sunCenter, radius: size.width * 0.32),
-        )
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
-    );
-    canvas.drawCircle(
-      sunCenter,
-      size.width * 0.095,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[
-            Color(0xFFFFE4FF),
-            Color(0xFFE6B8FF),
-            Color(0xFF9C52EE),
-          ],
-        ).createShader(sunBounds),
-    );
+    const horizonYFactor = 0.555;
+    final horizonY = h * horizonYFactor;
 
-    final orbitRect = Rect.fromCenter(
-      center: Offset(size.width * 0.5, size.height * 0.455),
-      width: size.width * 0.78,
-      height: size.height * 0.47,
-    );
-    final orbitPath = Path()..addArc(orbitRect, math.pi, math.pi);
-    canvas.drawPath(
-      orbitPath,
-      Paint()
-        ..color = const Color(0xFFAA63FF).withAlpha(90)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 12
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 11),
-    );
-    canvas.drawPath(
-      orbitPath,
-      Paint()
-        ..shader = const LinearGradient(
-          colors: <Color>[
-            Color(0xFF7D54C9),
-            Color(0xFFE6BEFF),
-            Color(0xFF8F50DD),
-          ],
-        ).createShader(orbitRect)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5,
-    );
-
-    canvas.save();
-    canvas.translate(size.width * 0.5, size.height * 0.46);
-    canvas.rotate(-0.18);
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset.zero,
-        width: size.width * 0.96,
-        height: size.height * 0.20,
-      ),
-      Paint()
-        ..color = const Color(0xFFBD82FF).withAlpha(74)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.3
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
-    );
-    canvas.restore();
-
-    final farMountains = Path()
-      ..moveTo(0, horizonY + size.height * 0.05)
-      ..lineTo(size.width * 0.10, horizonY - size.height * 0.025)
-      ..lineTo(size.width * 0.20, horizonY + size.height * 0.035)
-      ..lineTo(size.width * 0.29, horizonY - size.height * 0.005)
-      ..lineTo(size.width * 0.40, horizonY + size.height * 0.04)
-      ..lineTo(size.width * 0.52, horizonY + size.height * 0.015)
-      ..lineTo(size.width * 0.66, horizonY + size.height * 0.055)
-      ..lineTo(size.width * 0.79, horizonY - size.height * 0.035)
-      ..lineTo(size.width * 0.89, horizonY + size.height * 0.025)
-      ..lineTo(size.width, horizonY - size.height * 0.005)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(
-      farMountains,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[Color(0xFF25254B), Color(0xFF101329)],
-        ).createShader(bounds),
-    );
-
-    final nearMountains = Path()
-      ..moveTo(0, horizonY + size.height * 0.14)
-      ..lineTo(size.width * 0.08, horizonY + size.height * 0.075)
-      ..lineTo(size.width * 0.18, horizonY + size.height * 0.14)
-      ..lineTo(size.width * 0.30, horizonY + size.height * 0.105)
-      ..lineTo(size.width * 0.41, horizonY + size.height * 0.16)
-      ..lineTo(size.width * 0.55, horizonY + size.height * 0.12)
-      ..lineTo(size.width * 0.68, horizonY + size.height * 0.17)
-      ..lineTo(size.width * 0.83, horizonY + size.height * 0.10)
-      ..lineTo(size.width, horizonY + size.height * 0.13)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(
-      nearMountains,
-      Paint()..color = const Color(0xFF0B0D22).withAlpha(250),
-    );
-
-    final waterRect = Rect.fromLTWH(
-      0,
-      horizonY + size.height * 0.13,
-      size.width,
-      size.height - horizonY - size.height * 0.13,
-    );
+    // Lake base is laid down before the mountains so the silhouettes sit
+    // naturally in front of the water instead of being painted over by it.
+    final waterRect = Rect.fromLTWH(0, horizonY, w, h - horizonY);
     canvas.drawRect(
       waterRect,
       Paint()
@@ -303,63 +212,284 @@ class _CosmicFocusPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: <Color>[
-            Color(0xFF161638),
-            Color(0xFF0C102B),
-            Color(0xFF08091C),
+            Color(0xFF1A173B),
+            Color(0xFF10142F),
+            Color(0xFF0A0E24),
+            Color(0xFF080A1B),
           ],
+          stops: <double>[0, 0.23, 0.65, 1],
         ).createShader(waterRect),
     );
 
-    final reflectionGlow = Rect.fromCenter(
-      center: Offset(size.width * 0.5, horizonY + size.height * 0.20),
-      width: size.width * 0.44,
-      height: size.height * 0.22,
+    // Soft light trail on the water, narrowing toward the horizon.
+    final reflectionRect = Rect.fromCenter(
+      center: Offset(w * 0.5, horizonY + h * 0.18),
+      width: w * 0.54,
+      height: h * 0.31,
     );
     canvas.drawOval(
-      reflectionGlow,
+      reflectionRect,
       Paint()
-        ..shader = RadialGradient(
+        ..shader = const RadialGradient(
           colors: <Color>[
-            const Color(0xFFD59CFF).withAlpha(49),
-            const Color(0xFF9E60FF).withAlpha(23),
+            Color(0x43D8A7FF),
+            Color(0x229A64E9),
             Colors.transparent,
           ],
-        ).createShader(reflectionGlow)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16),
+          stops: <double>[0, 0.44, 1],
+        ).createShader(reflectionRect)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 19),
     );
-
-    final reflection = Paint()
-      ..color = const Color(0xFFD8C1FF).withAlpha(28)
-      ..strokeWidth = 1.1;
-    for (var index = 0; index < 16; index++) {
-      final y = horizonY + size.height * (0.15 + index * 0.023);
-      final halfWidth = size.width * (0.06 + index * 0.022);
-      final centerShift = math.sin(index * 0.7) * size.width * 0.012;
-      canvas.drawLine(
-        Offset(size.width * 0.5 - halfWidth + centerShift, y),
-        Offset(size.width * 0.5 + halfWidth + centerShift, y),
-        reflection,
+    for (var index = 0; index < 27; index++) {
+      final depth = index / 26;
+      final y = horizonY + h * (0.025 + depth * 0.36);
+      final halfWidth = w * (0.025 + depth * 0.245);
+      final centerShift = math.sin(index * 0.73) * w * (0.004 + depth * 0.012);
+      final shimmer = index % 4 == 0 ? 42 : 23;
+      final ripple = Path()
+        ..moveTo(w * 0.5 - halfWidth + centerShift, y)
+        ..quadraticBezierTo(
+          w * 0.5 + centerShift,
+          y + math.sin(index * 0.9) * 1.7,
+          w * 0.5 + halfWidth + centerShift,
+          y,
+        );
+      canvas.drawPath(
+        ripple,
+        Paint()
+          ..color = const Color(0xFFDCCBFF).withAlpha(shimmer)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = index % 5 == 0 ? 1.35 : 0.75
+          ..strokeCap = StrokeCap.round,
       );
     }
 
-    final foreground = Path()
-      ..moveTo(0, size.height * 0.90)
-      ..lineTo(size.width * 0.07, size.height * 0.85)
-      ..lineTo(size.width * 0.11, size.height * 0.90)
-      ..lineTo(size.width * 0.17, size.height * 0.86)
-      ..lineTo(size.width * 0.24, size.height * 0.93)
-      ..lineTo(size.width * 0.34, size.height * 0.90)
-      ..lineTo(size.width * 0.48, size.height * 0.95)
-      ..lineTo(size.width * 0.61, size.height * 0.91)
-      ..lineTo(size.width * 0.74, size.height * 0.95)
-      ..lineTo(size.width * 0.88, size.height * 0.88)
-      ..lineTo(size.width, size.height * 0.91)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
+    // Sunrise and its diffuse violet halo.
+    final sunCenter = Offset(w * 0.5, horizonY + 1);
+    final sunGlowRect = Rect.fromCircle(
+      center: sunCenter,
+      radius: w * 0.31,
+    );
+    canvas.drawCircle(
+      sunCenter,
+      w * 0.31,
+      Paint()
+        ..shader = const RadialGradient(
+          colors: <Color>[
+            Color(0x55F0BDFF),
+            Color(0x289B5BEF),
+            Colors.transparent,
+          ],
+          stops: <double>[0, 0.42, 1],
+        ).createShader(sunGlowRect)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 20),
+    );
+    final sunRadius = w * 0.087;
+    final sunRect = Rect.fromCircle(center: sunCenter, radius: sunRadius);
+    canvas.drawCircle(
+      sunCenter,
+      sunRadius,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            Color(0xFFFFE8FF),
+            Color(0xFFF0BFFF),
+            Color(0xFFC779FF),
+          ],
+        ).createShader(sunRect),
+    );
+
+    // Large luminous orbital arch, plus a tilted orbit line and a small
+    // travelling highlight fixed on the arc (no animated particle system).
+    final orbitalArch = Path()
+      ..moveTo(w * 0.16, h * 0.675)
+      ..cubicTo(
+        w * 0.22,
+        h * 0.32,
+        w * 0.34,
+        h * 0.205,
+        w * 0.5,
+        h * 0.205,
+      )
+      ..cubicTo(
+        w * 0.66,
+        h * 0.205,
+        w * 0.78,
+        h * 0.32,
+        w * 0.84,
+        h * 0.675,
+      );
+    canvas.drawPath(
+      orbitalArch,
+      Paint()
+        ..color = const Color(0xFFB76DFF).withAlpha(112)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 15
+        ..strokeCap = StrokeCap.round
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13),
+    );
+    canvas.drawPath(
+      orbitalArch,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: <Color>[
+            Color(0xFF8D70E8),
+            Color(0xFFE9C7FF),
+            Color(0xFFFFD8FF),
+            Color(0xFF9C66E8),
+          ],
+        ).createShader(bounds)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.7
+        ..strokeCap = StrokeCap.round,
+    );
+
+    final orbitalMetrics = orbitalArch.computeMetrics().toList(growable: false);
+    if (orbitalMetrics.isNotEmpty) {
+      final tangent = orbitalMetrics.first.tangentForOffset(
+        orbitalMetrics.first.length * 0.79,
+      );
+      if (tangent != null) {
+        final bead = tangent.position;
+        canvas.drawCircle(
+          bead,
+          11,
+          Paint()
+            ..color = const Color(0xFFE8B9FF).withAlpha(130)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 11),
+        );
+        canvas.drawCircle(
+          bead,
+          4.8,
+          Paint()
+            ..shader = const RadialGradient(
+              colors: <Color>[
+                Color(0xFFFFFFFF),
+                Color(0xFFECCAFF),
+                Color(0xFFB66CFF),
+              ],
+            ).createShader(Rect.fromCircle(center: bead, radius: 5)),
+        );
+      }
+    }
+
+    // A second, faint orbital ring adds the layered celestial composition.
+    canvas.save();
+    canvas.translate(w * 0.5, h * 0.47);
+    canvas.rotate(-0.19);
+    final ellipse = Rect.fromCenter(
+      center: Offset.zero,
+      width: w * 0.96,
+      height: h * 0.205,
+    );
+    canvas.drawOval(
+      ellipse,
+      Paint()
+        ..color = const Color(0xFFCC9AFF).withAlpha(76)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.35
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.8),
+    );
+    canvas.restore();
+
+    // Distant mountains are split left/right to leave a clear opening around
+    // the sun and lake centre, matching the reference's valley composition.
+    final farLeft = Path()
+      ..moveTo(0, horizonY + h * 0.015)
+      ..lineTo(w * 0.075, horizonY - h * 0.095)
+      ..lineTo(w * 0.17, horizonY - h * 0.018)
+      ..lineTo(w * 0.255, horizonY - h * 0.078)
+      ..lineTo(w * 0.355, horizonY + h * 0.035)
+      ..lineTo(w * 0.445, horizonY + h * 0.105)
+      ..lineTo(w * 0.445, h)
+      ..lineTo(0, h)
+      ..close();
+    final farRight = Path()
+      ..moveTo(w, horizonY + h * 0.015)
+      ..lineTo(w * 0.925, horizonY - h * 0.095)
+      ..lineTo(w * 0.83, horizonY - h * 0.018)
+      ..lineTo(w * 0.745, horizonY - h * 0.078)
+      ..lineTo(w * 0.645, horizonY + h * 0.035)
+      ..lineTo(w * 0.555, horizonY + h * 0.105)
+      ..lineTo(w * 0.555, h)
+      ..lineTo(w, h)
+      ..close();
+    final mountainPaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: <Color>[
+          Color(0xFF30305B),
+          Color(0xFF171A3A),
+          Color(0xFF0D1129),
+        ],
+      ).createShader(bounds);
+    canvas.drawPath(farLeft, mountainPaint);
+    canvas.drawPath(farRight, mountainPaint);
+
+    // Closer, darker slopes overlap the lake edges and create foreground depth.
+    final nearLeft = Path()
+      ..moveTo(0, horizonY + h * 0.17)
+      ..lineTo(w * 0.075, horizonY + h * 0.105)
+      ..lineTo(w * 0.16, horizonY + h * 0.165)
+      ..lineTo(w * 0.245, horizonY + h * 0.125)
+      ..lineTo(w * 0.335, horizonY + h * 0.225)
+      ..lineTo(w * 0.39, horizonY + h * 0.25)
+      ..lineTo(w * 0.39, h)
+      ..lineTo(0, h)
+      ..close();
+    final nearRight = Path()
+      ..moveTo(w, horizonY + h * 0.17)
+      ..lineTo(w * 0.925, horizonY + h * 0.105)
+      ..lineTo(w * 0.84, horizonY + h * 0.165)
+      ..lineTo(w * 0.755, horizonY + h * 0.125)
+      ..lineTo(w * 0.665, horizonY + h * 0.225)
+      ..lineTo(w * 0.61, horizonY + h * 0.25)
+      ..lineTo(w * 0.61, h)
+      ..lineTo(w, h)
       ..close();
     canvas.drawPath(
-      foreground,
-      Paint()..color = const Color(0xFF080817),
+      nearLeft,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[Color(0xFF171936), Color(0xFF080B1C)],
+        ).createShader(bounds),
+    );
+    canvas.drawPath(
+      nearRight,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[Color(0xFF171936), Color(0xFF080B1C)],
+        ).createShader(bounds),
+    );
+
+    // A fine horizon highlight separates the still water from the valley.
+    canvas.drawLine(
+      Offset(0, horizonY),
+      Offset(w, horizonY),
+      Paint()
+        ..color = const Color(0xFFC7A4FF).withAlpha(48)
+        ..strokeWidth = 1,
+    );
+  }
+
+  void _drawNebula(Canvas canvas, Rect rect, List<Color> colors) {
+    canvas.drawOval(
+      rect,
+      Paint()
+        ..shader = RadialGradient(
+          colors: colors,
+          stops: const <double>[0, 0.58, 1],
+        ).createShader(rect)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 25),
     );
   }
 
@@ -403,6 +533,7 @@ class FlipClock extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
                   ':',
+                  textScaler: TextScaler.noScaling,
                   style: TextStyle(
                     color: FocusOraColors.textPrimary,
                     fontSize: isCompact ? 54 : 66,
@@ -443,16 +574,27 @@ class _FlipClockGroup extends StatelessWidget {
     return Container(
       width: digits.length > 2 ? 188 : 140,
       height: height,
-      padding: const EdgeInsets.fromLTRB(8, 7, 8, 4),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: const Color(0xB51B1935),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            Color(0xD02C2850),
+            Color(0xD0191734),
+            Color(0xE10D0C20),
+          ],
+        ),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFB98DFF).withAlpha(112)),
+        border: Border.all(
+          color: const Color(0xFFD2A8FF).withAlpha(126),
+          width: 1.15,
+        ),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: FocusOraColors.primary.withAlpha(38),
-            blurRadius: 17,
-            offset: const Offset(0, 5),
+            color: FocusOraColors.primary.withAlpha(52),
+            blurRadius: 19,
+            offset: const Offset(0, 6),
           ),
           const BoxShadow(
             color: Color(0x441B1740),
@@ -480,8 +622,8 @@ class _FlipClockGroup extends StatelessWidget {
             ),
           ),
           Container(
-            height: 1,
-            color: const Color(0xFF050511).withAlpha(180),
+            height: 1.2,
+            color: const Color(0xFF070715).withAlpha(235),
           ),
           const SizedBox(height: 3),
           Row(
@@ -495,6 +637,7 @@ class _FlipClockGroup extends StatelessWidget {
               const SizedBox(width: 5),
               Text(
                 label,
+                textScaler: TextScaler.noScaling,
                 style: const TextStyle(
                   color: FocusOraColors.textSecondary,
                   fontSize: 9,
@@ -510,7 +653,7 @@ class _FlipClockGroup extends StatelessWidget {
   }
 }
 
-class _FlipClockDigit extends StatelessWidget {
+class _FlipClockDigit extends StatefulWidget {
   const _FlipClockDigit({
     required this.value,
     required this.fontSize,
@@ -520,106 +663,211 @@ class _FlipClockDigit extends StatelessWidget {
   final double fontSize;
 
   @override
-  Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 440),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, animation) {
-        return AnimatedBuilder(
-          animation: animation,
-          child: child,
-          builder: (context, child) {
-            final angle = (1 - animation.value) * math.pi / 2;
-            return Transform(
-              alignment: Alignment.center,
-              transform: Matrix4.identity()
-                ..setEntry(3, 2, 0.0015)
-                ..rotateX(angle),
-              child: child,
-            );
-          },
-        );
-      },
-      child: _FlipDigitFace(
-        key: ValueKey<String>(value),
-        value: value,
-        fontSize: fontSize,
-      ),
-    );
-  }
+  State<_FlipClockDigit> createState() => _FlipClockDigitState();
 }
 
-class _FlipDigitFace extends StatelessWidget {
-  const _FlipDigitFace({
-    super.key,
-    required this.value,
-    required this.fontSize,
-  });
+class _FlipClockDigitState extends State<_FlipClockDigit>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late String _currentValue;
+  late String _previousValue;
 
-  final String value;
-  final double fontSize;
-
-  Widget _half(BuildContext context, {required bool upper}) {
-    final style = TextStyle(
-      color: const Color(0xFFF8F4FF),
-      fontSize: fontSize,
-      height: 1,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -1.2,
-      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-      shadows: <Shadow>[
-        Shadow(
-          color: const Color(0xFFB67CFF).withAlpha(125),
-          blurRadius: 13,
-        ),
-      ],
-    );
-    final textHeight = fontSize * 1.15;
-
-    return Expanded(
-      child: ClipRect(
-        child: ColoredBox(
-          color: upper
-              ? const Color(0x1FFFFFFF)
-              : const Color(0x14000000),
-          child: OverflowBox(
-            minHeight: textHeight,
-            maxHeight: textHeight,
-            alignment: upper
-                ? Alignment.bottomCenter
-                : Alignment.topCenter,
-            child: SizedBox(
-              height: textHeight,
-              child: Center(child: Text(value, style: style)),
-            ),
-          ),
-        ),
-      ),
+  @override
+  void initState() {
+    super.initState();
+    _currentValue = widget.value;
+    _previousValue = widget.value;
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 560),
     );
   }
 
   @override
+  void didUpdateWidget(covariant _FlipClockDigit oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value) {
+      _previousValue = _currentValue;
+      _currentValue = widget.value;
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Matrix4 _perspectiveRotation(double angle) {
+    return Matrix4.identity()
+      ..setEntry(3, 2, 0.0018)
+      ..rotateX(angle);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return SizedBox.expand(
-      child: Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          Column(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final halfHeight = constraints.maxHeight / 2;
+        return AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final progress = _controller.value;
+            final topProgress = Curves.easeInCubic.transform(
+              (progress / 0.5).clamp(0.0, 1.0),
+            );
+            final bottomProgress = Curves.easeOutCubic.transform(
+              ((progress - 0.5) / 0.5).clamp(0.0, 1.0),
+            );
+
+            return Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                // The new value is already underneath both moving flaps.
+                Column(
+                  children: <Widget>[
+                    Expanded(
+                      child: _FlipDigitHalfFace(
+                        value: _currentValue,
+                        fontSize: widget.fontSize,
+                        upper: true,
+                      ),
+                    ),
+                    Expanded(
+                      child: _FlipDigitHalfFace(
+                        value: _currentValue,
+                        fontSize: widget.fontSize,
+                        upper: false,
+                      ),
+                    ),
+                  ],
+                ),
+                if (progress < 1)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: halfHeight,
+                    child: Transform(
+                      alignment: Alignment.bottomCenter,
+                      transform: _perspectiveRotation(
+                        -math.pi / 2 * topProgress,
+                      ),
+                      child: _FlipDigitHalfFace(
+                        value: _previousValue,
+                        fontSize: widget.fontSize,
+                        upper: true,
+                      ),
+                    ),
+                  ),
+                if (progress >= 0.5 && progress < 1)
+                  Positioned(
+                    top: halfHeight,
+                    left: 0,
+                    right: 0,
+                    height: halfHeight,
+                    child: Transform(
+                      alignment: Alignment.topCenter,
+                      transform: _perspectiveRotation(
+                        math.pi / 2 * bottomProgress,
+                      ),
+                      child: _FlipDigitHalfFace(
+                        value: _previousValue,
+                        fontSize: widget.fontSize,
+                        upper: false,
+                      ),
+                    ),
+                  ),
+                // Fixed centre hinge line remains visible as the flaps turn.
+                Align(
+                  alignment: Alignment.center,
+                  child: Container(
+                    height: 1.15,
+                    color: const Color(0xFF080713).withAlpha(230),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _FlipDigitHalfFace extends StatelessWidget {
+  const _FlipDigitHalfFace({
+    required this.value,
+    required this.fontSize,
+    required this.upper,
+  });
+
+  final String value;
+  final double fontSize;
+  final bool upper;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final halfHeight = constraints.maxHeight;
+        final glyphHeight = halfHeight * 2;
+        final textStyle = TextStyle(
+          color: const Color(0xFFF9F5FF),
+          fontSize: fontSize,
+          height: 1,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -1.2,
+          fontFeatures: const <FontFeature>[
+            FontFeature.tabularFigures(),
+          ],
+          shadows: const <Shadow>[
+            Shadow(
+              color: Color(0x9CB67CFF),
+              blurRadius: 13,
+            ),
+          ],
+        );
+
+        return ClipRect(
+          child: Stack(
+            fit: StackFit.expand,
             children: <Widget>[
-              _half(context, upper: true),
-              _half(context, upper: false),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: upper
+                        ? const <Color>[
+                            Color(0x7AFFFFFF),
+                            Color(0x20FFFFFF),
+                          ]
+                        : const <Color>[
+                            Color(0x18000000),
+                            Color(0x39000000),
+                          ],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: upper ? 0 : -halfHeight,
+                height: glyphHeight,
+                child: Center(
+                  child: Text(
+                    value,
+                    textScaler: TextScaler.noScaling,
+                    style: textStyle,
+                  ),
+                ),
+              ),
             ],
           ),
-          Align(
-            alignment: Alignment.center,
-            child: Container(
-              height: 1,
-              color: const Color(0xFF090817).withAlpha(220),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
