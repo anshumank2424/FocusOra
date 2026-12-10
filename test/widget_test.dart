@@ -26,17 +26,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.byKey(
-        const ValueKey<String>('active-focus-more-options'),
-      ),
+    final moreOptions = find.byKey(
+      const ValueKey<String>('active-focus-more-options'),
     );
+    await tester.ensureVisible(moreOptions);
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(
-        const ValueKey<String>('active-focus-session-alert-settings'),
-      ),
+    await tester.tap(moreOptions);
+    await tester.pumpAndSettle();
+    final sessionAlerts = find.byKey(
+      const ValueKey<String>('active-focus-session-alert-settings'),
     );
+    await tester.ensureVisible(sessionAlerts);
+    await tester.tap(sessionAlerts);
     await tester.pumpAndSettle();
 
     expect(find.text('Session alerts'), findsOneWidget);
@@ -68,17 +69,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.byKey(
-        const ValueKey<String>('active-focus-more-options'),
-      ),
+    final moreOptions = find.byKey(
+      const ValueKey<String>('active-focus-more-options'),
     );
+    await tester.ensureVisible(moreOptions);
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(
-        const ValueKey<String>('active-focus-session-alert-settings'),
-      ),
+    await tester.tap(moreOptions);
+    await tester.pumpAndSettle();
+    final sessionAlerts = find.byKey(
+      const ValueKey<String>('active-focus-session-alert-settings'),
     );
+    await tester.ensureVisible(sessionAlerts);
+    await tester.tap(sessionAlerts);
     await tester.pumpAndSettle();
 
     expect(find.text('Session alerts'), findsNothing);
@@ -121,13 +123,17 @@ void main() {
     now = now.add(const Duration(seconds: 8));
     await tester.pump(const Duration(seconds: 1));
 
-    await tester.tap(
-      find.byKey(const ValueKey<String>('active-focus-more-options')),
+    final moreOptions = find.byKey(
+      const ValueKey<String>('active-focus-more-options'),
     );
+    await tester.ensureVisible(moreOptions);
+    await tester.pumpAndSettle();
+    await tester.tap(moreOptions);
     await tester.pumpAndSettle();
     final addNoteButton = find.byKey(
       const ValueKey<String>('active-focus-add-note'),
     );
+    await tester.ensureVisible(addNoteButton);
     await tester.tap(addNoteButton);
     await tester.pumpAndSettle();
 
@@ -137,9 +143,12 @@ void main() {
     await tester.tap(find.text('Save note'));
     await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.byKey(const ValueKey<String>('active-focus-more-options')),
+    final moreOptions = find.byKey(
+      const ValueKey<String>('active-focus-more-options'),
     );
+    await tester.ensureVisible(moreOptions);
+    await tester.pumpAndSettle();
+    await tester.tap(moreOptions);
     await tester.pumpAndSettle();
     expect(find.text('Edit your saved note'), findsOneWidget);
     await tester.tap(find.text('Close'));
