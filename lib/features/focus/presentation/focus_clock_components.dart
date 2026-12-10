@@ -716,7 +716,6 @@ class FocusControlButton extends StatelessWidget {
               ],
             ),
             child: IconButton(
-              key: key,
               onPressed: enabled ? onPressed : null,
               icon: Icon(icon, color: Colors.white, size: 43),
               splashRadius: 48,
@@ -755,7 +754,6 @@ class FocusControlButton extends StatelessWidget {
             ],
           ),
           child: IconButton(
-            key: key,
             onPressed: enabled ? onPressed : null,
             icon: Icon(
               icon,
@@ -800,7 +798,6 @@ class FocusBottomAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: InkWell(
-        key: key,
         onTap: enabled ? onTap : null,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
