@@ -396,7 +396,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     return Row(
       children: <Widget>[
         Builder(
-          builder: (drawerContext) => _HeaderIconButton(
+          builder: (drawerContext) => FocusHeaderIconButton(
             key: const ValueKey<String>('active-focus-open-menu'),
             icon: Icons.menu_rounded,
             tooltip: 'Open navigation',
@@ -432,7 +432,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           ],
         ),
         const Spacer(),
-        _HeaderIconButton(
+        FocusHeaderIconButton(
           key: const ValueKey<String>('active-focus-open-analytics'),
           icon: Icons.equalizer_rounded,
           tooltip: 'Open Analytics',
