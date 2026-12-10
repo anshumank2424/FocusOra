@@ -61,6 +61,79 @@ void main() {
   });
 
 
+  test('builds accurate 7D, 30D, 90D and 1Y analytics from completed sessions', () {
+    final now = DateTime(2026, 12, 10, 18);
+    final records = <FocusSessionRecord>[
+      _record(
+        mode: FocusMode.pomodoro,
+        completedAt: DateTime(2026, 12, 10, 12),
+        seconds: 10 * 60,
+      ),
+      _record(
+        mode: FocusMode.deepFocus,
+        completedAt: DateTime(2026, 12, 5, 12),
+        seconds: 20 * 60,
+      ),
+      _record(
+        mode: FocusMode.custom,
+        completedAt: DateTime(2026, 12, 3, 12),
+        seconds: 30 * 60,
+      ),
+      _record(
+        mode: FocusMode.pomodoro,
+        completedAt: DateTime(2026, 10, 20, 12),
+        seconds: 15 * 60,
+      ),
+      _record(
+        mode: FocusMode.stopwatch,
+        completedAt: DateTime(2026, 8, 10, 12),
+        seconds: 25 * 60,
+      ),
+      _record(
+        mode: FocusMode.pomodoro,
+        completedAt: DateTime(2025, 6, 15, 12),
+        seconds: 40 * 60,
+      ),
+      _record(
+        mode: FocusMode.shortBreak,
+        completedAt: DateTime(2026, 12, 10, 13),
+        seconds: 5 * 60,
+      ),
+    ];
+
+    final summary = FocusAnalyticsCalculator.calculate(records, now: now);
+    final sevenDays = summary.periodSummaries[7]!;
+    final thirtyDays = summary.periodSummaries[30]!;
+    final ninetyDays = summary.periodSummaries[90]!;
+    final oneYear = summary.periodSummaries[365]!;
+
+    expect(sevenDays.focusSeconds, 30 * 60);
+    expect(sevenDays.previousFocusSeconds, 30 * 60);
+    expect(sevenDays.completedSessions, 2);
+    expect(sevenDays.xpEarned, 30);
+    expect(sevenDays.trendBuckets, hasLength(7));
+
+    expect(thirtyDays.focusSeconds, 60 * 60);
+    expect(thirtyDays.previousFocusSeconds, 15 * 60);
+    expect(thirtyDays.completedSessions, 3);
+    expect(thirtyDays.trendBuckets, hasLength(30));
+
+    expect(ninetyDays.focusSeconds, 75 * 60);
+    expect(ninetyDays.previousFocusSeconds, 25 * 60);
+    expect(ninetyDays.completedSessions, 4);
+    expect(ninetyDays.trendBuckets, hasLength(13));
+
+    expect(oneYear.focusSeconds, 100 * 60);
+    expect(oneYear.previousFocusSeconds, 40 * 60);
+    expect(oneYear.completedSessions, 5);
+    expect(oneYear.trendBuckets, hasLength(13));
+
+    expect(
+      sevenDays.categories.map((item) => item.name).toSet(),
+      <String>{'Pomodoro', 'Deep Focus'},
+    );
+  });
+
   test('clamps previous-month comparison to the previous month length', () {
     final now = DateTime(2027, 3, 31, 18);
     final records = <FocusSessionRecord>[
