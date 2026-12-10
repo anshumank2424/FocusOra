@@ -366,33 +366,35 @@ void main() {
     await tester.tap(analyticsTab);
     await tester.pumpAndSettle();
 
+    expect(find.text('FocusOra'), findsOneWidget);
+    expect(find.text('Your progress, at a glance.'), findsOneWidget);
     expect(
-      find.descendant(
-        of: find.byType(AppBar),
-        matching: find.text('Analytics'),
-      ),
+      find.byKey(const ValueKey<String>('analytics-focus-time-card')),
       findsOneWidget,
     );
-    expect(find.text('Your progress, at a glance.'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('analytics-period-7')),
+      findsOneWidget,
+    );
 
     final analyticsScroll = find.descendant(
       of: find.byKey(const ValueKey<String>('focusora-analytics-scroll')),
       matching: find.byType(Scrollable),
     );
     await tester.scrollUntilVisible(
-      find.text('Focus by Category'),
+      find.text('Focus by Task Category'),
       260,
       scrollable: analyticsScroll,
     );
-    expect(find.text('Focus by Category'), findsOneWidget);
+    expect(find.text('Focus by Task Category'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('Lifetime XP'),
       260,
       scrollable: analyticsScroll,
     );
-    expect(find.text('Your momentum'), findsOneWidget);
     expect(find.text('Lifetime XP'), findsOneWidget);
+    expect(find.text('Current Streak'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('Achievements'),
@@ -408,11 +410,22 @@ void main() {
     );
     expect(find.text('Focus by Mode'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey<String>('analytics-period-selector')));
+    final thirtyDayFilter = find.byKey(
+      const ValueKey<String>('analytics-period-30'),
+    );
+    await tester.scrollUntilVisible(
+      thirtyDayFilter,
+      180,
+      scrollable: analyticsScroll,
+    );
+    await tester.ensureVisible(thirtyDayFilter);
+    await tester.tap(thirtyDayFilter);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('This Month').last);
-    await tester.pumpAndSettle();
-    expect(find.text('This Month'), findsOneWidget);
+    expect(thirtyDayFilter, findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('analytics-focus-trend-chart')),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
