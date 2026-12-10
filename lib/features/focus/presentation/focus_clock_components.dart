@@ -441,8 +441,8 @@ class _FlipClockGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: digits.length > 2 ? 188 : 140,
       height: height,
-      constraints: const BoxConstraints(minWidth: 132),
       padding: const EdgeInsets.fromLTRB(8, 7, 8, 4),
       decoration: BoxDecoration(
         color: const Color(0xB51B1935),
@@ -822,6 +822,45 @@ class FocusBottomAction extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _HeaderIconButton extends StatelessWidget {
+  const _HeaderIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 49,
+      height: 49,
+      decoration: BoxDecoration(
+        color: const Color(0x9E302D52),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withAlpha(55)),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: Color(0x29100B2A),
+            blurRadius: 12,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: Icon(icon, color: FocusOraColors.textPrimary, size: 25),
+        splashRadius: 23,
       ),
     );
   }
