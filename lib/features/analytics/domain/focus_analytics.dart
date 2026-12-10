@@ -17,6 +17,40 @@ class FocusAnalyticsDay {
   };
 }
 
+class FocusAnalyticsTrendBucket {
+  const FocusAnalyticsTrendBucket({
+    required this.date,
+    required this.label,
+    required this.focusSeconds,
+    required this.completedSessions,
+  });
+
+  final DateTime date;
+  final String label;
+  final int focusSeconds;
+  final int completedSessions;
+}
+
+class FocusAnalyticsPeriodSummary {
+  const FocusAnalyticsPeriodSummary({
+    required this.days,
+    required this.focusSeconds,
+    required this.previousFocusSeconds,
+    required this.completedSessions,
+    required this.trendBuckets,
+    required this.categories,
+  });
+
+  final int days;
+  final int focusSeconds;
+  final int previousFocusSeconds;
+  final int completedSessions;
+  final List<FocusAnalyticsTrendBucket> trendBuckets;
+  final List<FocusAnalyticsCategory> categories;
+
+  int get xpEarned => focusSeconds ~/ 60;
+}
+
 class FocusAnalyticsCategory {
   const FocusAnalyticsCategory({
     required this.name,
@@ -74,6 +108,7 @@ class FocusAnalyticsSummary {
     required this.monthlyBreakdown,
     required this.weeklyCategories,
     required this.monthlyCategories,
+    required this.periodSummaries,
     required this.modeBreakdown,
     required this.achievements,
   });
@@ -96,6 +131,7 @@ class FocusAnalyticsSummary {
   final List<FocusAnalyticsDay> monthlyBreakdown;
   final List<FocusAnalyticsCategory> weeklyCategories;
   final List<FocusAnalyticsCategory> monthlyCategories;
+  final Map<int, FocusAnalyticsPeriodSummary> periodSummaries;
   final List<FocusModeAnalytics> modeBreakdown;
   final List<FocusAchievement> achievements;
 }
@@ -226,6 +262,14 @@ abstract final class FocusAnalyticsCalculator {
         .toList(growable: false);
     final currentStreak = _calculateCurrentStreak(secondsByLocalDay, today);
     final bestStreak = _calculateBestStreak(secondsByLocalDay);
+    final periodSummaries = <int, FocusAnalyticsPeriodSummary>{
+      for (final periodDays in const <int>[7, 30, 90, 365])
+        periodDays: _calculatePeriodSummary(
+          records,
+          now: now,
+          numberOfDays: periodDays,
+        ),
+    };
 
     return FocusAnalyticsSummary(
       todayFocusSeconds: todaySeconds,
@@ -246,12 +290,140 @@ abstract final class FocusAnalyticsCalculator {
       monthlyBreakdown: monthlyBreakdown,
       weeklyCategories: _buildCategories(weeklyCategorySeconds, weeklyCategoryCounts),
       monthlyCategories: _buildCategories(monthlyCategorySeconds, monthlyCategoryCounts),
+      periodSummaries: Map<int, FocusAnalyticsPeriodSummary>.unmodifiable(
+        periodSummaries,
+      ),
       modeBreakdown: modeBreakdown,
       achievements: _buildAchievements(
         totalSessions: totalSessions,
         totalFocusSeconds: totalSeconds,
         bestStreakDays: bestStreak,
       ),
+    );
+  }
+
+  static FocusAnalyticsPeriodSummary _calculatePeriodSummary(
+    List<FocusSessionRecord> records, {
+    required DateTime now,
+    required int numberOfDays,
+  }) {
+    final today = _localDate(now);
+    final endExclusive = DateTime(today.year, today.month, today.day + 1);
+    final start = endExclusive.subtract(Duration(days: numberOfDays));
+    final previousStart = start.subtract(Duration(days: numberOfDays));
+
+    final dailySeconds = <DateTime, int>{};
+    final dailyCounts = <DateTime, int>{};
+    final categorySeconds = <String, int>{};
+    final categoryCounts = <String, int>{};
+    var focusSeconds = 0;
+    var completedSessions = 0;
+    var previousFocusSeconds = 0;
+
+    for (final record in records) {
+      if (record.mode.isBreak || record.durationSeconds <= 0) continue;
+      final completedDay = _localDate(record.completedAtUtc.toLocal());
+
+      if (!completedDay.isBefore(previousStart) &&
+          completedDay.isBefore(start)) {
+        previousFocusSeconds += record.durationSeconds;
+      }
+
+      if (completedDay.isBefore(start) ||
+          !completedDay.isBefore(endExclusive)) {
+        continue;
+      }
+
+      focusSeconds += record.durationSeconds;
+      completedSessions++;
+      dailySeconds[completedDay] =
+          (dailySeconds[completedDay] ?? 0) + record.durationSeconds;
+      dailyCounts[completedDay] = (dailyCounts[completedDay] ?? 0) + 1;
+
+      final category = _categoryFor(record);
+      categorySeconds[category] =
+          (categorySeconds[category] ?? 0) + record.durationSeconds;
+      categoryCounts[category] = (categoryCounts[category] ?? 0) + 1;
+    }
+
+    final bucketStarts = <DateTime>[];
+    if (numberOfDays <= 30) {
+      for (var index = 0; index < numberOfDays; index++) {
+        bucketStarts.add(start.add(Duration(days: index)));
+      }
+    } else if (numberOfDays <= 90) {
+      final bucketCount = (numberOfDays + 6) ~/ 7;
+      for (var index = 0; index < bucketCount; index++) {
+        bucketStarts.add(start.add(Duration(days: index * 7)));
+      }
+    } else {
+      var month = DateTime(start.year, start.month);
+      final finalMonth = DateTime(today.year, today.month);
+      while (!month.isAfter(finalMonth)) {
+        bucketStarts.add(month);
+        month = DateTime(month.year, month.month + 1);
+      }
+    }
+
+    final bucketSeconds = List<int>.filled(bucketStarts.length, 0);
+    final bucketCounts = List<int>.filled(bucketStarts.length, 0);
+    for (final entry in dailySeconds.entries) {
+      final day = entry.key;
+      final index = numberOfDays <= 30
+          ? day.difference(start).inDays
+          : numberOfDays <= 90
+              ? day.difference(start).inDays ~/ 7
+              : (day.year - start.year) * 12 + day.month - start.month;
+      if (index < 0 || index >= bucketStarts.length) continue;
+      bucketSeconds[index] += entry.value;
+      bucketCounts[index] += dailyCounts[day] ?? 0;
+    }
+
+    const monthLabels = <String>[
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final buckets = List<FocusAnalyticsTrendBucket>.generate(
+      bucketStarts.length,
+      (index) {
+        final date = bucketStarts[index];
+        final label = numberOfDays <= 7
+            ? switch (date.weekday) {
+                DateTime.monday => 'Mon',
+                DateTime.tuesday => 'Tue',
+                DateTime.wednesday => 'Wed',
+                DateTime.thursday => 'Thu',
+                DateTime.friday => 'Fri',
+                DateTime.saturday => 'Sat',
+                DateTime.sunday => 'Sun',
+                _ => '',
+              }
+            : numberOfDays <= 30
+                ? (index == 0 || (index + 1) % 5 == 0 ||
+                        index == bucketStarts.length - 1)
+                    ? date.day.toString()
+                    : ''
+                : numberOfDays <= 90
+                    ? '${date.day} ${monthLabels[date.month - 1]}'
+                    : monthLabels[date.month - 1];
+
+        return FocusAnalyticsTrendBucket(
+          date: date,
+          label: label,
+          focusSeconds: bucketSeconds[index],
+          completedSessions: bucketCounts[index],
+        );
+      },
+      growable: false,
+    );
+
+    return FocusAnalyticsPeriodSummary(
+      days: numberOfDays,
+      focusSeconds: focusSeconds,
+      previousFocusSeconds: previousFocusSeconds,
+      completedSessions: completedSessions,
+      trendBuckets: buckets,
+      categories: _buildCategories(categorySeconds, categoryCounts),
     );
   }
 
