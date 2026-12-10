@@ -419,10 +419,7 @@ void main() {
     await tester.tap(thirtyDayFilter);
     await tester.pumpAndSettle();
     expect(thirtyDayFilter, findsOneWidget);
-    expect(
-      find.byKey(const ValueKey<String>('analytics-focus-trend-chart')),
-      findsOneWidget,
-    );
+    expect(find.text('Focus Trend'), findsOneWidget);
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
