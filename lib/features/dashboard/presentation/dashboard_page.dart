@@ -878,8 +878,8 @@ class _FocusHeroPainter extends CustomPainter {
         ).createShader(bounds),
     );
 
-    final sunCenter = Offset(size.width * 0.5, size.height * 0.37);
-    final glowRadius = size.width * 0.46;
+    final sunCenter = Offset(size.width * 0.5, size.height * 0.19);
+    final glowRadius = size.width * 0.40;
     canvas.drawCircle(
       sunCenter,
       glowRadius,
@@ -934,15 +934,15 @@ class _FocusHeroPainter extends CustomPainter {
     );
 
     final farMountain = Path()
-      ..moveTo(0, size.height * 0.60)
-      ..lineTo(size.width * 0.08, size.height * 0.51)
-      ..lineTo(size.width * 0.19, size.height * 0.59)
-      ..lineTo(size.width * 0.30, size.height * 0.47)
-      ..lineTo(size.width * 0.42, size.height * 0.59)
-      ..lineTo(size.width * 0.56, size.height * 0.48)
-      ..lineTo(size.width * 0.68, size.height * 0.59)
-      ..lineTo(size.width * 0.83, size.height * 0.49)
-      ..lineTo(size.width, size.height * 0.59)
+      ..moveTo(0, size.height * 0.53)
+      ..lineTo(size.width * 0.08, size.height * 0.45)
+      ..lineTo(size.width * 0.19, size.height * 0.54)
+      ..lineTo(size.width * 0.30, size.height * 0.42)
+      ..lineTo(size.width * 0.42, size.height * 0.54)
+      ..lineTo(size.width * 0.56, size.height * 0.43)
+      ..lineTo(size.width * 0.68, size.height * 0.54)
+      ..lineTo(size.width * 0.83, size.height * 0.44)
+      ..lineTo(size.width, size.height * 0.53)
       ..lineTo(size.width, size.height)
       ..lineTo(0, size.height)
       ..close();
@@ -952,14 +952,14 @@ class _FocusHeroPainter extends CustomPainter {
     );
 
     final horizon = Path()
-      ..moveTo(-size.width * 0.08, size.height * 0.70)
+      ..moveTo(-size.width * 0.08, size.height * 0.57)
       ..cubicTo(
         size.width * 0.20,
-        size.height * 0.30,
+        size.height * 0.16,
         size.width * 0.80,
-        size.height * 0.30,
+        size.height * 0.16,
         size.width * 1.08,
-        size.height * 0.70,
+        size.height * 0.57,
       );
     canvas.drawPath(
       horizon,
@@ -986,14 +986,14 @@ class _FocusHeroPainter extends CustomPainter {
     );
 
     final nearMountain = Path()
-      ..moveTo(0, size.height * 0.66)
-      ..lineTo(size.width * 0.10, size.height * 0.59)
-      ..lineTo(size.width * 0.24, size.height * 0.72)
-      ..lineTo(size.width * 0.37, size.height * 0.62)
-      ..lineTo(size.width * 0.53, size.height * 0.75)
-      ..lineTo(size.width * 0.67, size.height * 0.61)
-      ..lineTo(size.width * 0.82, size.height * 0.70)
-      ..lineTo(size.width, size.height * 0.61)
+      ..moveTo(0, size.height * 0.61)
+      ..lineTo(size.width * 0.10, size.height * 0.56)
+      ..lineTo(size.width * 0.24, size.height * 0.70)
+      ..lineTo(size.width * 0.37, size.height * 0.59)
+      ..lineTo(size.width * 0.53, size.height * 0.72)
+      ..lineTo(size.width * 0.67, size.height * 0.57)
+      ..lineTo(size.width * 0.82, size.height * 0.68)
+      ..lineTo(size.width, size.height * 0.58)
       ..lineTo(size.width, size.height)
       ..lineTo(0, size.height)
       ..close();
@@ -1003,7 +1003,7 @@ class _FocusHeroPainter extends CustomPainter {
     );
 
     final foreground = Path()
-      ..moveTo(0, size.height * 0.79)
+      ..moveTo(0, size.height * 0.78)
       ..cubicTo(
         size.width * 0.24,
         size.height * 0.70,
