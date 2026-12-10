@@ -538,7 +538,12 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    expect(find.text('45:00'), findsOneWidget);
+    expect(
+      tester.widget<Semantics>(
+        find.byKey(const ValueKey<String>('active-focus-countdown')),
+      ).properties.value,
+      '45:00',
+    );
     expect(tester.takeException(), isNull);
   });
 
