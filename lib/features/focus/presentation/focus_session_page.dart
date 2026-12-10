@@ -194,7 +194,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
   }
 
   Future<void> _skipBreak(FocusSessionState session) async {
-    if (!session.mode.isBreak || !session.isCountdown) return;
+    if (!session.mode.isBreak || !session.mode.isCountdown) return;
 
     final controller = ref.read(focusSessionProvider.notifier);
     if (session.sessionStartedAtUtc != null && !session.isComplete) {
@@ -853,6 +853,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
       ),
     );
   }
+}
 
 class _SessionAlertSettingsSheet extends ConsumerWidget {
   const _SessionAlertSettingsSheet();
