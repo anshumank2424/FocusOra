@@ -31,7 +31,11 @@ class FocusOraBottomNavigation extends StatelessWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 5, 8, 3),
-          child: NavigationBar(
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.noScaling,
+            ),
+            child: NavigationBar(
             key: const ValueKey<String>('focusora-bottom-navigation'),
             selectedIndex: currentIndex,
             height: 72,
@@ -71,6 +75,7 @@ class FocusOraBottomNavigation extends StatelessWidget {
                 label: 'Settings',
               ),
             ],
+            ),
           ),
         ),
       ),
