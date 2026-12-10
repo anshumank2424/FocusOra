@@ -137,7 +137,13 @@ void main() {
     await tester.tap(find.text('Save note'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Reviewed the key formula.'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('active-focus-more-options')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Edit your saved note'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
 
     final endSessionButton = find.byKey(
       const ValueKey<String>('active-focus-end-session'),
