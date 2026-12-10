@@ -393,52 +393,62 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
   }
 
   Widget _buildClockHeader(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Builder(
-          builder: (drawerContext) => FocusHeaderIconButton(
-            key: const ValueKey<String>('active-focus-open-menu'),
-            icon: Icons.menu_rounded,
-            tooltip: 'Open navigation',
-            onPressed: () => Scaffold.of(drawerContext).openDrawer(),
-          ),
-        ),
-        const Spacer(),
-        Row(
-          mainAxisSize: MainAxisSize.min,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Row(
           children: <Widget>[
-            Image.asset(
-              'assets/branding/focusora-mark.webp',
-              width: 34,
-              height: 34,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-            ),
-            const SizedBox(width: 8),
-            const Text(
-              'FocusOra',
-              style: TextStyle(
-                color: FocusOraColors.textPrimary,
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.5,
+            Builder(
+              builder: (drawerContext) => FocusHeaderIconButton(
+                key: const ValueKey<String>('active-focus-open-menu'),
+                icon: Icons.menu_rounded,
+                tooltip: 'Open navigation',
+                onPressed: () => Scaffold.of(drawerContext).openDrawer(),
               ),
             ),
-            const SizedBox(width: 5),
-            const Icon(
-              Icons.keyboard_arrow_down_rounded,
-              color: FocusOraColors.secondary,
+            Expanded(
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Image.asset(
+                        'assets/branding/focusora-mark.webp',
+                        width: constraints.maxWidth < 350 ? 29 : 34,
+                        height: constraints.maxWidth < 350 ? 29 : 34,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                      ),
+                      const SizedBox(width: 7),
+                      const Text(
+                        'FocusOra',
+                        textScaler: TextScaler.noScaling,
+                        style: TextStyle(
+                          color: FocusOraColors.textPrimary,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: FocusOraColors.secondary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            FocusHeaderIconButton(
+              key: const ValueKey<String>('active-focus-open-analytics'),
+              icon: Icons.equalizer_rounded,
+              tooltip: 'Open Analytics',
+              onPressed: () => context.go('/analytics'),
             ),
           ],
-        ),
-        const Spacer(),
-        FocusHeaderIconButton(
-          key: const ValueKey<String>('active-focus-open-analytics'),
-          icon: Icons.equalizer_rounded,
-          tooltip: 'Open Analytics',
-          onPressed: () => context.go('/analytics'),
-        ),
-      ],
+        );
+      },
     );
   }
 
