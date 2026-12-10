@@ -28,6 +28,12 @@ void main() {
 
     await tester.tap(
       find.byKey(
+        const ValueKey<String>('active-focus-more-options'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(
         const ValueKey<String>('active-focus-session-alert-settings'),
       ),
     );
@@ -62,6 +68,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(
+      find.byKey(
+        const ValueKey<String>('active-focus-more-options'),
+      ),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(
         const ValueKey<String>('active-focus-session-alert-settings'),
@@ -102,17 +114,20 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.byKey(const ValueKey<String>('active-focus-add-note')),
+      find.byKey(const ValueKey<String>('active-focus-more-options')),
       findsOneWidget,
     );
 
     now = now.add(const Duration(seconds: 8));
     await tester.pump(const Duration(seconds: 1));
 
+    await tester.tap(
+      find.byKey(const ValueKey<String>('active-focus-more-options')),
+    );
+    await tester.pumpAndSettle();
     final addNoteButton = find.byKey(
       const ValueKey<String>('active-focus-add-note'),
     );
-    await tester.ensureVisible(addNoteButton);
     await tester.tap(addNoteButton);
     await tester.pumpAndSettle();
 
@@ -134,7 +149,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Session complete.'), findsOneWidget);
-    expect(find.text('00:00'), findsOneWidget);
+    expect(
+      tester.widget<Semantics>(
+        find.byKey(const ValueKey<String>('active-focus-countdown')),
+      ).properties.value,
+      '00:00',
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -431,8 +451,12 @@ void main() {
 
     await tester.tap(find.text('Focus'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey<String>('active-focus-time-label')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('active-focus-countdown')), findsOneWidget);
 
+    await tester.tap(
+      find.byKey(const ValueKey<String>('active-focus-open-menu')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
     expect(find.text('Focus Horizon'), findsOneWidget);
@@ -456,10 +480,16 @@ void main() {
     await tester.tap(customCard);
     await tester.pumpAndSettle();
 
-    expect(find.text('45:00'), findsOneWidget);
+    expect(
+      tester.widget<Semantics>(
+        find.byKey(const ValueKey<String>('active-focus-countdown')),
+      ).properties.value,
+      '45:00',
+    );
 
-    final customChip = find.widgetWithText(ChoiceChip, 'Custom');
-    await tester.tap(customChip);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('active-focus-duration-selector')),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(AlertDialog), findsOneWidget);
@@ -467,7 +497,12 @@ void main() {
     await tester.tap(find.text('Set timer'));
     await tester.pumpAndSettle();
 
-    expect(find.text('60:00'), findsOneWidget);
+    expect(
+      tester.widget<Semantics>(
+        find.byKey(const ValueKey<String>('active-focus-countdown')),
+      ).properties.value,
+      '60:00',
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -489,8 +524,9 @@ void main() {
     await tester.tap(customCard);
     await tester.pumpAndSettle();
 
-    final customChip = find.widgetWithText(ChoiceChip, 'Custom');
-    await tester.tap(customChip);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('active-focus-duration-selector')),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Cancel'));
@@ -512,8 +548,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final stopwatchChip = find.widgetWithText(ChoiceChip, 'Stopwatch');
-    await tester.tap(stopwatchChip);
+    await tester.tap(find.byType(DropdownButton<FocusMode>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stopwatch').last);
     await tester.pumpAndSettle();
     expect(find.text('COUNT-UP SESSION'), findsOneWidget);
 
@@ -525,8 +562,13 @@ void main() {
     now = now.add(const Duration(seconds: 2));
     await tester.pump(const Duration(seconds: 1));
 
-    expect(find.text('00:02'), findsOneWidget);
-    await tester.tap(startButton);
+    expect(
+      tester.widget<Semantics>(
+        find.byKey(const ValueKey<String>('active-focus-countdown')),
+      ).properties.value,
+      '00:02',
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('active-focus-pause')));
     await tester.pump();
     expect(find.text('Your session is paused.'), findsOneWidget);
   });
