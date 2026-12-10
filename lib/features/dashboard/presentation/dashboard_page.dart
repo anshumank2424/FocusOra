@@ -228,7 +228,7 @@ class DashboardPage extends ConsumerWidget {
                       sliver: SliverList(
                         delegate: SliverChildListDelegate(
                           <Widget>[
-                            _buildHeader(context: context, ref: ref, compact: compact),
+                            _buildHeader(context: context, ref: ref),
                             SizedBox(height: compact ? 22 : 27),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -516,7 +516,6 @@ class DashboardPage extends ConsumerWidget {
   Widget _buildHeader({
     required BuildContext context,
     required WidgetRef ref,
-    required bool compact,
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
