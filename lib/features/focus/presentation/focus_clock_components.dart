@@ -715,10 +715,10 @@ class _FlipClockDigitState extends State<_FlipClockDigit>
           builder: (context, _) {
             final progress = _controller.value;
             final topProgress = Curves.easeInCubic.transform(
-              (progress / 0.5).clamp(0.0, 1.0),
+              (progress / 0.5).clamp(0.0, 1.0).toDouble(),
             );
             final bottomProgress = Curves.easeOutCubic.transform(
-              ((progress - 0.5) / 0.5).clamp(0.0, 1.0),
+              ((progress - 0.5) / 0.5).clamp(0.0, 1.0).toDouble(),
             );
 
             return Stack(
