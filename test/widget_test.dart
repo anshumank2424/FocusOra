@@ -143,9 +143,6 @@ void main() {
     await tester.tap(find.text('Save note'));
     await tester.pumpAndSettle();
 
-    final moreOptions = find.byKey(
-      const ValueKey<String>('active-focus-more-options'),
-    );
     await tester.ensureVisible(moreOptions);
     await tester.pumpAndSettle();
     await tester.tap(moreOptions);
