@@ -546,7 +546,11 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                                   vertical: 2,
                                 ),
                                 child: DropdownButtonHideUnderline(
-                                  child: DropdownButton<FocusMode>(
+                                  child: MediaQuery(
+                                    data: MediaQuery.of(context).copyWith(
+                                      textScaler: TextScaler.noScaling,
+                                    ),
+                                    child: DropdownButton<FocusMode>(
                                     value: session.mode,
                                     isDense: true,
                                     icon: const Icon(
@@ -580,13 +584,14 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                                         ),
                                       );
                                     }).toList(growable: false),
-                                    onChanged: session.isRunning
-                                        ? null
-                                        : (mode) {
-                                            if (mode != null) {
-                                              _selectMode(mode);
-                                            }
-                                          },
+                                      onChanged: session.isRunning
+                                          ? null
+                                          : (mode) {
+                                              if (mode != null) {
+                                                _selectMode(mode);
+                                              }
+                                            },
+                                    ),
                                   ),
                                 ),
                               ),
@@ -732,11 +737,15 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                                 ),
                               ],
                             ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: <Widget>[
-                                FocusControlButton(
+                            child: MediaQuery(
+                              data: MediaQuery.of(context).copyWith(
+                                textScaler: TextScaler.noScaling,
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: <Widget>[
+                                  FocusControlButton(
                                   key: const ValueKey<String>(
                                     'active-focus-end-session',
                                   ),
@@ -749,18 +758,14 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                                   key: const ValueKey<String>(
                                     'active-focus-pause-resume',
                                   ),
-                                  icon: session.isRunning
-                                      ? Icons.pause_rounded
-                                      : Icons.play_arrow_rounded,
-                                  label: session.isRunning
-                                      ? 'Pause'
-                                      : session.isComplete
-                                          ? 'Restart'
-                                          : hasSession
-                                              ? 'Resume'
-                                              : 'Start',
+                                  icon: Icons.play_arrow_rounded,
+                                  label: session.isComplete
+                                      ? 'Restart'
+                                      : hasSession
+                                          ? 'Resume'
+                                          : 'Start',
                                   primary: true,
-                                  enabled: true,
+                                  enabled: !session.isRunning,
                                   onPressed: () => _togglePlayback(session),
                                 ),
                                 FocusControlButton(
@@ -773,8 +778,9 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                                   onPressed: () => ref
                                       .read(focusSessionProvider.notifier)
                                       .pause(),
-                                ),
-                              ],
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           const SizedBox(height: 18),
