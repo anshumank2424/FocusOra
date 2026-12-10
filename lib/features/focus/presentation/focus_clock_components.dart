@@ -761,7 +761,7 @@ class _FlipClockDigitState extends State<_FlipClockDigit>
                       ),
                     ),
                   ),
-                if (progress >= 0.5 && progress < 1)
+                if (progress < 1)
                   Positioned(
                     top: halfHeight,
                     left: 0,
