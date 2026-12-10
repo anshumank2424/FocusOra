@@ -518,109 +518,123 @@ class DashboardPage extends ConsumerWidget {
     required WidgetRef ref,
     required bool compact,
   }) {
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: Row(
-            key: const ValueKey<String>('focusora-brand-lockup'),
-            children: <Widget>[
-              Image.asset(
-                'assets/branding/focusora-mark.webp',
-                key: const ValueKey<String>('focusora-brand-mark'),
-                width: compact ? 38 : 50,
-                height: compact ? 38 : 50,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.high,
-              ),
-              SizedBox(width: compact ? 8 : 11),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'FocusOra',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: FocusOraColors.textPrimary,
-                        fontSize: compact ? 19 : 22,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.75,
-                        height: 1,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Focus. Achieve. Grow.',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: FocusOraColors.textSecondary,
-                        fontSize: 10,
-                        letterSpacing: 0.05,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 7),
-        Material(
-          color: FocusOraColors.surfaceRaised,
-          borderRadius: BorderRadius.circular(24),
-          child: InkWell(
-            key: const ValueKey<String>('home-focus-mode-action'),
-            onTap: () => context.push('/focus'),
-            borderRadius: BorderRadius.circular(24),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: compact ? 10 : 14,
-                vertical: 10,
-              ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final textScale = MediaQuery.textScalerOf(context).scale(1);
+        final compactHeader = constraints.maxWidth < 430 || textScale > 1.25;
+        final tightHeader = constraints.maxWidth < 340 || textScale > 1.6;
+
+        return Row(
+          children: <Widget>[
+            Expanded(
               child: Row(
-                mainAxisSize: MainAxisSize.min,
+                key: const ValueKey<String>('focusora-brand-lockup'),
                 children: <Widget>[
-                  Icon(
-                    Icons.filter_alt_rounded,
-                    color: FocusOraColors.primary,
-                    size: compact ? 17 : 19,
+                  Image.asset(
+                    'assets/branding/focusora-mark.webp',
+                    key: const ValueKey<String>('focusora-brand-mark'),
+                    width: tightHeader ? 30 : compactHeader ? 36 : 50,
+                    height: tightHeader ? 30 : compactHeader ? 36 : 50,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
                   ),
-                  if (!compact) ...<Widget>[
-                    const SizedBox(width: 7),
-                    const Text(
-                      'Focus Mode',
-                      style: TextStyle(
-                        color: FocusOraColors.textPrimary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                  SizedBox(width: tightHeader ? 5 : 8),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            'FocusOra',
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: FocusOraColors.textPrimary,
+                              fontSize: tightHeader ? 17 : compactHeader ? 19 : 22,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.75,
+                              height: 1,
+                            ),
+                          ),
+                          if (!tightHeader) ...<Widget>[
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Focus. Achieve. Grow.',
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: FocusOraColors.textSecondary,
+                                fontSize: 10,
+                                letterSpacing: 0.05,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),
-          ),
-        ),
-        SizedBox(width: compact ? 2 : 6),
-        IconButton(
-          key: const ValueKey<String>('home-notification-settings'),
-          tooltip: 'Notification settings',
-          onPressed: () => _openNotificationSettings(context, ref),
-          icon: const Icon(Icons.notifications_none_rounded),
-          color: FocusOraColors.textPrimary,
-          iconSize: compact ? 23 : 26,
-          visualDensity: VisualDensity.compact,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints.tightFor(width: 36, height: 42),
-        ),
-      ],
+            SizedBox(width: tightHeader ? 3 : 7),
+            Material(
+              color: FocusOraColors.surfaceRaised,
+              borderRadius: BorderRadius.circular(24),
+              child: InkWell(
+                key: const ValueKey<String>('home-focus-mode-action'),
+                onTap: () => context.push('/focus'),
+                borderRadius: BorderRadius.circular(24),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compactHeader ? 9 : 14,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        Icons.filter_alt_rounded,
+                        color: FocusOraColors.primary,
+                        size: compactHeader ? 17 : 19,
+                      ),
+                      if (!compactHeader) ...<Widget>[
+                        const SizedBox(width: 7),
+                        const Text(
+                          'Focus Mode',
+                          style: TextStyle(
+                            color: FocusOraColors.textPrimary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(width: tightHeader ? 1 : 4),
+            IconButton(
+              key: const ValueKey<String>('home-notification-settings'),
+              tooltip: 'Notification settings',
+              onPressed: () => _openNotificationSettings(context, ref),
+              icon: const Icon(Icons.notifications_none_rounded),
+              color: FocusOraColors.textPrimary,
+              iconSize: compactHeader ? 22 : 26,
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: BoxConstraints.tightFor(
+                width: compactHeader ? 32 : 36,
+                height: 40,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
-
   Future<void> _openNotificationSettings(
     BuildContext context,
     WidgetRef ref,
@@ -667,8 +681,17 @@ class _FocusHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final textScale = MediaQuery.textScalerOf(context).scale(1);
         final compact = constraints.maxWidth < 390;
-        final heroHeight = compact ? 276.0 : constraints.maxWidth < 540 ? 305.0 : 340.0;
+        final heroHeight = textScale > 1.5
+            ? constraints.maxWidth < 390
+                ? 350.0
+                : 390.0
+            : compact
+                ? 276.0
+                : constraints.maxWidth < 540
+                    ? 305.0
+                    : 340.0;
         final timerFontSize =
             (constraints.maxWidth * 0.115).clamp(54.0, 78.0);
         final buttonWidth =
@@ -693,50 +716,61 @@ class _FocusHeroCard extends StatelessWidget {
                 ),
                 child: Column(
                   children: <Widget>[
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xD0090618),
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(
-                          color: FocusOraColors.primary.withAlpha(70),
+                    Center(
+                      child: Container(
+                        constraints: BoxConstraints(
+                          maxWidth: constraints.maxWidth - 24,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: FocusOraColors.primary,
-                              shape: BoxShape.circle,
-                            ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xD0090618),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: FocusOraColors.primary.withAlpha(70),
                           ),
-                          const SizedBox(width: 9),
-                          Text(
-                            isActive ? modeLabel : 'Focus Horizon',
-                            style: const TextStyle(
-                              color: FocusOraColors.textPrimary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          if (isActive) ...<Widget>[
-                            const SizedBox(width: 7),
-                            Text(
-                              isRunning ? 'LIVE' : 'PAUSED',
-                              style: const TextStyle(
-                                color: FocusOraColors.secondary,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: FocusOraColors.primary,
+                                shape: BoxShape.circle,
                               ),
                             ),
+                            const SizedBox(width: 9),
+                            Flexible(
+                              child: Text(
+                                isActive ? modeLabel : 'Focus Horizon',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textScaler: TextScaler.noScaling,
+                                style: const TextStyle(
+                                  color: FocusOraColors.textPrimary,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            if (isActive) ...<Widget>[
+                              const SizedBox(width: 7),
+                              Text(
+                                isRunning ? 'LIVE' : 'PAUSED',
+                                textScaler: TextScaler.noScaling,
+                                style: const TextStyle(
+                                  color: FocusOraColors.secondary,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 11),
@@ -749,6 +783,7 @@ class _FocusHeroCard extends StatelessWidget {
                           key: const ValueKey<String>('dashboard-home-timer'),
                           maxLines: 1,
                           textAlign: TextAlign.center,
+                          textScaler: TextScaler.noScaling,
                           style: TextStyle(
                             color: FocusOraColors.textPrimary,
                             fontSize: timerFontSize,
@@ -1139,7 +1174,7 @@ class _TodayFocusCard extends StatelessWidget {
           const SizedBox(height: 12),
           LayoutBuilder(
             builder: (context, constraints) {
-              final showSideBySide = constraints.maxWidth >= 390;
+              final showSideBySide = constraints.maxWidth >= 390 &&\n                  MediaQuery.textScalerOf(context).scale(1) <= 1.3;
               final timeSummary = Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
