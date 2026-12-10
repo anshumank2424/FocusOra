@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focusora_bottom_navigation.dart';
 import '../../focus/application/focus_session_notification_service.dart';
+import '../../focus/domain/focus_session_models.dart';
 import '../../focus/domain/focus_session_repository.dart';
 import '../application/focus_analytics_provider.dart';
 import '../domain/focus_analytics.dart';
@@ -666,7 +667,7 @@ class _AnalyticsSection extends StatelessWidget {
                   ),
                 ),
               ),
-              if (trailing != null) trailing!,
+              ?trailing,
             ],
           ),
           const SizedBox(height: 13),
