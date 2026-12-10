@@ -15,6 +15,7 @@ void main() {
     (name: 'focus session', route: '/focus', expectedText: 'Focus'),
     (name: 'analytics', route: '/analytics', expectedText: 'Your progress, at a glance.'),
     (name: 'history', route: '/history', expectedText: 'Session history'),
+    (name: 'settings', route: '/settings', expectedText: 'Settings'),
   ];
   const viewports = <_ViewportCase>[
     (name: 'small phone', width: 320, height: 568),

@@ -210,7 +210,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey<String>('focusora-home-dashboard')), findsOneWidget);
-    expect(find.text('YOUR FOCUS HORIZON'), findsOneWidget);
+    expect(find.text('Focus Horizon'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Quick Start'),
       180,
@@ -414,13 +414,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('This Month'), findsOneWidget);
 
-    await tester.tap(find.text('Sessions'));
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Manage your FocusOra experience.'), findsOneWidget);
+
+    await tester.tap(find.text('Session history'));
     await tester.pumpAndSettle();
     expect(find.text('Session history'), findsOneWidget);
 
+    await tester.tap(find.text('Focus'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('active-focus-time-label')), findsOneWidget);
+
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
-    expect(find.text('YOUR FOCUS HORIZON'), findsOneWidget);
+    expect(find.text('Focus Horizon'), findsOneWidget);
   });
 
   testWidgets('custom focus duration can be entered without a disposal error',
