@@ -311,7 +311,9 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                   ),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
-                    _showNoteDialog(session);
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) _showNoteDialog(session);
+                    });
                   },
                 ),
                 ListTile(
@@ -325,7 +327,9 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                   subtitle: const Text('Sound, vibration and notification style'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
-                    _openSessionAlertSettings();
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) _openSessionAlertSettings();
+                    });
                   },
                 ),
                 if (session.persistenceError != null) ...<Widget>[
@@ -480,12 +484,14 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
             ? '${session.durationSeconds ~/ 3600} hr'
             : '${session.durationSeconds ~/ 60} min';
     final statusText = session.isComplete
-        ? 'SESSION COMPLETE'
+        ? 'Session complete.'
         : session.isRunning
-            ? 'STAY IN YOUR FLOW'
+            ? 'Stay with one task.'
             : hasSession
-                ? 'SESSION PAUSED'
-                : 'READY WHEN YOU ARE';
+                ? 'Your session is paused.'
+                : isStopwatch
+                    ? 'COUNT-UP SESSION'
+                    : 'Begin when you are ready.';
 
     return Scaffold(
       backgroundColor: FocusOraColors.background,
