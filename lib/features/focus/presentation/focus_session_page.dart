@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focusora_brand_lockup.dart';
@@ -494,7 +494,6 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final compact = constraints.maxWidth < 370;
-            final textScale = MediaQuery.textScalerOf(context).scale(1);
             final horizonSpace = (constraints.maxHeight * 0.22)
                 .clamp(135.0, 220.0)
                 .toDouble();
@@ -799,7 +798,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                                   ),
                                   icon: Icons.graphic_eq_rounded,
                                   label: 'Soundscape',
-                                  enabled: false,
+                                  enabled: true,
                                   onTap: _showSoundscapeInfo,
                                 ),
                                 Container(
