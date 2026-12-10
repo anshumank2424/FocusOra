@@ -1174,7 +1174,8 @@ class _TodayFocusCard extends StatelessWidget {
           const SizedBox(height: 12),
           LayoutBuilder(
             builder: (context, constraints) {
-              final showSideBySide = constraints.maxWidth >= 390 &&\n                  MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+              final showSideBySide = constraints.maxWidth >= 390 &&
+                  MediaQuery.textScalerOf(context).scale(1) <= 1.3;
               final timeSummary = Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
