@@ -350,7 +350,7 @@ class _CosmicFocusPainter extends CustomPainter {
 
     final orbitalMetrics = orbitalArch.computeMetrics().toList(growable: false);
     if (orbitalMetrics.isNotEmpty) {
-      final tangent = orbitalMetrics.first.tangentForOffset(
+      final tangent = orbitalMetrics.first.getTangentForOffset(
         orbitalMetrics.first.length * 0.79,
       );
       if (tangent != null) {
