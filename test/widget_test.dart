@@ -382,11 +382,11 @@ void main() {
       matching: find.byType(Scrollable),
     );
     await tester.scrollUntilVisible(
-      find.text('Focus by Task Category'),
+      find.text('Focus by Category'),
       260,
       scrollable: analyticsScroll,
     );
-    expect(find.text('Focus by Task Category'), findsOneWidget);
+    expect(find.text('Focus by Category'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('Lifetime XP'),
