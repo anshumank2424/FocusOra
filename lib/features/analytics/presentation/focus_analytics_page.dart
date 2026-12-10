@@ -187,7 +187,7 @@ class _FocusAnalyticsPageState extends ConsumerState<FocusAnalyticsPage> {
                     ),
                     const SizedBox(height: 13),
                     _AnalyticsSection(
-                      title: 'Focus by Task Category',
+                      title: 'Focus by Category',
                       child: _CategoryBreakdown(
                         categories: selected.categories,
                         formatDuration: _formatDuration,
