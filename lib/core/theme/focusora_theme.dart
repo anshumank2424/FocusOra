@@ -17,7 +17,6 @@ abstract final class FocusOraTheme {
 
   static final ThemeData darkTheme =
       ThemeData.dark(useMaterial3: true).copyWith(
-    fontFamily: 'Inter',
     brightness: Brightness.dark,
     colorScheme: ColorScheme.fromSeed(
       seedColor: FocusOraColors.primary,
