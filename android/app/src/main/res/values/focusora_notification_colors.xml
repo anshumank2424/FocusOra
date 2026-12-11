@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="focusora_timer_badge_green">#178A4B</color>
+    <color name="focusora_timer_badge_text">#FFFFFFFF</color>
+    <color name="focusora_timer_progress_purple">#8B5CF6</color>
+</resources>

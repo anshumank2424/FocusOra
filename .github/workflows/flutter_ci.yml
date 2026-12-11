@@ -1,0 +1,395 @@
+name: Flutter CI
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+      - 'release/**'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+          cache: true
+
+      - name: Show toolchain versions
+        run: flutter --version
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Verify committed dependency lockfile
+        run: git diff --exit-code -- pubspec.lock
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run widget tests
+        run: flutter test
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run Android JVM unit tests
+        run: gradle -p android app:testDebugUnitTest
+
+      - name: Configure release signing and build Play Store AAB
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          missing_secrets=()
+          for secret_name in \
+            ANDROID_KEYSTORE_BASE64 \
+            ANDROID_KEYSTORE_PASSWORD \
+            ANDROID_KEY_ALIAS \
+            ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!secret_name:-}" ]]; then
+              missing_secrets+=("$secret_name")
+            fi
+          done
+
+          if (( ${#missing_secrets[@]} > 0 )); then
+            printf '::error::Missing required GitHub Actions secret(s): %s. Add all four under Settings > Secrets and variables > Actions > Repository secrets.\n' "${missing_secrets[*]}"
+            exit 1
+          fi
+
+          KEYSTORE_PATH="$RUNNER_TEMP/focusora-release.jks"
+          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 could not be decoded."
+            exit 1
+          fi
+          if [[ ! -s "$KEYSTORE_PATH" ]]; then
+            echo "::error::Decoded release keystore is empty."
+            exit 1
+          fi
+          chmod 600 "$KEYSTORE_PATH"
+
+          EXPECTED_KEYSTORE_SHA256="14b3ad3525e5af970454aa1e4ff35a8a440f895a95eea7e4a28f06b52b2c6271"
+          ACTUAL_KEYSTORE_SHA256="$(sha256sum "$KEYSTORE_PATH" | awk '{print $1}')"
+          if [[ "$ACTUAL_KEYSTORE_SHA256" != "$EXPECTED_KEYSTORE_SHA256" ]]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 does not decode to the approved FocusOra upload keystore."
+            exit 1
+          fi
+          echo "Verified upload keystore SHA-256: $ACTUAL_KEYSTORE_SHA256"
+
+          if ! keytool -list -storetype JKS -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Keystore store password or key alias is incorrect."
+            exit 1
+          fi
+          echo "Verified keystore store password and alias."
+
+          KEY_CHECK_CSR="$RUNNER_TEMP/focusora-upload-key-check.csr"
+          if ! keytool -certreq -storetype JKS -alias "$ANDROID_KEY_ALIAS" -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" -file "$KEY_CHECK_CSR" -sigalg SHA256withRSA >/dev/null 2>&1; then
+            echo "::error::The upload keystore opened, but the private-key password did not unlock the key."
+            exit 1
+          fi
+          rm -f "$KEY_CHECK_CSR"
+          echo "Verified upload private-key password."
+
+          {
+            printf 'storeFile=%s\n' "$KEYSTORE_PATH"
+            printf 'storeType=JKS\n'
+            printf 'storePassword=%s\n' "$ANDROID_KEYSTORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$ANDROID_KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$ANDROID_KEY_PASSWORD"
+          } > android/key.properties
+          chmod 600 android/key.properties
+
+          flutter build apk --release --target-platform android-arm64
+          flutter build appbundle --release
+
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          AAB="build/app/outputs/bundle/release/app-release.aab"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          AAPT="$BUILD_TOOLS/aapt"
+
+          if [[ ! -x "$APKSIGNER" || ! -x "$AAPT" || ! -s "$APK" || ! -s "$AAB" ]]; then
+            echo "::error::Android build tools, signed release APK, or signed app bundle were not found."
+            exit 1
+          fi
+
+          EXPECTED_CERT_SHA256="824B5C40D0174F6F323AFE565125AC297D8B196789E94DA67B3C325AF390A87C"
+
+          echo "=== Verify signed ARM64 APK ==="
+          "$APKSIGNER" verify --print-certs "$APK" | tee "$RUNNER_TEMP/apksigner-report.txt"
+          APK_CERT_SHA256="$(awk -F': ' '/certificate SHA-256 digest:/ {print $NF; exit}' "$RUNNER_TEMP/apksigner-report.txt" | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          if grep -qi 'Android Debug' "$RUNNER_TEMP/apksigner-report.txt" || [[ "$APK_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]]; then
+            echo "::error::Release APK does not use the approved FocusOra upload certificate."
+            exit 1
+          fi
+
+          echo "=== Verify signed Android App Bundle ==="
+          jarsigner -verify "$AAB"
+          AAB_CERT_SHA256="$(keytool -printcert -jarfile "$AAB" | awk '/SHA256:/ {print $2; exit}' | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          if [[ "$AAB_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]]; then
+            echo "::error::Play Store AAB does not use the approved FocusOra upload certificate."
+            exit 1
+          fi
+
+          echo "=== Verify package ID, version and target SDK ==="
+          "$AAPT" dump badging "$APK" | tee "$RUNNER_TEMP/aapt-badging.txt"
+          PACKAGE="$(awk -F"'" '/^package: name=/{print $2; exit}' "$RUNNER_TEMP/aapt-badging.txt")"
+          VERSION_CODE="$(awk -F"'" '/^package: name=/{print $4; exit}' "$RUNNER_TEMP/aapt-badging.txt")"
+          VERSION_NAME="$(awk -F"'" '/^package: name=/{print $6; exit}' "$RUNNER_TEMP/aapt-badging.txt")"
+          TARGET_SDK="$(awk -F"'" '/^targetSdkVersion:/{print $2; exit}' "$RUNNER_TEMP/aapt-badging.txt")"
+
+          if [[ "$PACKAGE" != "com.anshumank.focusora" ]]; then
+            echo "::error::Unexpected Android package ID: ${PACKAGE:-<missing>}"
+            exit 1
+          fi
+          if [[ ! "$TARGET_SDK" =~ ^[0-9]+$ ]] || (( TARGET_SDK < 36 )); then
+            echo "::error::Google Play submission requires target SDK 36 or higher; found ${TARGET_SDK:-<missing>}."
+            exit 1
+          fi
+          if [[ ! "$VERSION_CODE" =~ ^[0-9]+$ ]] || (( VERSION_CODE < 1 )); then
+            echo "::error::Invalid Android version code: ${VERSION_CODE:-<missing>}."
+            exit 1
+          fi
+
+          echo "Verified package=$PACKAGE versionName=$VERSION_NAME versionCode=$VERSION_CODE targetSdk=$TARGET_SDK"
+          echo "AAB SHA-256:"
+          sha256sum "$AAB"
+
+      - name: Upload signed Play Store Android App Bundle
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: focusora-play-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Upload signed ARM64 sideload APK
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: focusora-release-arm64
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Validate raster image assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --quiet Pillow
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+          from PIL import Image
+
+          roots = (
+              Path("android/app/src/main/res"),
+              Path("assets"),
+          )
+          expected_formats = {
+              ".png": "PNG",
+              ".webp": "WEBP",
+              ".jpg": "JPEG",
+              ".jpeg": "JPEG",
+          }
+          files = sorted(
+              path
+              for root in roots
+              if root.exists()
+              for path in root.rglob("*")
+              if path.is_file() and path.suffix.lower() in expected_formats
+          )
+
+          failures = []
+          for path in files:
+              try:
+                  with Image.open(path) as image:
+                      actual_format = image.format
+                      image.verify()
+                  expected_format = expected_formats[path.suffix.lower()]
+                  if actual_format != expected_format:
+                      raise ValueError(
+                          f"extension expects {expected_format}, found {actual_format}"
+                      )
+                  print(f"VALID {path} ({actual_format})")
+              except Exception as error:
+                  failures.append((path, error))
+                  print(f"INVALID {path}: {error}", file=sys.stderr)
+
+          if failures:
+              print(f"Image validation failed for {len(failures)} file(s).", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"Validated {len(files)} raster image file(s).")
+          PY
+  build-universal-release-apk:
+    name: Build universal signed release APK
+    if: github.event_name != 'pull_request'
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Verify committed dependency lockfile
+        run: git diff --exit-code -- pubspec.lock
+
+      - name: Configure release signing and build universal APK
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          missing_secrets=()
+          for secret_name in \
+            ANDROID_KEYSTORE_BASE64 \
+            ANDROID_KEYSTORE_PASSWORD \
+            ANDROID_KEY_ALIAS \
+            ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!secret_name:-}" ]]; then
+              missing_secrets+=("$secret_name")
+            fi
+          done
+          if (( ${#missing_secrets[@]} > 0 )); then
+            printf '::error::Missing required signing secret(s): %s.\n' "${missing_secrets[*]}"
+            exit 1
+          fi
+
+          KEYSTORE_PATH="$RUNNER_TEMP/focusora-release.jks"
+          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 could not be decoded."
+            exit 1
+          fi
+          if [[ ! -s "$KEYSTORE_PATH" ]]; then
+            echo "::error::Decoded release keystore is empty."
+            exit 1
+          fi
+          chmod 600 "$KEYSTORE_PATH"
+
+          EXPECTED_KEYSTORE_SHA256="14b3ad3525e5af970454aa1e4ff35a8a440f895a95eea7e4a28f06b52b2c6271"
+          ACTUAL_KEYSTORE_SHA256="$(sha256sum "$KEYSTORE_PATH" | awk '{print $1}')"
+          if [[ "$ACTUAL_KEYSTORE_SHA256" != "$EXPECTED_KEYSTORE_SHA256" ]]; then
+            echo "::error::Signing secret does not match the approved FocusOra upload keystore."
+            exit 1
+          fi
+
+          if ! keytool -list -storetype JKS -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Keystore password or key alias is incorrect."
+            exit 1
+          fi
+
+          KEY_CHECK_CSR="$RUNNER_TEMP/focusora-upload-key-check.csr"
+          if ! keytool -certreq -storetype JKS -alias "$ANDROID_KEY_ALIAS" -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" -file "$KEY_CHECK_CSR" -sigalg SHA256withRSA >/dev/null 2>&1; then
+            echo "::error::Upload private-key password is incorrect."
+            exit 1
+          fi
+          rm -f "$KEY_CHECK_CSR"
+
+          {
+            printf 'storeFile=%s\n' "$KEYSTORE_PATH"
+            printf 'storeType=JKS\n'
+            printf 'storePassword=%s\n' "$ANDROID_KEYSTORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$ANDROID_KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$ANDROID_KEY_PASSWORD"
+          } > android/key.properties
+          chmod 600 android/key.properties
+
+          flutter build apk --release --target-platform android-arm64,android-arm,android-x64
+
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          AAPT="$BUILD_TOOLS/aapt"
+          if [[ ! -x "$APKSIGNER" || ! -x "$AAPT" || ! -s "$APK" ]]; then
+            echo "::error::Universal APK or Android build tools were not found."
+            exit 1
+          fi
+
+          EXPECTED_CERT_SHA256="824B5C40D0174F6F323AFE565125AC297D8B196789E94DA67B3C325AF390A87C"
+          "$APKSIGNER" verify --print-certs "$APK" | tee "$RUNNER_TEMP/universal-apksigner-report.txt"
+          APK_CERT_SHA256="$(awk -F': ' '/certificate SHA-256 digest:/ {print $NF; exit}' "$RUNNER_TEMP/universal-apksigner-report.txt" | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          if grep -qi 'Android Debug' "$RUNNER_TEMP/universal-apksigner-report.txt" || [[ "$APK_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]]; then
+            echo "::error::Universal APK does not use the approved FocusOra signing certificate."
+            exit 1
+          fi
+
+          echo "=== Verify package ID, version and target SDK ==="
+          "$AAPT" dump badging "$APK" | tee "$RUNNER_TEMP/universal-aapt-badging.txt"
+          PACKAGE="$(awk -F"'" '/^package: name=/{print $2; exit}' "$RUNNER_TEMP/universal-aapt-badging.txt")"
+          VERSION_CODE="$(awk -F"'" '/^package: name=/{print $4; exit}' "$RUNNER_TEMP/universal-aapt-badging.txt")"
+          VERSION_NAME="$(awk -F"'" '/^package: name=/{print $6; exit}' "$RUNNER_TEMP/universal-aapt-badging.txt")"
+          TARGET_SDK="$(awk -F"'" '/^targetSdkVersion:/{print $2; exit}' "$RUNNER_TEMP/universal-aapt-badging.txt")"
+          if [[ "$PACKAGE" != "com.anshumank.focusora" ]]; then
+            echo "::error::Unexpected Android package ID: ${PACKAGE:-<missing>}"
+            exit 1
+          fi
+          if [[ "$VERSION_NAME" != "1.0.0" ]]; then
+            echo "::error::Unexpected versionName: ${VERSION_NAME:-<missing>}"
+            exit 1
+          fi
+          if [[ ! "$VERSION_CODE" =~ ^[0-9]+$ ]] || (( VERSION_CODE < 1 )); then
+            echo "::error::Invalid Android version code: ${VERSION_CODE:-<missing>}"
+            exit 1
+          fi
+          if [[ ! "$TARGET_SDK" =~ ^[0-9]+$ ]] || (( TARGET_SDK < 36 )); then
+            echo "::error::Expected target SDK 36 or higher; found ${TARGET_SDK:-<missing>}."
+            exit 1
+          fi
+
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            if ! unzip -Z1 "$APK" | grep -Fqx "lib/$abi/libapp.so"; then
+              echo "::error::Universal APK is missing lib/$abi/libapp.so."
+              exit 1
+            fi
+            echo "Verified ABI: $abi"
+          done
+
+          UNIVERSAL_APK="build/app/outputs/flutter-apk/focusora-release-universal.apk"
+          cp "$APK" "$UNIVERSAL_APK"
+          APK_SIZE_BYTES="$(stat -c '%s' "$UNIVERSAL_APK")"
+          echo "Verified universal APK: $UNIVERSAL_APK"
+          echo "Universal APK size (bytes): $APK_SIZE_BYTES"
+          echo "Universal APK size (human-readable): $(numfmt --to=iec-i --suffix=B "$APK_SIZE_BYTES")"
+          echo "Verified certificate SHA-256: $APK_CERT_SHA256"
+
+      - name: Upload universal signed release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: focusora-release-universal
+          path: build/app/outputs/flutter-apk/focusora-release-universal.apk
+          if-no-files-found: error
+          compression-level: 0
