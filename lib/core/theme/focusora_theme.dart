@@ -10,12 +10,14 @@ import 'focusora_colors.dart';
 abstract final class FocusOraTheme {
   static final TextTheme _textTheme =
       ThemeData.dark(useMaterial3: true).textTheme.apply(
+            fontFamily: 'Inter',
             bodyColor: FocusOraColors.textPrimary,
             displayColor: FocusOraColors.textPrimary,
           );
 
   static final ThemeData darkTheme =
       ThemeData.dark(useMaterial3: true).copyWith(
+    fontFamily: 'Inter',
     brightness: Brightness.dark,
     colorScheme: ColorScheme.fromSeed(
       seedColor: FocusOraColors.primary,
