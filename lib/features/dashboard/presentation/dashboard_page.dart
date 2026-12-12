@@ -1699,12 +1699,17 @@ class _TaskRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 5),
-        Text(
-          _timeLabel(),
-          style: const TextStyle(
-            color: AppColors.textMuted,
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
+        Flexible(
+          child: Text(
+            _timeLabel(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            softWrap: false,
+            style: const TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
         PopupMenuButton<String>(
