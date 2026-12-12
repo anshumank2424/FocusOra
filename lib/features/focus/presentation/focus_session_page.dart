@@ -104,10 +104,6 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     if (!mounted || note == null) return;
 
     await ref.read(focusSessionProvider.notifier).saveSessionNote(note);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Session note saved.')),
-    );
   }
 
   Future<void> _endSession(FocusSessionState session) async {
