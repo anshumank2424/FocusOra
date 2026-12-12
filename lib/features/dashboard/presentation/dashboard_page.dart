@@ -1541,6 +1541,8 @@ class _NavigationItem extends StatelessWidget {
               Text(
                 label,
                 maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                softWrap: false,
                 style: TextStyle(
                   color: color,
                   fontSize: 11,
