@@ -417,9 +417,11 @@ class DashboardPage extends ConsumerWidget {
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.25;
 
     final brand = Row(
+      key: const ValueKey<String>('focusora-brand-lockup'),
       children: <Widget>[
         Image.asset(
           'assets/branding/focusora-mark.webp',
+          key: const ValueKey<String>('focusora-brand-mark'),
           width: 40,
           height: 40,
           fit: BoxFit.contain,
@@ -1454,6 +1456,7 @@ class _FloatingBottomNavigation extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
         child: _GlassSurface(
+          key: const ValueKey<String>('focusora-bottom-navigation'),
           radius: 28,
           fill: const Color(0xD9100C20),
           child: SizedBox(
@@ -1572,6 +1575,7 @@ class _NavigationItem extends StatelessWidget {
 
 class _GlassSurface extends StatelessWidget {
   const _GlassSurface({
+    super.key,
     required this.child,
     this.radius = 20,
     this.fill = AppColors.glassFill,
