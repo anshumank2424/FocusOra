@@ -21,9 +21,11 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 flutter:
   uses-material-design: true
-  assets:
+    assets:
     - assets/branding/focusora-mark.webp
     - assets/images/focusora-welcome-study-art.webp
+    - assets/images/bg_home.webp
+    - assets/images/bg_focus.webp
   fonts:
     - family: Inter
       fonts:
