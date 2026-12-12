@@ -33,20 +33,20 @@ class AppColors {
   static const plan = Color(0xFF8B5CF6);
 }
 
-FlutterExceptionHandler? _installedFlexDiagnosticHandler;
+void Function(FlutterErrorDetails)? _installedFlexDiagnosticHandler;
 
 void _installFlexDiagnosticLogger() {
   final previous = FlutterError.onError;
   if (previous == _installedFlexDiagnosticHandler) return;
 
-  final handler = (FlutterErrorDetails details) {
+  void handler(FlutterErrorDetails details) {
     if (details.exceptionAsString().contains('RenderFlex overflowed')) {
       debugPrint('FOCUSORA_FLEX_DIAGNOSTIC_START');
       debugPrint(details.toString());
       debugPrint('FOCUSORA_FLEX_DIAGNOSTIC_END');
     }
     previous?.call(details);
-  };
+  }
   _installedFlexDiagnosticHandler = handler;
   FlutterError.onError = handler;
 }
