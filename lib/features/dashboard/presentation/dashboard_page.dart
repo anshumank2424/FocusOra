@@ -414,58 +414,61 @@ class DashboardPage extends ConsumerWidget {
     required BuildContext context,
     required WidgetRef ref,
   }) {
-    return Row(
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.25;
+
+    final brand = Row(
       children: <Widget>[
+        Image.asset(
+          'assets/branding/focusora-mark.webp',
+          width: 40,
+          height: 40,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
+          errorBuilder: (context, error, stackTrace) => const Icon(
+            Icons.blur_circular_rounded,
+            size: 38,
+            color: AppColors.primaryHi,
+          ),
+        ),
+        const SizedBox(width: 9),
         Expanded(
-          child: Row(
-            children: <Widget>[
-              Image.asset(
-                'assets/branding/focusora-mark.webp',
-                width: 40,
-                height: 40,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.high,
-                errorBuilder: (context, error, stackTrace) => const Icon(
-                  Icons.blur_circular_rounded,
-                  size: 38,
-                  color: AppColors.primaryHi,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: const <Widget>[
+              Text(
+                'FocusOra',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.textMain,
+                  fontSize: 22,
+                  height: 1,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.65,
                 ),
               ),
-              const SizedBox(width: 9),
-              const Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      'FocusOra',
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: AppColors.textMain,
-                        fontSize: 22,
-                        height: 1,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.65,
-                      ),
-                    ),
-                    SizedBox(height: 5),
-                    Text(
-                      'Focus. Achieve. Grow.',
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 12,
-                        height: 1,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ],
+              SizedBox(height: 5),
+              Text(
+                'Focus. Achieve. Grow.',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 12,
+                  height: 1,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(width: 8),
+      ],
+    );
+
+    final controls = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
         _GlassSurface(
           radius: 999,
           fill: const Color(0xA6120D29),
@@ -486,6 +489,8 @@ class DashboardPage extends ConsumerWidget {
                   SizedBox(width: 7),
                   Text(
                     'Focus Mode',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: AppColors.textMain,
                       fontSize: 12,
@@ -509,6 +514,25 @@ class DashboardPage extends ConsumerWidget {
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints.tightFor(width: 34, height: 42),
         ),
+      ],
+    );
+
+    if (largeText) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          brand,
+          const SizedBox(height: 8),
+          Align(alignment: Alignment.centerRight, child: controls),
+        ],
+      );
+    }
+
+    return Row(
+      children: <Widget>[
+        Expanded(child: brand),
+        const SizedBox(width: 8),
+        controls,
       ],
     );
   }
@@ -723,13 +747,16 @@ class _FocusHero extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 9),
-                      Text(
-                        isActive ? modeLabel : 'Focus Horizon',
-                        maxLines: 1,
-                        style: const TextStyle(
-                          color: AppColors.textMain,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
+                      Flexible(
+                        child: Text(
+                          isActive ? modeLabel : 'Focus Horizon',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textMain,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ],
@@ -909,6 +936,9 @@ class _QuickModeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final cardHeight = 118 + ((textScale - 1).clamp(0.0, 3.0) * 32);
+
     return _GlassSurface(
       radius: 20,
       child: InkWell(
@@ -918,7 +948,7 @@ class _QuickModeCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: SizedBox(
-          height: 118,
+          height: cardHeight,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
             child: Column(
@@ -992,6 +1022,9 @@ class _ProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final detailsHeight = 74 + ((textScale - 1).clamp(0.0, 3.0) * 28);
+
     return _GlassSurface(
       radius: 24,
       padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
@@ -1040,21 +1073,25 @@ class _ProgressCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0x337C3AED),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '$percentage% of Goal',
-                  style: const TextStyle(
-                    color: AppColors.textMain,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0x337C3AED),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '$percentage% of Goal',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.textMain,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
@@ -1062,7 +1099,7 @@ class _ProgressCard extends StatelessWidget {
           ),
           const SizedBox(height: 15),
           SizedBox(
-            height: 74,
+            height: detailsHeight,
             child: Row(
               children: <Widget>[
                 Expanded(
