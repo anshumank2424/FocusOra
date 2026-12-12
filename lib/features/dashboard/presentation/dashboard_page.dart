@@ -335,7 +335,7 @@ class DashboardPage extends ConsumerWidget {
                             ],
                             tasks.when(
                               loading: () => const _TasksLoadingCard(),
-                              error: (_, __) => const _WarningCard(
+                              error: (_, _) => const _WarningCard(
                                 message:
                                     'Your tasks could not be loaded. Reopen this screen and try again.',
                               ),
