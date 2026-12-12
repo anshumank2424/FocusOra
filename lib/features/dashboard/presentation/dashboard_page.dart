@@ -33,24 +33,6 @@ class AppColors {
   static const plan = Color(0xFF8B5CF6);
 }
 
-void Function(FlutterErrorDetails)? _installedFlexDiagnosticHandler;
-
-void _installFlexDiagnosticLogger() {
-  final previous = FlutterError.onError;
-  if (previous == _installedFlexDiagnosticHandler) return;
-
-  void handler(FlutterErrorDetails details) {
-    if (details.exceptionAsString().contains('RenderFlex overflowed')) {
-      debugPrint('FOCUSORA_FLEX_DIAGNOSTIC_START');
-      debugPrint(details.toString());
-      debugPrint('FOCUSORA_FLEX_DIAGNOSTIC_END');
-    }
-    previous?.call(details);
-  }
-  _installedFlexDiagnosticHandler = handler;
-  FlutterError.onError = handler;
-}
-
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
 
@@ -196,11 +178,6 @@ class DashboardPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    assert(() {
-      _installFlexDiagnosticLogger();
-      return true;
-    }());
-
     final analytics = ref.watch(focusAnalyticsProvider);
     final dailyGoal = ref.watch(dailyFocusGoalMinutesProvider);
     final tasks = ref.watch(todayFocusTasksProvider);
@@ -491,56 +468,68 @@ class DashboardPage extends ConsumerWidget {
       ],
     );
 
-    final controls = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        _GlassSurface(
-          radius: 999,
-          fill: const Color(0xA6120D29),
-          child: InkWell(
-            key: const ValueKey<String>('home-focus-mode-action'),
-            onTap: () => context.push('/focus'),
-            borderRadius: BorderRadius.circular(999),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(
-                    Icons.filter_alt_rounded,
-                    color: AppColors.primaryHi,
-                    size: 17,
-                  ),
-                  SizedBox(width: 7),
-                  Text(
-                    'Focus Mode',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppColors.textMain,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+    final focusModeControl = _GlassSurface(
+      radius: 999,
+      fill: const Color(0xA6120D29),
+      child: InkWell(
+        key: const ValueKey<String>('home-focus-mode-action'),
+        onTap: () => context.push('/focus'),
+        borderRadius: BorderRadius.circular(999),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                Icons.filter_alt_rounded,
+                color: AppColors.primaryHi,
+                size: 17,
               ),
-            ),
+              SizedBox(width: 7),
+              Text(
+                'Focus Mode',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.textMain,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(width: 5),
-        IconButton(
-          key: const ValueKey<String>('home-notification-settings'),
-          tooltip: 'Notification settings',
-          onPressed: () => _openNotificationSettings(context, ref),
-          icon: const Icon(Icons.notifications_none_rounded),
-          color: AppColors.textMain,
-          iconSize: 25,
-          visualDensity: VisualDensity.compact,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints.tightFor(width: 34, height: 42),
-        ),
-      ],
+      ),
     );
+    final notificationControl = IconButton(
+      key: const ValueKey<String>('home-notification-settings'),
+      tooltip: 'Notification settings',
+      onPressed: () => _openNotificationSettings(context, ref),
+      icon: const Icon(Icons.notifications_none_rounded),
+      color: AppColors.textMain,
+      iconSize: 25,
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 34, height: 42),
+    );
+    final controls = largeText
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              focusModeControl,
+              const SizedBox(height: 5),
+              notificationControl,
+            ],
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              focusModeControl,
+              const SizedBox(width: 5),
+              notificationControl,
+            ],
+          );
 
     if (largeText) {
       return Column(
