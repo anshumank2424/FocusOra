@@ -26,6 +26,7 @@ flutter:
     - assets/images/focusora-welcome-study-art.webp
     - assets/images/bg_home.webp
     - assets/images/bg_focus.webp
+    - assets/images/bg_home_hero.webp
   fonts:
     - family: Inter
       fonts:
