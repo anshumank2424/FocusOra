@@ -810,7 +810,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           top: 373,
           left: 0,
           right: 0,
-          height: 90,
+          height: 96,
           child: Semantics(
             key: const ValueKey<String>('active-focus-countdown'),
             label: 'Focus timer',
