@@ -55,8 +55,8 @@ class _FlipDigitState extends State<FlipDigit>
 
   static double _unit(double v) => math.max(0.0, math.min(1.0, v));
 
-  double get _width => widget.fontSize * 0.62;
-  double get _height => widget.fontSize * 0.95;
+  double get _width => widget.fontSize * 0.66;
+  double get _height => widget.fontSize * 1.1;
 
   Widget _face(String d) {
     return SizedBox(
@@ -195,13 +195,13 @@ class FlipClockCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final v = value.padLeft(2, '0');
-    final digitsHeight = fontSize * 0.95;
+    final digitsHeight = fontSize * 1.1;
     final s = fontSize / 64;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(20 * s),
       child: Container(
-        padding: EdgeInsets.fromLTRB(17 * s, 7 * s, 17 * s, 6 * s),
+        padding: EdgeInsets.fromLTRB(14 * s, 4 * s, 14 * s, 2 * s),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20 * s),
           gradient: const LinearGradient(
@@ -221,6 +221,7 @@ class FlipClockCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     FlipDigit(digit: v[0], fontSize: fontSize),
+                    SizedBox(width: 6 * s),
                     FlipDigit(digit: v[1], fontSize: fontSize),
                   ],
                 ),
@@ -236,7 +237,7 @@ class FlipClockCard extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: 3 * s),
+            SizedBox(height: 1 * s),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -245,8 +246,9 @@ class FlipClockCard extends StatelessWidget {
                 SizedBox(width: 4 * s),
                 Text(
                   label,
+                  textScaler: TextScaler.noScaling,
                   style: TextStyle(
-                    fontSize: 11 * s,
+                    fontSize: 9 * s,
                     letterSpacing: 1.2,
                     color: const Color(0xB3FFFFFF),
                   ),
@@ -293,10 +295,10 @@ class FlipClock extends StatelessWidget {
       children: [
         FlipClockCard(value: mm, label: 'MIN', fontSize: fontSize),
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 5.75 * s),
+          padding: EdgeInsets.symmetric(horizontal: 12 * s),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: [dot(), SizedBox(height: 19 * s), dot()],
+            children: [dot(), SizedBox(height: 16 * s), dot()],
           ),
         ),
         FlipClockCard(value: ss, label: 'SEC', fontSize: fontSize),
