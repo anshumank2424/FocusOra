@@ -764,6 +764,7 @@ class FocusBottomAction extends StatelessWidget {
     this.enabled = true,
     this.scale = 1,
     this.showChevron = false,
+    this.bottomPadding = 8.5,
   });
 
   final IconData icon;
@@ -772,6 +773,7 @@ class FocusBottomAction extends StatelessWidget {
   final bool enabled;
   final double scale;
   final bool showChevron;
+  final double bottomPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -782,7 +784,7 @@ class FocusBottomAction extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.only(
             top: 8.5 * scale,
-            bottom: 4 * scale,
+            bottom: bottomPadding * scale,
             left: 3 * scale,
             right: 3 * scale,
           ),
