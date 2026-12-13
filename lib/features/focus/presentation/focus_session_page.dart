@@ -993,6 +993,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                       !session.isComplete,
                   scale: 1.05,
                   onTap: () => _skipBreak(session),
+                  bottomPadding: 4,
                 ),
                 Container(
                   width: 1,
@@ -1007,6 +1008,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                   enabled: true,
                   scale: 1.05,
                   onTap: _showSoundscapeInfo,
+                  bottomPadding: 4,
                 ),
                 Container(
                   width: 1,
@@ -1024,6 +1026,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                     tasks,
                     menuTasks,
                   ),
+                  bottomPadding: 4,
                 ),
               ],
             ),
