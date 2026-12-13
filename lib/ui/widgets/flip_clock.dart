@@ -237,7 +237,7 @@ class FlipClockCard extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: 2 * s),
+            SizedBox(height: 1 * s),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -246,8 +246,9 @@ class FlipClockCard extends StatelessWidget {
                 SizedBox(width: 4 * s),
                 Text(
                   label,
+                  textScaler: TextScaler.noScaling,
                   style: TextStyle(
-                    fontSize: 11 * s,
+                    fontSize: 9 * s,
                     letterSpacing: 1.2,
                     color: const Color(0xB3FFFFFF),
                   ),
