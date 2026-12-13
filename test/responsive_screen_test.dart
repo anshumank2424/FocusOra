@@ -12,7 +12,7 @@ void main() {
   const screens = <_ScreenCase>[
     (name: 'onboarding', route: '/onboarding', expectedText: 'Focus deeply.'),
     (name: 'dashboard', route: '/home', expectedText: 'Ready to focus?'),
-    (name: 'focus session', route: '/focus', expectedText: 'FOCUSING FOR'),
+    (name: 'focus session', route: '/focus', expectedText: 'Begin when you are ready.'),
     (name: 'analytics', route: '/analytics', expectedText: 'Your progress, at a glance.'),
     (name: 'history', route: '/history', expectedText: 'Session history'),
     (name: 'settings', route: '/settings', expectedText: 'Settings'),
