@@ -390,14 +390,14 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     );
   }
 
-  Widget _buildClockHeader(BuildContext context, double scale) {
+  Widget _buildClockHeader(BuildContext context) {
     return Row(
       children: <Widget>[
         Builder(
           builder: (drawerContext) => FocusHeaderIconButton(
             key: const ValueKey<String>('active-focus-open-menu'),
-            size: 48 * scale,
-            radius: 16 * scale,
+            size: 38.6,
+            radius: 12,
             icon: Icons.menu_rounded,
             tooltip: 'Open navigation',
             onPressed: () => Scaffold.of(drawerContext).openDrawer(),
@@ -412,28 +412,28 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                 children: <Widget>[
                   Image.asset(
                     'assets/branding/focusora-mark.webp',
-                    width: 32 * scale,
-                    height: 32 * scale,
+                    width: 31,
+                    height: 23,
                     fit: BoxFit.contain,
                     filterQuality: FilterQuality.high,
                   ),
-                  SizedBox(width: 7 * scale),
-                  Text(
+                  const SizedBox(width: 6),
+                  const Text(
                     'FocusOra',
                     textScaler: TextScaler.noScaling,
                     style: TextStyle(
                       color: FocusOraColors.textPrimary,
                       fontFamily: 'Inter',
-                      fontSize: 19 * scale,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.45,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.35,
                     ),
                   ),
-                  SizedBox(width: 3 * scale),
-                  Icon(
+                  const SizedBox(width: 2),
+                  const Icon(
                     Icons.keyboard_arrow_down_rounded,
-                    color: const Color(0xFFE9D5FF),
-                    size: 21 * scale,
+                    color: Color(0xFFE9D5FF),
+                    size: 14,
                   ),
                 ],
               ),
@@ -442,8 +442,8 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
         ),
         FocusHeaderIconButton(
           key: const ValueKey<String>('active-focus-open-analytics'),
-          size: 46 * scale,
-          radius: 14 * scale,
+          size: 38.6,
+          radius: 12,
           icon: Icons.bar_chart_rounded,
           tooltip: 'Open Analytics',
           onPressed: () => context.go('/analytics'),
@@ -452,7 +452,6 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     );
   }
 
-
   Widget _buildPortraitSideControl({
     required Key key,
     required IconData icon,
@@ -460,50 +459,49 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     required bool enabled,
     required VoidCallback onPressed,
   }) {
-    return KeyedSubtree(
-      key: key,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          FocusGlass(
-            radius: 23,
-            padding: EdgeInsets.zero,
-            child: SizedBox(
-              width: 46,
-              height: 46,
-              child: IconButton(
-                onPressed: enabled ? onPressed : null,
-                tooltip: label,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints.tightFor(
-                  width: 46,
-                  height: 46,
-                ),
-                splashRadius: 23,
-                icon: Icon(
-                  icon,
-                  color: enabled
-                      ? Colors.white.withAlpha(225)
-                      : Colors.white.withAlpha(78),
-                  size: 22,
+    return Opacity(
+      opacity: enabled ? 1 : 0.45,
+      child: KeyedSubtree(
+        key: key,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            FocusGlass(
+              radius: 23.35,
+              padding: EdgeInsets.zero,
+              child: SizedBox(
+                width: 46.7,
+                height: 46.7,
+                child: IconButton(
+                  onPressed: enabled ? onPressed : null,
+                  tooltip: label,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 46.7,
+                    height: 46.7,
+                  ),
+                  splashRadius: 23.35,
+                  icon: Icon(
+                    icon,
+                    color: Colors.white,
+                    size: 18,
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            textScaler: TextScaler.noScaling,
-            style: TextStyle(
-              color: enabled
-                  ? Colors.white.withAlpha(205)
-                  : Colors.white.withAlpha(78),
-              fontFamily: 'Inter',
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
+            const SizedBox(height: 4),
+            Text(
+              label,
+              textScaler: TextScaler.noScaling,
+              style: const TextStyle(
+                color: Colors.white,
+                fontFamily: 'Inter',
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -514,59 +512,45 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     required int displayedSeconds,
     required bool hasSession,
     required String durationLabel,
-    required double progress,
     required String? visibleStorageWarning,
     required List<FocusTask> tasks,
     required List<DropdownMenuItem<int?>> menuTasks,
   }) {
-    final padding = MediaQuery.viewPaddingOf(context);
+    final media = MediaQuery.of(context);
+    final pad = media.padding;
+    final avail = Size(
+      media.size.width,
+      math.max(0.0, media.size.height - pad.top - pad.bottom).toDouble(),
+    );
+    final rect = DesignCanvas.canvasRect(avail).shift(Offset(0, pad.top));
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final safeHeight = math
-            .max(
-              0.0,
-              constraints.maxHeight - padding.top - padding.bottom,
-            )
-            .toDouble();
-        final rect = DesignCanvas.canvasRect(
-          Size(constraints.maxWidth, safeHeight),
-        ).shift(Offset(0, padding.top));
-
-        return Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            Positioned.fill(
-              child: SceneImage(
-                asset: 'assets/images/bg_focus.webp',
-                imageWidth: 1080,
-                imageHeight: 2400,
-                horizonInImage: 0.40,
-                horizonY: rect.top + 0.38 * rect.height,
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        Positioned.fill(
+          child: ArtBackdrop(
+            asset: 'assets/images/art_focus.webp',
+            canvasRect: rect,
+          ),
+        ),
+        Positioned.fill(
+          child: Padding(
+            padding: EdgeInsets.only(top: pad.top, bottom: pad.bottom),
+            child: DesignCanvas(
+              child: _buildPortraitFocusCanvas(
+                context: context,
+                session: session,
+                displayedSeconds: displayedSeconds,
+                hasSession: hasSession,
+                durationLabel: durationLabel,
+                visibleStorageWarning: visibleStorageWarning,
+                tasks: tasks,
+                menuTasks: menuTasks,
               ),
             ),
-            Padding(
-              padding: EdgeInsets.only(
-                top: padding.top,
-                bottom: padding.bottom,
-              ),
-              child: DesignCanvas(
-                child: _buildPortraitFocusCanvas(
-                  context: context,
-                  session: session,
-                  displayedSeconds: displayedSeconds,
-                  hasSession: hasSession,
-                  durationLabel: durationLabel,
-                  progress: progress,
-                  visibleStorageWarning: visibleStorageWarning,
-                  tasks: tasks,
-                  menuTasks: menuTasks,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
+          ),
+        ),
+      ],
     );
   }
 
@@ -576,7 +560,6 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     required int displayedSeconds,
     required bool hasSession,
     required String durationLabel,
-    required double progress,
     required String? visibleStorageWarning,
     required List<FocusTask> tasks,
     required List<DropdownMenuItem<int?>> menuTasks,
@@ -608,148 +591,133 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
       fit: StackFit.expand,
       clipBehavior: Clip.none,
       children: <Widget>[
-        Positioned.fill(
-          child: CosmicFocusBackdrop(
-            progress: (1 - progress).clamp(0.0, 1.0).toDouble(),
-            horizonFactor: 0.38,
-          ),
-        ),
         Positioned(
-          top: 11,
-          left: 16,
+          top: 12,
+          left: 16.5,
           right: 16,
-          height: 46,
-          child: _buildClockHeader(context, 1),
+          height: 37.4,
+          child: _buildClockHeader(context),
         ),
         Positioned(
-          top: 67,
-          left: 8,
-          right: 8,
-          child: Center(
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 7,
-              children: <Widget>[
-                FocusGlassPill(
-                  key: const ValueKey<String>(
-                    'active-focus-mode-selector',
-                  ),
-                  radius: 18,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
-                    vertical: 4,
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<FocusMode>(
-                      value: session.mode,
-                      isDense: true,
-                      icon: const Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        color: Color(0xFFE9D5FF),
-                        size: 18,
-                      ),
-                      dropdownColor: FocusOraColors.surface,
-                      borderRadius: BorderRadius.circular(14),
-                      style: const TextStyle(
-                        color: FocusOraColors.textPrimary,
-                        fontFamily: 'Inter',
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      items: FocusMode.values.map((mode) {
-                        return DropdownMenuItem<FocusMode>(
-                          value: mode,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Container(
-                                width: 8,
-                                height: 8,
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Color(0xFFE9D5FF),
-                                  boxShadow: <BoxShadow>[
-                                    BoxShadow(
-                                      color: Color(0xAAE9D5FF),
-                                      blurRadius: 7,
-                                    ),
-                                  ],
-                                ),
+          top: 58.6,
+          left: 99.8,
+          width: 115.8,
+          height: 37.7,
+          child: FocusGlassPill(
+            key: const ValueKey<String>('active-focus-mode-selector'),
+            radius: 18.85,
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<FocusMode>(
+                value: session.mode,
+                isDense: true,
+                isExpanded: true,
+                icon: const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: Color(0xFFE9D5FF),
+                  size: 14,
+                ),
+                dropdownColor: FocusOraColors.surface,
+                borderRadius: BorderRadius.circular(14),
+                style: const TextStyle(
+                  color: FocusOraColors.textPrimary,
+                  fontFamily: 'Inter',
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+                items: FocusMode.values.map((mode) {
+                  return DropdownMenuItem<FocusMode>(
+                    value: mode,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Container(
+                          width: 9,
+                          height: 9,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xFFE9D5FF),
+                            boxShadow: <BoxShadow>[
+                              BoxShadow(
+                                color: Color(0xAAE9D5FF),
+                                blurRadius: 7,
                               ),
-                              const SizedBox(width: 8),
-                              Text(_modeDisplayName(mode)),
                             ],
                           ),
-                        );
-                      }).toList(growable: false),
-                      onChanged: session.isRunning
-                          ? null
-                          : (mode) {
-                              if (mode != null) _selectMode(mode);
-                            },
-                    ),
-                  ),
-                ),
-                FocusGlassPill(
-                  key: const ValueKey<String>(
-                    'active-focus-duration-selector',
-                  ),
-                  radius: 18,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
-                    vertical: 8,
-                  ),
-                  onTap: session.isRunning
-                      ? null
-                      : () => _selectMode(FocusMode.custom),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      const Icon(
-                        Icons.timer_outlined,
-                        color: Color(0xFFE9D5FF),
-                        size: 17,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        durationLabel,
-                        textScaler: TextScaler.noScaling,
-                        style: const TextStyle(
-                          color: FocusOraColors.textPrimary,
-                          fontFamily: 'Inter',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                        const SizedBox(width: 6),
+                        Flexible(child: Text(_modeDisplayName(mode))),
+                      ],
+                    ),
+                  );
+                }).toList(growable: false),
+                onChanged: session.isRunning
+                    ? null
+                    : (mode) {
+                        if (mode != null) _selectMode(mode);
+                      },
+              ),
             ),
           ),
         ),
         Positioned(
-          top: 408,
+          top: 58.6,
+          left: 220.2,
+          width: 71,
+          height: 37.7,
+          child: FocusGlassPill(
+            key: const ValueKey<String>('active-focus-duration-selector'),
+            radius: 18.85,
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+            onTap: session.isRunning
+                ? null
+                : () => _selectMode(FocusMode.custom),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  const Icon(
+                    Icons.timer_outlined,
+                    color: Color(0xFFE9D5FF),
+                    size: 16,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    durationLabel,
+                    textScaler: TextScaler.noScaling,
+                    style: const TextStyle(
+                      color: FocusOraColors.textPrimary,
+                      fontFamily: 'Inter',
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 358.5,
           left: 0,
           right: 0,
-          height: 16,
+          height: 13,
           child: Text(
             caption,
             textAlign: TextAlign.center,
             textScaler: TextScaler.noScaling,
             style: TextStyle(
-              color: const Color(0xFFE9D5FF).withAlpha(210),
+              color: const Color(0xE6A78BFA),
               fontFamily: 'Inter',
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
-              letterSpacing: caption == 'FOCUSING FOR' ? 3 : 0.35,
+              letterSpacing: caption == 'FOCUSING FOR' ? 3.2 : 0.2,
             ),
           ),
         ),
         Positioned(
-          top: 425,
+          top: 373,
           left: 0,
           right: 0,
           height: 90,
@@ -758,30 +726,27 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
             label: 'Focus timer',
             value: _formatTime(displayedSeconds),
             child: Semantics(
-              label: '${minutes.toString().padLeft(2, '0')} minutes '
-                  '${seconds.toString().padLeft(2, '0')} seconds',
+              label: '\${minutes.toString().padLeft(2, '0')} minutes '
+                  '\${seconds.toString().padLeft(2, '0')} seconds',
               excludeSemantics: true,
               child: Center(
                 child: split_flap.FlipClock(
                   minutes: minutes,
                   seconds: seconds,
-                  fontSize: 62,
+                  fontSize: 64,
                 ),
               ),
             ),
           ),
         ),
         Positioned(
-          top: 537,
-          left: 53,
-          width: 284,
-          height: 56,
+          top: 471.3,
+          left: 52.8,
+          width: 289.6,
+          height: 51.1,
           child: FocusGlass(
-            radius: 28,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 13,
-              vertical: 7,
-            ),
+            radius: 25.55,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
@@ -791,7 +756,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                   style: TextStyle(
                     color: Color(0xFFE9D5FF),
                     fontFamily: 'Inter',
-                    fontSize: 30,
+                    fontSize: 22,
                     height: 0.9,
                     fontWeight: FontWeight.w800,
                   ),
@@ -804,7 +769,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                     maxLines: 2,
                     textScaler: TextScaler.noScaling,
                     style: TextStyle(
-                      color: Color(0xE5FFFFFF),
+                      color: Color(0xFFD8CCF5),
                       fontFamily: 'Inter',
                       fontSize: 12,
                       fontStyle: FontStyle.italic,
@@ -818,19 +783,19 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           ),
         ),
         Positioned(
-          top: 627,
+          top: 552,
           left: 21,
-          width: 348,
-          height: 96,
+          width: 354,
+          height: 85,
           child: FocusGlass(
-            radius: 48,
+            radius: 42.5,
             padding: EdgeInsets.zero,
             child: const SizedBox.expand(),
           ),
         ),
         Positioned(
-          left: 64,
-          top: 649,
+          left: 64.25,
+          top: 568.05,
           child: _buildPortraitSideControl(
             key: const ValueKey<String>('active-focus-end-session'),
             icon: Icons.stop_rounded,
@@ -840,91 +805,75 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           ),
         ),
         Positioned(
-          left: 145,
-          top: 622,
-          width: 100,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  key: const ValueKey<String>('active-focus-pause-resume'),
-                  onTap: () => _togglePlayback(session),
-                  borderRadius: BorderRadius.circular(50),
-                  child: Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0x147C3AED),
-                      border: Border.all(
-                        color: const Color(0x55E9D5FF),
-                        width: 1,
-                      ),
-                      boxShadow: const <BoxShadow>[
-                        BoxShadow(
-                          color: Color(0x667C3AED),
-                          blurRadius: 16,
-                          spreadRadius: 1,
-                        ),
-                      ],
+          left: 144,
+          top: 540.4,
+          width: 102,
+          height: 102,
+          child: Semantics(
+            label: primaryLabel,
+            button: true,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: const ValueKey<String>('active-focus-pause-resume'),
+                onTap: () => _togglePlayback(session),
+                borderRadius: BorderRadius.circular(51),
+                child: Container(
+                  width: 102,
+                  height: 102,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0x40FFFFFF),
+                      width: 1.5,
                     ),
-                    child: Center(
-                      child: Container(
-                        width: 84,
-                        height: 84,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: const RadialGradient(
-                            center: Alignment(-0.25, -0.32),
-                            radius: 0.95,
-                            colors: <Color>[
-                              Color(0xFFB47CFF),
-                              Color(0xFF853CF0),
-                              Color(0xFF5B19C8),
-                            ],
-                            stops: <double>[0, 0.55, 1],
-                          ),
-                          border: Border.all(
-                            color: const Color(0xFFE9D5FF),
-                            width: 1.4,
-                          ),
-                          boxShadow: const <BoxShadow>[
-                            BoxShadow(
-                              color: Color(0x997C3AED),
-                              blurRadius: 18,
-                              spreadRadius: 1,
-                            ),
+                    boxShadow: const <BoxShadow>[
+                      BoxShadow(
+                        color: Color(0x557C3AED),
+                        blurRadius: 18,
+                        spreadRadius: 1,
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: Container(
+                      width: 84,
+                      height: 84,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const RadialGradient(
+                          center: Alignment(-0.25, -0.32),
+                          radius: 0.95,
+                          colors: <Color>[
+                            Color(0xFFA78BFA),
+                            Color(0xFF6D28D9),
+                            Color(0xFF4C1D95),
                           ],
+                          stops: <double>[0, 0.55, 1],
                         ),
-                        child: Icon(
-                          primaryIcon,
-                          color: Colors.white,
-                          size: 36,
-                        ),
+                        boxShadow: const <BoxShadow>[
+                          BoxShadow(
+                            color: Color(0x997C3AED),
+                            blurRadius: 18,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        primaryIcon,
+                        color: Colors.white,
+                        size: 38,
                       ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 0),
-              Text(
-                primaryLabel,
-                textScaler: TextScaler.noScaling,
-                style: const TextStyle(
-                  color: Color(0xE0FFFFFF),
-                  fontFamily: 'Inter',
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
         Positioned(
-          left: 280,
-          top: 649,
+          left: 280.15,
+          top: 568.05,
           child: _buildPortraitSideControl(
             key: const ValueKey<String>('active-focus-pause'),
             icon: Icons.pause_rounded,
@@ -936,16 +885,13 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           ),
         ),
         Positioned(
-          top: 746,
-          left: 13,
-          right: 13,
-          height: 68,
+          top: 656,
+          left: 13.5,
+          width: 363.5,
+          height: 62,
           child: FocusGlass(
             radius: 24,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 5,
-              vertical: 3,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
             child: Row(
               children: <Widget>[
                 FocusBottomAction(
@@ -960,7 +906,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                 ),
                 Container(
                   width: 1,
-                  height: 47,
+                  height: 28,
                   color: Colors.white.withAlpha(30),
                 ),
                 FocusBottomAction(
@@ -974,7 +920,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                 ),
                 Container(
                   width: 1,
-                  height: 47,
+                  height: 28,
                   color: Colors.white.withAlpha(30),
                 ),
                 FocusBottomAction(
@@ -1094,7 +1040,6 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
               displayedSeconds: displayedSeconds,
               hasSession: hasSession,
               durationLabel: durationLabel,
-              progress: progress,
               visibleStorageWarning: visibleStorageWarning,
               tasks: tasks,
               menuTasks: menuTasks,
