@@ -46,7 +46,7 @@ class _CosmicFocusPainter extends CustomPainter {
 
     final width = size.width;
     final horizonY = size.height * horizonFactor;
-    final radius = math.min(width * 0.46, horizonY - 12)
+    final radius = math.min(width * 0.33, horizonY - 12)
         .clamp(24.0, width)
         .toDouble();
     final center = Offset(width / 2, horizonY);
@@ -58,33 +58,39 @@ class _CosmicFocusPainter extends CustomPainter {
     // Two restrained elliptical orbits sit behind the primary arc.
     canvas.save();
     canvas.translate(width * 0.5, horizonY - radius * 0.22);
-    canvas.rotate(-0.16);
-    final firstOrbitPaint = Paint()
+    canvas.rotate(-math.pi / 10);
+    final orbitPaint = Paint()
       ..color = Colors.white.withAlpha(38)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset.zero,
-        width: width * 1.12,
-        height: radius * 0.48,
+        width: width * 0.88,
+        height: radius * 0.70,
       ),
-      firstOrbitPaint,
+      orbitPaint,
     );
-    canvas.rotate(0.34);
-    final secondOrbitPaint = Paint()
-      ..color = Colors.white.withAlpha(38)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
+    canvas.rotate(math.pi / 5);
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset.zero,
-        width: width * 0.98,
-        height: radius * 0.34,
+        width: width * 0.88,
+        height: radius * 0.70,
       ),
-      secondOrbitPaint,
+      orbitPaint,
     );
     canvas.restore();
+
+    // A faint outer ring surrounds the arc.
+    canvas.drawCircle(
+      center,
+      radius * 1.21,
+      Paint()
+        ..color = Colors.white.withAlpha(46)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
 
     // Faint full track.
     canvas.drawPath(

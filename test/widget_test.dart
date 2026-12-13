@@ -5,7 +5,8 @@ import 'package:focusora/app/focusora_app.dart';
 import 'package:focusora/features/focus/application/focus_session_controller.dart';
 import 'package:focusora/features/focus/application/focus_session_notification_service.dart';
 import 'package:focusora/core/widgets/focusora_horizon_visual.dart';
-import 'package:focusora/features/focus/presentation/focus_clock_components.dart';
+import 'package:focusora/features/focus/presentation/focus_clock_components.dart' show CosmicFocusBackdrop;
+import 'package:focusora/ui/widgets/flip_clock.dart' as split_flap;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _PermissionDeniedNotificationService
@@ -42,7 +43,11 @@ void main() {
           body: Center(
             child: SizedBox(
               width: 360,
-              child: FlipClock(seconds: seconds),
+              child: split_flap.FlipClock(
+                minutes: seconds ~/ 60,
+                seconds: seconds % 60,
+                fontSize: 62,
+              ),
             ),
           ),
         ),
@@ -50,12 +55,12 @@ void main() {
     }
 
     await tester.pumpWidget(buildClock(60));
-    expect(find.byType(FlipClock), findsOneWidget);
+    expect(find.byType(split_flap.FlipClock), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(buildClock(59));
     await tester.pump(const Duration(milliseconds: 180));
-    expect(find.byType(FlipClock), findsOneWidget);
+    expect(find.byType(split_flap.FlipClock), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pump(const Duration(milliseconds: 500));
