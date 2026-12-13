@@ -27,6 +27,8 @@ flutter:
     - assets/images/bg_home.webp
     - assets/images/bg_focus.webp
     - assets/images/bg_home_hero.webp
+    - assets/images/art_focus.webp
+    - assets/images/art_home.webp
   fonts:
     - family: Inter
       fonts:
