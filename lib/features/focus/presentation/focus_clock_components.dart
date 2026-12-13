@@ -780,9 +780,11 @@ class FocusBottomAction extends StatelessWidget {
         onTap: enabled ? onTap : null,
         borderRadius: BorderRadius.circular(16 * scale),
         child: Padding(
-          padding: EdgeInsets.symmetric(
-            vertical: 8.5 * scale,
-            horizontal: 3 * scale,
+          padding: EdgeInsets.only(
+            top: 8.5 * scale,
+            bottom: 4 * scale,
+            left: 3 * scale,
+            right: 3 * scale,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
