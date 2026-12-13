@@ -1,8 +1,9 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-/// Scales a fixed design canvas (e.g. 390 x 844) uniformly to fit the screen,
+/// Scales a fixed design canvas (390 x 741 = the Focus design, 1344 x 2552 px) uniformly to fit the screen,
 /// centered. Everything inside (text, paddings, icons, positions) keeps the
 /// exact proportions of the design on ANY phone or tablet ratio.
 ///
@@ -13,7 +14,7 @@ class DesignCanvas extends StatelessWidget {
     super.key,
     required this.child,
     this.designWidth = 390,
-    this.designHeight = 844,
+    this.designHeight = 741,
     this.maxTextScale = 1.15,
   });
 
@@ -28,7 +29,7 @@ class DesignCanvas extends StatelessWidget {
   static Rect canvasRect(
     Size screen, {
     double designWidth = 390,
-    double designHeight = 844,
+    double designHeight = 741,
   }) {
     final s = math.min(screen.width / designWidth, screen.height / designHeight);
     final w = designWidth * s;
@@ -126,7 +127,7 @@ class SceneImage extends StatelessWidget {
   }
 }
 
-/// Home hero: the image (bg_home_hero.webp, 1080 x 940) is sized by WIDTH and sits at
+/// Home hero: the artwork (art_home.webp, 1278 x 1083 = design crop 852 x 722 @1.5x) is sized by WIDTH and sits at
 /// the top of the scrolling content, so it scrolls together with the hero text.
 /// On tablets the hero is limited to [maxWidth] and centered.
 class HomeHero extends StatelessWidget {
@@ -134,19 +135,19 @@ class HomeHero extends StatelessWidget {
     super.key,
     required this.builder,
     this.maxWidth = 520,
-    this.asset = 'assets/images/bg_home_hero.webp',
+    this.asset = 'assets/images/art_home.webp',
   });
 
-  static const double imageWidth = 1080;
-  static const double imageHeight = 940;
+  static const double imageWidth = 1278;
+  static const double imageHeight = 1083;
 
   final String asset;
   final double maxWidth;
 
-  /// Build the hero content. [size] is the hero box size, so children can be
-  /// placed with fractions of it:
-  /// sun/arc crest y = 0.434, "Focus Horizon" pill y = 0.56, timer y = 0.688,
-  /// Start Focus button y = 0.85 (centers, as fractions of the hero height).
+  /// Build the hero content. [size] is the hero box size. The hero is the
+  /// design's top 852 x 722 px, so 1 design px = size.width / 852. Place
+  /// children with:  x = designX * size.width / 852,  y = designY * size.width / 852
+  /// (see HOME_SPEC in ChatGPT_Prompt_v3.md).
   final Widget Function(BuildContext context, Size size) builder;
 
   @override
@@ -174,6 +175,88 @@ class HomeHero extends StatelessWidget {
               ],
             ),
           ),
+        );
+      },
+    );
+  }
+}
+
+
+/// Draws the exported design artwork exactly at [canvasRect] (the rectangle the
+/// [DesignCanvas] occupies on screen) and fills the rest of the screen with a
+/// blurred copy of the same picture, so tall phones and tablets get a seamless
+/// background while the artwork itself stays pixel-identical to the design.
+class ArtBackdrop extends StatelessWidget {
+  const ArtBackdrop({
+    super.key,
+    required this.asset,
+    required this.canvasRect,
+  });
+
+  final String asset;
+  final Rect canvasRect;
+
+  static Widget _feather(Widget child, Axis axis) {
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (bounds) => LinearGradient(
+        begin: axis == Axis.vertical
+            ? Alignment.topCenter
+            : Alignment.centerLeft,
+        end: axis == Axis.vertical
+            ? Alignment.bottomCenter
+            : Alignment.centerRight,
+        colors: const [
+          Color(0x00FFFFFF),
+          Color(0xFFFFFFFF),
+          Color(0xFFFFFFFF),
+          Color(0x00FFFFFF),
+        ],
+        stops: const [0.0, 0.05, 0.95, 1.0],
+      ).createShader(bounds),
+      child: child,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final size = c.biggest;
+        final fullWidth = (canvasRect.width - size.width).abs() < 1;
+        final fullHeight = (canvasRect.height - size.height).abs() < 1;
+
+        Widget art = Image.asset(
+          asset,
+          fit: BoxFit.fill,
+          filterQuality: FilterQuality.high,
+          gaplessPlayback: true,
+        );
+        if (!fullHeight) {
+          art = _feather(art, Axis.vertical);
+        }
+        if (!fullWidth) {
+          art = _feather(art, Axis.horizontal);
+        }
+
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(
+                  sigmaX: 28,
+                  sigmaY: 28,
+                  tileMode: TileMode.mirror,
+                ),
+                child: Image.asset(
+                  asset,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                ),
+              ),
+            ),
+            Positioned.fromRect(rect: canvasRect, child: art),
+          ],
         );
       },
     );
