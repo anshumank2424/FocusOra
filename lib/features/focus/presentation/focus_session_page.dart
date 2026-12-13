@@ -390,14 +390,106 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     );
   }
 
-  Widget _buildClockHeader(BuildContext context) {
+  Widget _buildClockHeader(BuildContext context, double scale) {
     return Row(
       children: <Widget>[
         Builder(
           builder: (drawerContext) => FocusHeaderIconButton(
             key: const ValueKey<String>('active-focus-open-menu'),
-            size: 38.6,
-            radius: 12,
+            size: 48 * scale,
+            radius: 16 * scale,
+            icon: Icons.menu_rounded,
+            tooltip: 'Open navigation',
+            onPressed: () => Scaffold.of(drawerContext).openDrawer(),
+          ),
+        ),
+        Expanded(
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Image.asset(
+                    'assets/branding/focusora-mark.webp',
+                    width: 32 * scale,
+                    height: 32 * scale,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                  ),
+                  SizedBox(width: 7 * scale),
+                  Text(
+                    'FocusOra',
+                    textScaler: TextScaler.noScaling,
+                    style: TextStyle(
+                      color: FocusOraColors.textPrimary,
+                      fontFamily: 'Inter',
+                      fontSize: 19 * scale,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.45,
+                    ),
+                  ),
+                  SizedBox(width: 3 * scale),
+                  Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    color: const Color(0xFFE9D5FF),
+                    size: 21 * scale,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        FocusHeaderIconButton(
+          key: const ValueKey<String>('active-focus-open-analytics'),
+          size: 46 * scale,
+          radius: 14 * scale,
+          icon: Icons.bar_chart_rounded,
+          tooltip: 'Open Analytics',
+          onPressed: () => context.go('/analytics'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPortraitClockHeader(BuildContext context) {
+    Widget glassButton({
+      required Key key,
+      required IconData icon,
+      required String tooltip,
+      required VoidCallback onPressed,
+    }) {
+      return FocusGlass(
+        radius: 12,
+        padding: EdgeInsets.zero,
+        child: SizedBox(
+          width: 38.6,
+          height: 37.4,
+          child: IconButton(
+            key: key,
+            onPressed: onPressed,
+            tooltip: tooltip,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(
+              width: 38.6,
+              height: 37.4,
+            ),
+            splashRadius: 19,
+            icon: Icon(
+              icon,
+              color: FocusOraColors.textPrimary,
+              size: 18,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: <Widget>[
+        Builder(
+          builder: (drawerContext) => glassButton(
+            key: const ValueKey<String>('active-focus-open-menu'),
             icon: Icons.menu_rounded,
             tooltip: 'Open navigation',
             onPressed: () => Scaffold.of(drawerContext).openDrawer(),
@@ -440,10 +532,8 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
             ),
           ),
         ),
-        FocusHeaderIconButton(
+        glassButton(
           key: const ValueKey<String>('active-focus-open-analytics'),
-          size: 38.6,
-          radius: 12,
           icon: Icons.bar_chart_rounded,
           tooltip: 'Open Analytics',
           onPressed: () => context.go('/analytics'),
@@ -596,7 +686,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           left: 16.5,
           right: 16,
           height: 37.4,
-          child: _buildClockHeader(context),
+          child: _buildPortraitClockHeader(context),
         ),
         Positioned(
           top: 58.6,
@@ -726,8 +816,8 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
             label: 'Focus timer',
             value: _formatTime(displayedSeconds),
             child: Semantics(
-              label: '\${minutes.toString().padLeft(2, '0')} minutes '
-                  '\${seconds.toString().padLeft(2, '0')} seconds',
+              label: '${minutes.toString().padLeft(2, '0')} minutes '
+                  '${seconds.toString().padLeft(2, '0')} seconds',
               excludeSemantics: true,
               child: Center(
                 child: split_flap.FlipClock(
