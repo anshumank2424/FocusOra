@@ -2,20 +2,19 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Split-flap card text ("58", "00", ...). Matches the reference clock
-/// (aflipclock.com): the WHOLE number flips as one unit, fast and sharp.
+/// One digit with a real split-flap animation.
 ///
-/// When [digit] (the text, 1 or more characters) changes:
-///  1. the TOP half of the old text folds down (0 -> 90 degrees, ease-in),
-///  2. the BOTTOM half of the new text lands (90 -> 0 degrees, ease-out).
-/// Timing measured from the reference video: fold ~60 ms, landing ~50 ms,
-/// short settle -> ~260 ms total. No cross-fade, no ghosting.
+/// When [digit] changes:
+///  1. the TOP half of the old digit folds down (0 -> 90 degrees),
+///  2. the BOTTOM half of the new digit folds into place (90 -> 0 degrees).
+/// Only digits that actually change animate (seconds-ones every second,
+/// seconds-tens every 10 s, ...). No cross-fade, no ghosting.
 class FlipDigit extends StatefulWidget {
   const FlipDigit({
     super.key,
     required this.digit,
     this.fontSize = 64,
-    this.duration = const Duration(milliseconds: 260),
+    this.duration = const Duration(milliseconds: 420),
     this.color = const Color(0xFFE9D5FF),
   });
 
@@ -56,8 +55,8 @@ class _FlipDigitState extends State<FlipDigit>
 
   static double _unit(double v) => math.max(0.0, math.min(1.0, v));
 
-  double get _width => widget.fontSize * 0.62 * widget.digit.length;
-  double get _height => widget.fontSize * 0.95;
+  double get _width => widget.fontSize * 0.66;
+  double get _height => widget.fontSize * 1.1;
 
   Widget _face(String d) {
     return SizedBox(
@@ -134,9 +133,9 @@ class _FlipDigitState extends State<FlipDigit>
           }
 
           final t = _controller.value; // 0..1
-          final firstHalf = t < 0.55;
-          final p1 = Curves.easeInCubic.transform(_unit(t / 0.55));
-          final p2 = Curves.easeOutQuad.transform(_unit((t - 0.55) / 0.45));
+          final firstHalf = t < 0.5;
+          final p1 = Curves.easeIn.transform(_unit(t / 0.5));
+          final p2 = Curves.easeOut.transform(_unit((t - 0.5) / 0.5));
 
           final top = Stack(
             children: [
@@ -196,13 +195,13 @@ class FlipClockCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final v = value.padLeft(2, '0');
-    final digitsHeight = fontSize * 0.95;
+    final digitsHeight = fontSize * 1.1;
     final s = fontSize / 64;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(20 * s),
       child: Container(
-        padding: EdgeInsets.fromLTRB(17 * s, 7 * s, 17 * s, 6 * s),
+        padding: EdgeInsets.fromLTRB(14 * s, 4 * s, 14 * s, 2 * s),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20 * s),
           gradient: const LinearGradient(
@@ -221,7 +220,9 @@ class FlipClockCard extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    FlipDigit(digit: v, fontSize: fontSize),
+                    FlipDigit(digit: v[0], fontSize: fontSize),
+                    SizedBox(width: 6 * s),
+                    FlipDigit(digit: v[1], fontSize: fontSize),
                   ],
                 ),
                 // Hinge line across the middle of the card.
@@ -236,7 +237,7 @@ class FlipClockCard extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: 3 * s),
+            SizedBox(height: 1 * s),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -245,8 +246,9 @@ class FlipClockCard extends StatelessWidget {
                 SizedBox(width: 4 * s),
                 Text(
                   label,
+                  textScaler: TextScaler.noScaling,
                   style: TextStyle(
-                    fontSize: 11 * s,
+                    fontSize: 9 * s,
                     letterSpacing: 1.2,
                     color: const Color(0xB3FFFFFF),
                   ),
@@ -293,10 +295,10 @@ class FlipClock extends StatelessWidget {
       children: [
         FlipClockCard(value: mm, label: 'MIN', fontSize: fontSize),
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 5.75 * s),
+          padding: EdgeInsets.symmetric(horizontal: 12 * s),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: [dot(), SizedBox(height: 19 * s), dot()],
+            children: [dot(), SizedBox(height: 16 * s), dot()],
           ),
         ),
         FlipClockCard(value: ss, label: 'SEC', fontSize: fontSize),
