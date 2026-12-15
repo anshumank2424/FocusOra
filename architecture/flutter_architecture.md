@@ -3,32 +3,42 @@
 ## Core stack
 
 - Flutter and Dart
-- Riverpod for feature state
+- Riverpod for app and feature state
 - GoRouter for app navigation
 - Material 3 for the visual system
-- SQLite through sqflite for active and completed focus sessions
-- Firebase is deferred until local-first behavior is stable and a real sync requirement exists
+- SQLite through sqflite for sessions and tasks
+- Shared Preferences for small local preferences
+- flutter_local_notifications plus a narrow Android bridge for notification behavior
 
-## Implemented areas
+Firebase, account sign-in and cloud sync are deliberately deferred.
 
-- lib/main.dart: opens SQLite, loads the active snapshot, then creates ProviderScope with repository overrides
-- lib/app/focusora_app.dart: app-scoped GoRouter and routes
-- lib/core/theme/: brand colors and Material 3 theme
-- lib/core/widgets/: reusable Focus Horizon visual
-- lib/features/dashboard/presentation/: dashboard UI
-- lib/features/focus/application/: timer state, recovery and lifecycle operations
-- lib/features/focus/domain/: session records, snapshots and repository contract
-- lib/features/focus/data/: SQLite schema and repository implementation
-- lib/features/focus/presentation/: focus timer and session history screens
-- lib/features/blockers/: consent onboarding, local blocklist and Android AccessibilityService bridge
-- android/app/src/main/kotlin/com/example/focusora/: native app discovery, permission status and fail-open interruption screen
+## Bootstrap and app shell
 
-## Boundaries
+- `lib/main.dart` initializes Flutter, reads the onboarding preference, opens SQLite, loads the active session snapshot and initializes the notification service before creating the app.
+- If SQLite cannot open, startup uses the in-memory repository and exposes a storage warning rather than claiming data is durable.
+- `lib/app/focusora_app.dart` owns the app-scoped GoRouter and notification-tap routing.
+- `lib/core/theme/` contains the shared Material 3 theme and brand colors.
 
-- Presentation: screens, widgets and user interaction
-- Application: providers, controllers and orchestration
-- Domain: session records, snapshots and repository contract
-- Data: SQLite schema and persistence
-- Native Android: app discovery and AccessibilityService enforcement are implemented behind a narrow MethodChannel; device validation and Play-policy review remain pending
+## Feature ownership
 
-Do not add Firebase or code generators before their approved milestone. Keep app-blocking behavior within the documented consent-gated, local-only scope.
+- `lib/features/dashboard/`: home dashboard and daily-goal state.
+- `lib/features/focus/`: timer state/controller, domain models, repository contract, SQLite implementation, session history, Focus screen and Pomodoro screen.
+- `lib/features/tasks/`: task model and repository contract.
+- `lib/features/analytics/`: analytics provider, calculations and progress UI.
+- `lib/features/onboarding/`: first-run welcome flow.
+- `lib/features/settings/`: app settings and notification preferences UI.
+
+## Shared UI
+
+- `lib/core/widgets/` contains reusable Focus Horizon artwork, navigation and brand widgets.
+- `lib/ui/widgets/flip_clock.dart` contains the existing split-flap Flip Clock. Preserve its visual identity; do not replace it as part of unrelated UI work.
+- `lib/ui/widgets/scene_layout.dart` contains shared scene layout utilities.
+- `assets/` contains the supplied background artwork, branding and Inter font files.
+
+## Native Android boundary
+
+Native Android code under `android/app/src/main/kotlin/com/anshumank/focusora/` supports notification integration and the Big timer notification decoration. Keep the Flutter/native interface narrow and preserve the timestamp-based Flutter session model.
+
+## Release exclusions
+
+Android app blocking, AccessibilityService, installed-app discovery, account sign-in and cloud synchronization are not implemented in this release branch. Do not infer that they exist from older architecture notes. App blocking requires a separate product, privacy, platform and Play policy review before a future implementation.

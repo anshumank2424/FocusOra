@@ -2,19 +2,27 @@
 
 Riverpod is the app-wide state management system. Keep timer rules outside widget build methods so they can be tested independently.
 
-## Implemented
+## Current providers and responsibilities
 
-- focusSessionProvider: current timer mode, countdown/stopwatch state, start/pause/reset/finish behavior and restoration from an initial SQLite snapshot.
-- focusSessionRepositoryProvider: local session repository boundary.
-- recentFocusSessionsProvider: recent completed records for the history screen.
-- initialFocusSessionSnapshotProvider: startup snapshot loaded before the app UI is shown.
-- storageWarningProvider: non-fatal warning when durable storage is unavailable.
+- `focusSessionProvider`: timer mode, countdown/stopwatch state, start/pause/reset/finish behavior and startup restoration.
+- `focusSessionRepositoryProvider`: session repository boundary; production startup overrides it with SQLite, while tests and storage-failure fallback can use the in-memory implementation.
+- `initialFocusSessionSnapshotProvider`: active-session snapshot loaded before the first app frame.
+- `recentFocusSessionsProvider`: newest completed-session records for history and invalidation when analytics need to refresh.
+- `storageWarningProvider`: non-fatal warning when durable SQLite storage is unavailable.
+- `focusTaskRepositoryProvider` and `todayFocusTasksProvider`: task persistence boundary and tasks for the current local day.
+- `dailyFocusGoalMinutesProvider`: saved daily focus goal from Shared Preferences.
+- `focusAnalyticsProvider`: derived daily, weekly, monthly and lifetime progress from completed session records.
+- `focusSessionNotificationServiceProvider`: notification service boundary.
+- `focusSessionEndAlertStyleProvider`, `focusSessionNotificationStyleProvider` and `focusSessionNotificationHintProvider`: notification preferences and recoverable user-facing status.
 
-## Planned providers
+## Persistence and lifecycle rules
 
-- settingsProvider: durable user preferences
-- dailyStatsProvider and weeklyStatsProvider: derived summaries from saved session history
-- xpProvider, streakProvider and achievementProvider: derived gamification state
-- installedAppsProvider and blockRulesProvider: Android app-blocking state after native integration exists
+- The timer controller uses UTC timestamps and absolute countdown deadlines. UI ticks update display state; the saved timestamps support process-death recovery.
+- Notification actions may run outside the foreground UI isolate. `SessionActionHandler` applies them against the persisted snapshot and uses conditional repository operations to avoid stale writes.
+- Session history, XP, streaks and achievements are derived from saved completed-session records. Do not create independent counters that can drift away from history.
+- Daily goal and notification preferences are small Shared Preferences values; session and task records remain in SQLite.
+- The SQLite repository is the production data source. The in-memory repository is a deliberate fallback and test implementation, not durable storage.
 
-Analytics and gamification must be derived from saved session records instead of independent counters that can drift out of sync.
+## Scaling note
+
+The current analytics provider reads completed records across the saved history so lifetime XP and best-streak calculations remain accurate. Keep that behavior correct when optimizing; use measured data-volume evidence before adding aggregate tables, caches or schema changes.

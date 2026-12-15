@@ -6,7 +6,7 @@ FocusOra is an offline-first Flutter study-focus app for students preparing for 
 
 - Dashboard with Pomodoro, Deep Focus, custom timer and stopwatch entry points
 - Dedicated Pomodoro timer with Focus (25m), Short Break (5m) and Long Break (15m) segments
-- Focus Horizon progress artwork
+- Focus Horizon progress artwork and the existing split-flap Flip Clock
 - Countdown and stopwatch controls, including pause/resume and early finish
 - Timestamp-based active-session persistence and restart recovery
 - Ongoing Android notification with background Pause, Resume and Stop actions
@@ -18,7 +18,7 @@ FocusOra is an offline-first Flutter study-focus app for students preparing for 
 ## Local data and privacy behaviour
 
 - Session records, active-session snapshots and tasks are stored in the app's local SQLite database.
-- Onboarding and user preferences are stored with Android shared preferences.
+- Onboarding, daily goal and notification preferences are stored with Android shared preferences.
 - The app has no account system, ads SDK, analytics SDK or crash-reporting SDK in this release.
 - The built Android package does not declare the `INTERNET` permission; FocusOra does not send the session/task records to a developer backend.
 - Android Auto Backup is not disabled in the current manifest. Depending on the user's Android backup settings and device, Android may back up app-private data and restore it later. The developer does not receive those backup contents.
@@ -46,9 +46,10 @@ The application ID above is the current release candidate. Confirm it is the per
 
 The release workflow is configured to produce:
 - `focusora-play-release-aab`: signed Android App Bundle for Play Console.
-- `focusora-release-arm64`: signed ARM64 APK for sideload/device testing only.
+- `focusora-release-arm64`: signed ARM64 APK for sideload/device testing.
+- `focusora-release-universal`: signed APK containing ARM64, ARMv7 and x86_64 native libraries for broader sideload/device compatibility.
 
-The Android App Bundle is the Play publishing artifact. Do not upload the sideload APK as the Play release. New Google Play apps are required to publish using an Android App Bundle.
+The Android App Bundle is the Play publishing artifact. Do not upload either sideload APK as the Play release. New Google Play apps are required to publish using an Android App Bundle.
 
 The release build uses the FocusOra upload keystore from GitHub Actions secrets. Its approved certificate SHA-256 is:
 
@@ -66,7 +67,7 @@ Run from the repository root:
 - `flutter test`
 - `flutter build appbundle --release`
 
-The CI workflow also builds and verifies a signed ARM64 APK, checks the release certificate, package ID and target SDK, and uploads the AAB and APK as separate artifacts. A passing CI run does not replace installation tests on physical Android devices or guarantee Google Play approval.
+The CI workflow also verifies release signing, package ID, target SDK and supported ABIs, then uploads the AAB and sideload APKs as separate artifacts. A passing CI run does not replace installation tests on physical Android devices or guarantee Google Play approval.
 
 See `docs/play_store_release_checklist.md` for the remaining console, policy and store-listing steps.
 
@@ -77,4 +78,5 @@ See `docs/play_store_release_checklist.md` for the remaining console, policy and
 - Riverpod
 - GoRouter
 - SQLite through sqflite
+- Shared Preferences
 - Android local notifications
