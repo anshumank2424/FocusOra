@@ -631,6 +631,9 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           child: Padding(
             padding: EdgeInsets.only(top: pad.top, bottom: pad.bottom),
             child: DesignCanvas(
+              designWidth: 390,
+              designHeight: 844,
+              maxTextScale: 1.15,
               child: _buildPortraitFocusCanvas(
                 context: context,
                 session: session,
@@ -662,14 +665,10 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     final minutes = safeSeconds ~/ 60;
     final seconds = safeSeconds % 60;
     final caption = session.isComplete
-        ? 'Session complete.'
-        : session.isRunning
-            ? 'FOCUSING FOR'
-            : hasSession
-                ? 'Your session is paused.'
-                : session.mode == FocusMode.stopwatch
-                    ? 'COUNT-UP SESSION'
-                    : 'Begin when you are ready.';
+        ? 'SESSION COMPLETE'
+        : session.mode == FocusMode.stopwatch
+            ? 'COUNT-UP SESSION'
+            : 'FOCUSING FOR';
     final primaryLabel = session.isRunning
         ? 'Pause'
         : session.isComplete
@@ -686,21 +685,21 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
       clipBehavior: Clip.none,
       children: <Widget>[
         Positioned(
-          top: 12,
-          left: 16.5,
+          top: 8,
+          left: 16,
           right: 16,
-          height: 37.4,
-          child: _buildPortraitClockHeader(context),
+          height: 48,
+          child: _buildClockHeader(context, 1),
         ),
         Positioned(
-          top: 58.6,
-          left: 99.8,
-          width: 115.8,
-          height: 37.7,
+          top: 63,
+          left: 48,
+          width: 178,
+          height: 42,
           child: FocusGlassPill(
             key: const ValueKey<String>('active-focus-mode-selector'),
-            radius: 18.85,
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            radius: 21,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<FocusMode>(
                 value: session.mode,
@@ -755,14 +754,14 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           ),
         ),
         Positioned(
-          top: 58.6,
-          left: 220.2,
-          width: 71,
-          height: 37.7,
+          top: 63,
+          left: 230,
+          width: 112,
+          height: 42,
           child: FocusGlassPill(
             key: const ValueKey<String>('active-focus-duration-selector'),
-            radius: 18.85,
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+            radius: 21,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             onTap: session.isRunning
                 ? null
                 : () => _selectMode(FocusMode.custom),
@@ -793,10 +792,10 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           ),
         ),
         Positioned(
-          top: 358.5,
+          top: 354,
           left: 0,
           right: 0,
-          height: 13,
+          height: 16,
           child: Text(
             caption,
             textAlign: TextAlign.center,
@@ -811,10 +810,10 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           ),
         ),
         Positioned(
-          top: 373,
+          top: 372,
           left: 0,
           right: 0,
-          height: 96,
+          height: 102,
           child: Semantics(
             key: const ValueKey<String>('active-focus-countdown'),
             label: 'Focus timer',
@@ -834,13 +833,13 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           ),
         ),
         Positioned(
-          top: 471.3,
-          left: 52.8,
-          width: 289.6,
-          height: 51.1,
+          top: 480,
+          left: 36,
+          width: 318,
+          height: 62,
           child: FocusGlass(
-            radius: 25.55,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            radius: 28,
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
@@ -850,7 +849,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                   style: TextStyle(
                     color: Color(0xFFE9D5FF),
                     fontFamily: 'Inter',
-                    fontSize: 22,
+                    fontSize: 28,
                     height: 0.9,
                     fontWeight: FontWeight.w800,
                   ),
@@ -865,7 +864,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                     style: TextStyle(
                       color: Color(0xFFD8CCF5),
                       fontFamily: 'Inter',
-                      fontSize: 12,
+                      fontSize: 14,
                       fontStyle: FontStyle.italic,
                       fontWeight: FontWeight.w400,
                       height: 1.18,
@@ -877,19 +876,19 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           ),
         ),
         Positioned(
-          top: 552,
-          left: 21,
-          width: 354,
-          height: 85,
+          top: 555,
+          left: 20,
+          width: 350,
+          height: 112,
           child: FocusGlass(
-            radius: 42.5,
+            radius: 56,
             padding: EdgeInsets.zero,
             child: const SizedBox.expand(),
           ),
         ),
         Positioned(
-          left: 64.25,
-          top: 568.05,
+          left: 60,
+          top: 588,
           child: _buildPortraitSideControl(
             key: const ValueKey<String>('active-focus-end-session'),
             icon: Icons.stop_rounded,
@@ -900,7 +899,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
         ),
         Positioned(
           left: 144,
-          top: 540.4,
+          top: 560,
           width: 102,
           height: 102,
           child: Semantics(
@@ -966,8 +965,8 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           ),
         ),
         Positioned(
-          left: 280.15,
-          top: 568.05,
+          left: 280,
+          top: 588,
           child: _buildPortraitSideControl(
             key: const ValueKey<String>('active-focus-pause'),
             icon: Icons.pause_rounded,
@@ -979,13 +978,13 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           ),
         ),
         Positioned(
-          top: 656,
+          top: 710,
           left: 13.5,
           width: 363.5,
-          height: 62,
+          height: 72,
           child: FocusGlass(
-            radius: 24,
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+            radius: 28,
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
             child: Row(
               children: <Widget>[
                 FocusBottomAction(
@@ -1037,7 +1036,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           ),
         ),
         Positioned(
-          top: 108,
+          top: 112,
           left: 15,
           right: 15,
           child: Column(

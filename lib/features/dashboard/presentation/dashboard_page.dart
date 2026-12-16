@@ -197,10 +197,16 @@ class DashboardPage extends ConsumerWidget {
         : 'Start Focus';
 
     final screenWidth = MediaQuery.sizeOf(context).width;
-    // Keep the Home hero proportional to width so it remains balanced in
-    // landscape and on larger tablets instead of growing with viewport height.
-    final heroHeight = (screenWidth * 0.70)
-        .clamp(210.0, 320.0)
+    final trendSeconds = analytics.maybeWhen(
+      data: (summary) => summary.dailyBreakdown
+          .map((day) => day.focusSeconds)
+          .toList(growable: false),
+      orElse: () => const <int>[],
+    );
+    // Match the approved 390 x 844 composition without letting the hero
+    // dominate short phones or become oversized on tablets.
+    final heroHeight = (screenWidth * 0.48)
+        .clamp(168.0, 198.0)
         .toDouble();
 
     return Theme(
@@ -252,15 +258,15 @@ class DashboardPage extends ConsumerWidget {
                         key: const ValueKey<String>('focusora-home-dashboard'),
                         padding: EdgeInsets.fromLTRB(
                           horizontalPadding,
-                          12,
+                          8,
                           horizontalPadding,
-                          28,
+                          30,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
                             _buildHeader(context: context, ref: ref),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 14),
                             _buildGreeting(),
                             SizedBox(
                               height: heroHeight,
@@ -277,16 +283,17 @@ class DashboardPage extends ConsumerWidget {
                                     _handlePrimaryFocusAction(context, ref),
                               ),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 16),
                             _buildQuickStart(context, ref),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 18),
                             _ProgressCard(
                               focusDuration: _formatDuration(todaySeconds),
                               goalLabel: _formatGoal(goalMinutes),
                               percentage: percentage,
                               progress: goalProgress,
+                              trendSeconds: trendSeconds,
                             ),
-                            const SizedBox(height: 26),
+                            const SizedBox(height: 22),
                             Row(
                               children: <Widget>[
                                 const Expanded(
@@ -360,7 +367,6 @@ class DashboardPage extends ConsumerWidget {
         ),
         bottomNavigationBar: _FloatingBottomNavigation(
           onHome: () => context.go('/home'),
-          onTasks: () => context.go('/tasks'),
           onFocus: () => context.go('/focus'),
           onAnalytics: () => context.go('/analytics'),
           onSettings: () => context.go('/settings'),
@@ -409,6 +415,7 @@ class DashboardPage extends ConsumerWidget {
       fontSize: 22,
       taglineFontSize: 12,
       spacing: 9,
+      showDivider: false,
       fontWeight: FontWeight.w700,
       wordmarkColor: AppColors.textMain,
       taglineColor: AppColors.textMuted,
@@ -675,8 +682,17 @@ class _FocusHero extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: <Widget>[
+          // The glowing horizon is the only geometry added over bg_home.webp.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                key: const ValueKey<String>('home-horizon-arc'),
+                painter: _HomeHorizonArcPainter(),
+              ),
+            ),
+          ),
           Positioned(
-            top: height * 0.245,
+            top: height * 0.20,
             left: 0,
             right: 0,
             child: Center(
@@ -686,7 +702,7 @@ class _FocusHero extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
-                    vertical: 8,
+                    vertical: 7,
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -725,7 +741,7 @@ class _FocusHero extends StatelessWidget {
             ),
           ),
           Positioned(
-            top: height * 0.405,
+            top: height * 0.39,
             left: 10,
             right: 10,
             child: SizedBox(
@@ -758,12 +774,12 @@ class _FocusHero extends StatelessWidget {
             ),
           ),
           Positioned(
-            top: height * 0.755,
+            top: height * 0.69,
             left: 0,
             right: 0,
             child: Center(
               child: SizedBox(
-                width: screenWidth * 0.55,
+                width: (screenWidth * 0.55).clamp(190.0, 300.0).toDouble(),
                 height: 46,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -789,34 +805,34 @@ class _FocusHero extends StatelessWidget {
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: FilledButton.icon(
-                    key: const ValueKey<String>(
-                      'dashboard-primary-focus-action',
-                    ),
-                    onPressed: onPressed,
-                    icon: Icon(
-                      isActive && isRunning
-                          ? Icons.open_in_new_rounded
-                          : Icons.play_arrow_rounded,
-                      size: 21,
-                    ),
-                    label: Text(
-                      buttonLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.fade,
-                      softWrap: false,
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      foregroundColor: AppColors.textMain,
-                      shadowColor: Colors.transparent,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      textStyle: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                      key: const ValueKey<String>(
+                        'dashboard-primary-focus-action',
                       ),
-                      shape: const StadiumBorder(),
-                    ),
+                      onPressed: onPressed,
+                      icon: Icon(
+                        isActive && isRunning
+                            ? Icons.open_in_new_rounded
+                            : Icons.play_arrow_rounded,
+                        size: 21,
+                      ),
+                      label: Text(
+                        buttonLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.fade,
+                        softWrap: false,
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        foregroundColor: AppColors.textMain,
+                        shadowColor: Colors.transparent,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        textStyle: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        shape: const StadiumBorder(),
+                      ),
                     ),
                   ),
                 ),
@@ -827,6 +843,42 @@ class _FocusHero extends StatelessWidget {
       ),
     );
   }
+}
+
+class _HomeHorizonArcPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final path = Path()
+      ..moveTo(-size.width * 0.08, size.height * 0.68)
+      ..quadraticBezierTo(
+        size.width * 0.5,
+        -size.height * 0.52,
+        size.width * 1.08,
+        size.height * 0.68,
+      );
+
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = AppColors.lavenderHi.withAlpha(110)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 9
+        ..strokeCap = StrokeCap.round
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = AppColors.lavenderHi
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _HomeHorizonArcPainter oldDelegate) => false;
 }
 
 class _QuickModeCard extends StatelessWidget {
@@ -849,7 +901,7 @@ class _QuickModeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textScale = MediaQuery.textScalerOf(context).scale(1);
-    final cardHeight = 118 + ((textScale - 1).clamp(0.0, 3.0) * 32);
+    final cardHeight = 98 + ((textScale - 1).clamp(0.0, 2.0) * 18);
 
     return _GlassSurface(
       radius: 20,
@@ -862,7 +914,7 @@ class _QuickModeCard extends StatelessWidget {
         child: SizedBox(
           height: cardHeight,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
@@ -925,99 +977,57 @@ class _ProgressCard extends StatelessWidget {
     required this.goalLabel,
     required this.percentage,
     required this.progress,
+    required this.trendSeconds,
   });
 
   final String focusDuration;
   final String goalLabel;
   final int percentage;
   final double progress;
+  final List<int> trendSeconds;
 
   @override
   Widget build(BuildContext context) {
     return _GlassSurface(
-      radius: 20,
-      padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
+      radius: 24,
+      padding: const EdgeInsets.fromLTRB(15, 12, 14, 12),
       gradient: const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: <Color>[
-          Color(0x207C3AED),
-          Color(0x11120D29),
+          Color(0x247C3AED),
+          Color(0x12120D29),
         ],
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Row(
             children: <Widget>[
               const Icon(
-                Icons.insights_rounded,
+                Icons.bar_chart_rounded,
                 color: AppColors.primaryHi,
-                size: 24,
+                size: 25,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 9),
               const Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Your Progress',
-                    maxLines: 1,
-                    softWrap: false,
-                    style: TextStyle(
-                      color: AppColors.textMain,
-                      fontSize: 16,
-                      height: 1.1,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0x337C3AED),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '$percentage%',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textMain,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 15),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Text(
-                      focusDuration,
-                      key: const ValueKey<String>('today-focus-duration'),
-                      maxLines: 1,
-                      style: const TextStyle(
+                      'Your Progress',
+                      style: TextStyle(
                         color: AppColors.textMain,
-                        fontSize: 26,
-                        height: 1,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.7,
+                        fontSize: 16,
+                        height: 1.05,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 5),
-                    const Text(
-                      'focused today',
+                    SizedBox(height: 3),
+                    Text(
+                      'Small steps, big results!',
                       style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 11,
@@ -1028,48 +1038,152 @@ class _ProgressCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  const Text(
-                    'Daily goal',
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                    ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0x337C3AED),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: AppColors.glassLine),
+                ),
+                child: Text(
+                  '$percentage% of Goal',
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: AppColors.textMain,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    goalLabel,
-                    style: const TextStyle(
-                      color: AppColors.textMain,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 13),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(
-              key: const ValueKey<String>('daily-focus-goal-progress'),
-              value: progress,
-              minHeight: 6,
-              backgroundColor: AppColors.glassLine,
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                AppColors.lavender,
-              ),
+          const SizedBox(height: 11),
+          SizedBox(
+            height: 48,
+            child: Row(
+              children: <Widget>[
+                SizedBox(
+                  width: 112,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        focusDuration,
+                        key: const ValueKey<String>('today-focus-duration'),
+                        maxLines: 1,
+                        style: const TextStyle(
+                          color: AppColors.textMain,
+                          fontSize: 26,
+                          height: 1,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.7,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'of $goalLabel daily goal',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 10.5,
+                          height: 1.1,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  margin: const EdgeInsets.symmetric(vertical: 2),
+                  color: AppColors.glassLine,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: KeyedSubtree(
+                    key: const ValueKey<String>('daily-focus-goal-progress'),
+                    child: CustomPaint(
+                      key: const ValueKey<String>('home-progress-sparkline'),
+                      painter: _ProgressSparklinePainter(trendSeconds),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
       ),
     );
   }
+}
+
+class _ProgressSparklinePainter extends CustomPainter {
+  const _ProgressSparklinePainter(this.values);
+
+  final List<int> values;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final safeValues = values.isEmpty ? const <int>[0, 0, 0, 0, 0, 0, 0] : values;
+    final maxValue = safeValues.fold<int>(
+      0,
+      (maximum, value) => value > maximum ? value : maximum,
+    );
+    final span = maxValue <= 0 ? 1 : maxValue;
+    final points = <Offset>[];
+    for (var index = 0; index < safeValues.length; index++) {
+      final x = safeValues.length <= 1
+          ? size.width / 2
+          : index * size.width / (safeValues.length - 1);
+      final normalized = safeValues[index] / span;
+      final y = size.height * (0.82 - normalized * 0.58);
+      points.add(Offset(x, y));
+    }
+
+    final line = Path()..moveTo(points.first.dx, points.first.dy);
+    for (var index = 1; index < points.length; index++) {
+      final previous = points[index - 1];
+      final current = points[index];
+      final controlX = (previous.dx + current.dx) / 2;
+      line.cubicTo(controlX, previous.dy, controlX, current.dy, current.dx, current.dy);
+    }
+    final area = Path.from(line)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(
+      area,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            AppColors.primaryHi.withAlpha(48),
+            AppColors.primaryHi.withAlpha(0),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = AppColors.primaryHi
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ProgressSparklinePainter oldDelegate) =>
+      oldDelegate.values != values;
 }
 
 class _TasksCard extends StatelessWidget {
@@ -1278,14 +1392,12 @@ class _TaglineRow extends StatelessWidget {
 class _FloatingBottomNavigation extends StatelessWidget {
   const _FloatingBottomNavigation({
     required this.onHome,
-    required this.onTasks,
     required this.onFocus,
     required this.onAnalytics,
     required this.onSettings,
   });
 
   final VoidCallback onHome;
-  final VoidCallback onTasks;
   final VoidCallback onFocus;
   final VoidCallback onAnalytics;
   final VoidCallback onSettings;
@@ -1295,17 +1407,16 @@ class _FloatingBottomNavigation extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
         child: _GlassSurface(
           key: const ValueKey<String>('focusora-bottom-navigation'),
           radius: 28,
           fill: const Color(0xD9100C20),
           child: SizedBox(
-            height: 66,
+            height: 68,
             child: Row(
               children: <Widget>[
                 Expanded(child: _NavigationItem(icon: Icons.home_rounded, label: 'Home', selected: true, onTap: onHome)),
-                Expanded(child: _NavigationItem(icon: Icons.checklist_rounded, label: 'Tasks', onTap: onTasks)),
                 Expanded(child: _NavigationItem(icon: Icons.track_changes_rounded, label: 'Focus', onTap: onFocus)),
                 Expanded(child: _NavigationItem(icon: Icons.bar_chart_rounded, label: 'Analytics', onTap: onAnalytics)),
                 Expanded(child: _NavigationItem(icon: Icons.settings_rounded, label: 'Settings', onTap: onSettings)),
@@ -1413,7 +1524,7 @@ class _GlassSurface extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: Container(
           decoration: BoxDecoration(
             color: fill,

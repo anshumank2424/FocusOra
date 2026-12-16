@@ -82,6 +82,23 @@ class _CosmicFocusPainter extends CustomPainter {
     );
     canvas.restore();
 
+    // A few tiny, restrained sparkle points around the sky arc.
+    final sparklePoints = <Offset>[
+      Offset(width * 0.18, horizonY - radius * 0.78),
+      Offset(width * 0.79, horizonY - radius * 0.70),
+      Offset(width * 0.31, horizonY - radius * 0.28),
+      Offset(width * 0.87, horizonY - radius * 0.38),
+    ];
+    for (var index = 0; index < sparklePoints.length; index++) {
+      final point = sparklePoints[index];
+      final dotRadius = index.isEven ? 1.6 : 1.1;
+      canvas.drawCircle(
+        point,
+        dotRadius,
+        Paint()..color = Colors.white.withAlpha(index.isEven ? 105 : 72),
+      );
+    }
+
     // Faint full track.
     canvas.drawPath(
       arc,

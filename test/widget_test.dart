@@ -66,6 +66,15 @@ void main() {
     expect(focusBackground, findsOneWidget);
     expect(find.byType(CosmicFocusBackdrop), findsOneWidget);
     expect(
+      find.byKey(const ValueKey<String>('active-focus-mode-selector')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('active-focus-duration-selector')),
+      findsOneWidget,
+    );
+    expect(find.byType(split_flap.FlipClock), findsOneWidget);
+    expect(
       find.byKey(const ValueKey<String>('active-focus-countdown')),
       findsOneWidget,
     );
@@ -309,6 +318,18 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('25:00'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('home-horizon-arc')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('home-progress-sparkline')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('daily-focus-goal-progress')),
+      findsOneWidget,
+    );
 
     await tester.tap(
       find.byKey(const ValueKey<String>('dashboard-primary-focus-action')),
