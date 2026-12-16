@@ -468,6 +468,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('FocusOra'),
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
 
     expect(find.text('FocusOra'), findsOneWidget);
     expect(find.text('Focus. Achieve. Grow.'), findsOneWidget);
@@ -726,6 +731,11 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Manage your FocusOra experience.'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Session history'),
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
 
     await tester.tap(find.text('Session history'));
     await tester.pumpAndSettle();

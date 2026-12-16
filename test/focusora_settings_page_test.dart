@@ -17,7 +17,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
+        overrides: <Override>[
           focusSessionNotificationServiceProvider.overrideWithValue(
             notificationService,
           ),
@@ -61,11 +61,12 @@ void main() {
       FocusSessionNotificationStyle.simple,
     );
 
-    await tester.tap(
-      find.byKey(
-        const ValueKey<String>('settings-end-alert-vibration_only'),
-      ),
+    final vibrationOnlyChip = find.byKey(
+      const ValueKey<String>('settings-end-alert-vibration_only'),
     );
+    await tester.ensureVisible(vibrationOnlyChip);
+    await tester.pumpAndSettle();
+    await tester.tap(vibrationOnlyChip);
     await tester.pumpAndSettle();
     expect(
       notificationService.endAlertStyle,
@@ -91,6 +92,11 @@ void main() {
 
     expect(find.text('Daily focus goal'), findsOneWidget);
     expect(find.text('Session completion alert'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Session history'),
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Session history'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

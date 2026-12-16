@@ -200,7 +200,7 @@ class FocusOraSettingsPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 5),
                 const Text(
-                  'Make FocusOra work the way you study.',
+                  'Manage your FocusOra experience.',
                   style: TextStyle(
                     color: FocusOraColors.textSecondary,
                     fontSize: 13,
