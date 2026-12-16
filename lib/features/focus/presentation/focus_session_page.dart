@@ -600,27 +600,31 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     required BuildContext context,
     required FocusSessionState session,
     required int displayedSeconds,
+    required double progress,
     required bool hasSession,
     required String durationLabel,
     required String? visibleStorageWarning,
     required List<FocusTask> tasks,
     required List<DropdownMenuItem<int?>> menuTasks,
   }) {
-    final media = MediaQuery.of(context);
-    final pad = media.padding;
-    final avail = Size(
-      media.size.width,
-      math.max(0.0, media.size.height - pad.top - pad.bottom).toDouble(),
-    );
-    final rect = DesignCanvas.canvasRect(avail).shift(Offset(0, pad.top));
+    final pad = MediaQuery.paddingOf(context);
 
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
         Positioned.fill(
-          child: ArtBackdrop(
-            asset: 'assets/images/art_focus.webp',
-            canvasRect: rect,
+          child: Image.asset(
+            'assets/images/bg_focus.webp',
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            filterQuality: FilterQuality.high,
+            gaplessPlayback: true,
+          ),
+        ),
+        Positioned.fill(
+          child: CosmicFocusBackdrop(
+            progress: progress,
+            horizonFactor: 0.40,
           ),
         ),
         Positioned.fill(
@@ -1131,6 +1135,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
               context: context,
               session: session,
               displayedSeconds: displayedSeconds,
+              progress: progress,
               hasSession: hasSession,
               durationLabel: durationLabel,
               visibleStorageWarning: visibleStorageWarning,

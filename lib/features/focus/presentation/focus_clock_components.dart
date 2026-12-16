@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/focusora_colors.dart';
 
 /// The image itself is supplied by FocusSessionPage. This painter is limited
-/// to the timer arc, its progress head, two orbit rings and a few sparkles.
+/// to the timer progress arc and two restrained orbit rings.
 class CosmicFocusBackdrop extends StatelessWidget {
   const CosmicFocusBackdrop({
     super.key,
@@ -46,7 +46,7 @@ class _CosmicFocusPainter extends CustomPainter {
 
     final width = size.width;
     final horizonY = size.height * horizonFactor;
-    final radius = math.min(width * 0.33, horizonY - 12)
+    final radius = math.min(width * 0.46, horizonY - 12)
         .clamp(24.0, width)
         .toDouble();
     final center = Offset(width / 2, horizonY);
@@ -81,16 +81,6 @@ class _CosmicFocusPainter extends CustomPainter {
       orbitPaint,
     );
     canvas.restore();
-
-    // A faint outer ring surrounds the arc.
-    canvas.drawCircle(
-      center,
-      radius * 1.21,
-      Paint()
-        ..color = Colors.white.withAlpha(46)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
 
     // Faint full track.
     canvas.drawPath(
@@ -163,38 +153,7 @@ class _CosmicFocusPainter extends CustomPainter {
       );
     }
 
-    // A small, deterministic set of sparkle points; no particle animation.
-    final sparkles = <Offset>[
-      Offset(width * 0.13, size.height * 0.16),
-      Offset(width * 0.82, size.height * 0.19),
-      Offset(width * 0.25, horizonY - radius * 0.28),
-      Offset(width * 0.75, horizonY - radius * 0.34),
-      Offset(width * 0.51, horizonY - radius * 0.56),
-    ];
-    for (var index = 0; index < sparkles.length; index++) {
-      final point = sparkles[index];
-      canvas.drawCircle(
-        point,
-        index == 2 ? 1.5 : 1.0,
-        Paint()..color = Colors.white.withAlpha(index == 2 ? 130 : 90),
-      );
-      if (index == 2 || index == 4) {
-        final glintPaint = Paint()
-          ..color = const Color(0xFFE9D5FF).withAlpha(115)
-          ..strokeWidth = 0.7
-          ..strokeCap = StrokeCap.round;
-        canvas.drawLine(
-          point.translate(-4, 0),
-          point.translate(4, 0),
-          glintPaint,
-        );
-        canvas.drawLine(
-          point.translate(0, -4),
-          point.translate(0, 4),
-          glintPaint,
-        );
-      }
-    }
+
   }
 
   @override

@@ -35,6 +35,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Portrait Focus uses the approved background and live arc', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(411, 891);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: FocusOraApp(initialLocation: '/focus'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final focusBackground = find.byWidgetPredicate(
+      (widget) =>
+          widget is Image &&
+          widget.image is AssetImage &&
+          (widget.image as AssetImage).assetName ==
+              'assets/images/bg_focus.webp',
+    );
+    expect(focusBackground, findsOneWidget);
+    expect(find.byType(CosmicFocusBackdrop), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('active-focus-countdown')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Flip clock animates individual digits when time changes',
       (tester) async {
     Widget buildClock(int seconds) {
@@ -326,6 +354,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(FocusOraHorizonVisual), findsOneWidget);
+    expect(find.byType(split_flap.FlipClock), findsOneWidget);
+    expect(
+      tester.widget<Semantics>(
+        find.byKey(const ValueKey<String>('pomodoro-countdown')),
+      ).properties.value,
+      '25:00',
+    );
     expect(find.byKey(const ValueKey<String>('focusora-bottom-navigation')), findsNothing);
     expect(tester.takeException(), isNull);
   });

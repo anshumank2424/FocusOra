@@ -140,7 +140,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(pomodoroCard);
     await tester.pumpAndSettle();
-    expect(find.text('25:00'), findsOneWidget);
+    expect(
+      tester.widget<Semantics>(
+        find.byKey(const ValueKey<String>('pomodoro-countdown')),
+      ).properties.value,
+      '25:00',
+    );
 
     await tester.pageBack();
     await tester.pumpAndSettle();

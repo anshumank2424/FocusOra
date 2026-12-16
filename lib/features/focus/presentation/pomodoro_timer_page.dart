@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focusora_horizon_visual.dart';
+import '../../../ui/widgets/flip_clock.dart' as split_flap;
 import '../../analytics/application/focus_analytics_provider.dart';
 import '../../focus/application/focus_session_controller.dart';
 import '../../focus/application/focus_session_notification_service.dart';
@@ -228,22 +229,32 @@ class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          _formatTime(
-                            session.mode == FocusMode.stopwatch
+                        Builder(
+                          builder: (context) {
+                            final timerSeconds = session.mode == FocusMode.stopwatch
                                 ? session.elapsedSeconds
-                                : session.remainingSeconds,
-                          ),
-                          key: const ValueKey<String>('pomodoro-countdown'),
-                          style: const TextStyle(
-                            fontSize: 52,
-                            height: 1,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -1.8,
-                            fontFeatures: <FontFeature>[
-                              FontFeature.tabularFigures(),
-                            ],
-                          ),
+                                : session.remainingSeconds;
+                            return Semantics(
+                              key: const ValueKey<String>('pomodoro-countdown'),
+                              label: 'Pomodoro timer',
+                              value: _formatTime(timerSeconds),
+                              child: ExcludeSemantics(
+                                child: MediaQuery(
+                                  data: MediaQuery.of(context).copyWith(
+                                    textScaler: TextScaler.noScaling,
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: split_flap.FlipClock(
+                                      minutes: timerSeconds ~/ 60,
+                                      seconds: timerSeconds % 60,
+                                      fontSize: 52,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
                         ),
                         const SizedBox(height: 10),
                         Text(
