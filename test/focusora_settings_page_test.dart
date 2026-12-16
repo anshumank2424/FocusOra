@@ -17,7 +17,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[
+        overrides: [
           focusSessionNotificationServiceProvider.overrideWithValue(
             notificationService,
           ),
