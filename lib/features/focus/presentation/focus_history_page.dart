@@ -81,7 +81,7 @@ class FocusHistoryPage extends ConsumerWidget {
           ),
         ),
       ),
-      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 1),
+      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 2),
     );
   }
 }

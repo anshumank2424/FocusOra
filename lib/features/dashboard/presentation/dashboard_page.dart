@@ -10,6 +10,8 @@ import '../../focus/application/focus_session_notification_service.dart';
 import '../../focus/domain/focus_session_repository.dart';
 import '../../tasks/domain/focus_task.dart';
 import '../../tasks/domain/focus_task_repository.dart';
+import '../../tasks/presentation/focus_task_editor_dialog.dart';
+import '../../tasks/presentation/focus_task_tile.dart';
 import '../application/daily_focus_goal_provider.dart';
 
 import '../../../core/widgets/focusora_brand_lockup.dart';
@@ -61,12 +63,10 @@ class DashboardPage extends ConsumerWidget {
     FocusTask? task,
     bool planned = false,
   }) async {
-    final result = await showDialog<FocusTask>(
-      context: context,
-      builder: (_) => _TaskEditorDialog(
-        existingTask: task,
-        startWithSchedule: planned,
-      ),
+    final result = await showFocusTaskEditorDialog(
+      context,
+      existingTask: task,
+      startWithSchedule: planned,
     );
     if (!context.mounted || result == null) return;
 
@@ -360,6 +360,7 @@ class DashboardPage extends ConsumerWidget {
         ),
         bottomNavigationBar: _FloatingBottomNavigation(
           onHome: () => context.go('/home'),
+          onTasks: () => context.go('/tasks'),
           onFocus: () => context.go('/focus'),
           onAnalytics: () => context.go('/analytics'),
           onSettings: () => context.go('/settings'),
@@ -1116,7 +1117,8 @@ class _TasksCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           ...tasks.map(
-            (task) => _TaskRow(
+            (task) => FocusTaskTile(
+              key: ValueKey<String>('home-focus-task-${task.id}'),
               task: task,
               onToggle: (value) => onToggle(task, value),
               onEdit: () => onEdit(task),
@@ -1276,12 +1278,14 @@ class _TaglineRow extends StatelessWidget {
 class _FloatingBottomNavigation extends StatelessWidget {
   const _FloatingBottomNavigation({
     required this.onHome,
+    required this.onTasks,
     required this.onFocus,
     required this.onAnalytics,
     required this.onSettings,
   });
 
   final VoidCallback onHome;
+  final VoidCallback onTasks;
   final VoidCallback onFocus;
   final VoidCallback onAnalytics;
   final VoidCallback onSettings;
@@ -1291,7 +1295,7 @@ class _FloatingBottomNavigation extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
         child: _GlassSurface(
           key: const ValueKey<String>('focusora-bottom-navigation'),
           radius: 28,
@@ -1300,35 +1304,11 @@ class _FloatingBottomNavigation extends StatelessWidget {
             height: 66,
             child: Row(
               children: <Widget>[
-                Expanded(
-                  child: _NavigationItem(
-                    icon: Icons.home_rounded,
-                    label: 'Home',
-                    selected: true,
-                    onTap: onHome,
-                  ),
-                ),
-                Expanded(
-                  child: _NavigationItem(
-                    icon: Icons.track_changes_rounded,
-                    label: 'Focus',
-                    onTap: onFocus,
-                  ),
-                ),
-                Expanded(
-                  child: _NavigationItem(
-                    icon: Icons.bar_chart_rounded,
-                    label: 'Analytics',
-                    onTap: onAnalytics,
-                  ),
-                ),
-                Expanded(
-                  child: _NavigationItem(
-                    icon: Icons.settings_rounded,
-                    label: 'Settings',
-                    onTap: onSettings,
-                  ),
-                ),
+                Expanded(child: _NavigationItem(icon: Icons.home_rounded, label: 'Home', selected: true, onTap: onHome)),
+                Expanded(child: _NavigationItem(icon: Icons.checklist_rounded, label: 'Tasks', onTap: onTasks)),
+                Expanded(child: _NavigationItem(icon: Icons.track_changes_rounded, label: 'Focus', onTap: onFocus)),
+                Expanded(child: _NavigationItem(icon: Icons.bar_chart_rounded, label: 'Analytics', onTap: onAnalytics)),
+                Expanded(child: _NavigationItem(icon: Icons.settings_rounded, label: 'Settings', onTap: onSettings)),
               ],
             ),
           ),
@@ -1468,317 +1448,3 @@ class _GlassSurface extends StatelessWidget {
 
 typedef ValueChanged1<T> = void Function(T value);
 typedef ValueChanged2<T, U> = void Function(T value, U second);
-
-class _TaskRow extends StatelessWidget {
-  const _TaskRow({
-    required this.task,
-    required this.onToggle,
-    required this.onEdit,
-    required this.onDelete,
-  });
-
-  final FocusTask task;
-  final ValueChanged1<bool> onToggle;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-
-  String _timeLabel() {
-    final planned = task.plannedAtUtc;
-    if (planned == null) return '${task.estimatedMinutes}m';
-    final local = planned.toLocal();
-    final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
-    final minute = local.minute.toString().padLeft(2, '0');
-    final period = local.hour < 12 ? 'AM' : 'PM';
-    return '${task.estimatedMinutes}m · $hour:$minute $period';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Checkbox(
-          value: task.isCompleted,
-          onChanged: (value) {
-            if (value != null) onToggle(value);
-          },
-          activeColor: AppColors.primary,
-          side: BorderSide(color: Colors.white.withAlpha(70)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-        ),
-        Expanded(
-          child: InkWell(
-            onTap: onEdit,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    task.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: task.isCompleted
-                          ? AppColors.textMuted
-                          : AppColors.textMain,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      decoration: task.isCompleted
-                          ? TextDecoration.lineThrough
-                          : TextDecoration.none,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    task.category,
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 5),
-        Flexible(
-          child: Text(
-            _timeLabel(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            softWrap: false,
-            style: const TextStyle(
-              color: AppColors.textMuted,
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        PopupMenuButton<String>(
-          onSelected: (value) {
-            if (value == 'edit') onEdit();
-            if (value == 'delete') onDelete();
-          },
-          itemBuilder: (_) => const <PopupMenuEntry<String>>[
-            PopupMenuItem<String>(value: 'edit', child: Text('Edit')),
-            PopupMenuItem<String>(value: 'delete', child: Text('Delete')),
-          ],
-          icon: const Icon(
-            Icons.more_horiz_rounded,
-            color: AppColors.textMuted,
-            size: 19,
-          ),
-          padding: EdgeInsets.zero,
-        ),
-      ],
-    );
-  }
-}
-
-class _TaskEditorDialog extends StatefulWidget {
-  const _TaskEditorDialog({
-    this.existingTask,
-    this.startWithSchedule = false,
-  });
-
-  final FocusTask? existingTask;
-  final bool startWithSchedule;
-
-  @override
-  State<_TaskEditorDialog> createState() => _TaskEditorDialogState();
-}
-
-class _TaskEditorDialogState extends State<_TaskEditorDialog> {
-  late final TextEditingController _titleController;
-  late final TextEditingController _minutesController;
-  late String _category;
-  late bool _scheduled;
-  DateTime? _plannedAt;
-  String? _validationError;
-
-  @override
-  void initState() {
-    super.initState();
-    final task = widget.existingTask;
-    _titleController = TextEditingController(text: task?.title ?? '');
-    _minutesController = TextEditingController(
-      text: (task?.estimatedMinutes ?? 45).toString(),
-    );
-    _category = task?.category ?? 'Study';
-    _scheduled = widget.startWithSchedule || task?.plannedAtUtc != null;
-    _plannedAt = task?.plannedAtUtc?.toLocal();
-    if (_scheduled && _plannedAt == null) {
-      _plannedAt = DateTime.now().add(const Duration(minutes: 30));
-    }
-  }
-
-  @override
-  void dispose() {
-    _titleController.dispose();
-    _minutesController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _chooseTime() async {
-    final initial = TimeOfDay.fromDateTime(
-      _plannedAt ?? DateTime.now().add(const Duration(minutes: 30)),
-    );
-    final selected = await showTimePicker(
-      context: context,
-      initialTime: initial,
-    );
-    if (!mounted || selected == null) return;
-    final now = DateTime.now();
-    setState(() {
-      _plannedAt = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        selected.hour,
-        selected.minute,
-      );
-      _scheduled = true;
-    });
-  }
-
-  void _save() {
-    final title = _titleController.text.trim();
-    final minutes = int.tryParse(_minutesController.text.trim());
-    if (title.isEmpty) {
-      setState(() => _validationError = 'Enter a task name.');
-      return;
-    }
-    if (minutes == null || minutes < 1 || minutes > 600) {
-      setState(
-        () => _validationError =
-            'Duration must be between 1 and 600 minutes.',
-      );
-      return;
-    }
-
-    final now = DateTime.now().toUtc();
-    final existing = widget.existingTask;
-    Navigator.pop(
-      context,
-      FocusTask(
-        id: existing?.id,
-        title: title,
-        category: _category,
-        estimatedMinutes: minutes,
-        dayKey: existing?.dayKey ?? FocusTask.dayKeyFor(DateTime.now()),
-        isCompleted: existing?.isCompleted ?? false,
-        plannedAtUtc: _scheduled
-            ? (_plannedAt ?? DateTime.now().add(const Duration(minutes: 30)))
-                .toUtc()
-            : null,
-        createdAtUtc: existing?.createdAtUtc ?? now,
-        updatedAtUtc: now,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.existingTask == null ? 'Add a task' : 'Edit task'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            TextField(
-              controller: _titleController,
-              autofocus: true,
-              textCapitalization: TextCapitalization.sentences,
-              maxLength: 70,
-              decoration: const InputDecoration(
-                labelText: 'Task name',
-                hintText: 'e.g. Math problem set',
-                counterText: '',
-              ),
-              onChanged: (_) {
-                if (_validationError != null) {
-                  setState(() => _validationError = null);
-                }
-              },
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _minutesController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Estimated duration (minutes)',
-              ),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _category,
-              decoration: const InputDecoration(labelText: 'Category'),
-              items: const <DropdownMenuItem<String>>[
-                DropdownMenuItem(value: 'Study', child: Text('Study')),
-                DropdownMenuItem(value: 'Homework', child: Text('Homework')),
-                DropdownMenuItem(value: 'Reading', child: Text('Reading')),
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => _category = value);
-              },
-            ),
-            const SizedBox(height: 8),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Schedule this task'),
-              subtitle: const Text(
-                'Save a planned time; reminders are not enabled yet.',
-              ),
-              value: _scheduled,
-              onChanged: (value) {
-                setState(() {
-                  _scheduled = value;
-                  _plannedAt ??= DateTime.now().add(
-                    const Duration(minutes: 30),
-                  );
-                });
-              },
-            ),
-            if (_scheduled)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: _chooseTime,
-                  icon: const Icon(Icons.schedule_rounded),
-                  label: Text(
-                    _plannedAt == null
-                        ? 'Choose time'
-                        : TimeOfDay.fromDateTime(_plannedAt!).format(context),
-                  ),
-                ),
-              ),
-            if (_validationError != null) ...<Widget>[
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  _validationError!,
-                  style: const TextStyle(
-                    color: Colors.redAccent,
-                    fontSize: 11,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: _save,
-          child: const Text('Save task'),
-        ),
-      ],
-    );
-  }
-}

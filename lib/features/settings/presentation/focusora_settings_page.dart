@@ -101,7 +101,7 @@ class FocusOraSettingsPage extends ConsumerWidget {
           ),
         ),
       ),
-      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 3),
+      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 4),
     );
   }
 }

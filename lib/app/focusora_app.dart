@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../core/theme/focusora_theme.dart';
 import '../features/analytics/presentation/focus_analytics_page.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
+import '../features/tasks/presentation/focus_tasks_page.dart';
 import '../features/settings/presentation/focusora_settings_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/focus/application/focus_session_controller.dart';
@@ -51,6 +52,11 @@ class _FocusOraAppState extends ConsumerState<FocusOraApp> {
           path: '/home',
           name: 'home',
           builder: (context, state) => const DashboardPage(),
+        ),
+        GoRoute(
+          path: '/tasks',
+          name: 'tasks',
+          builder: (context, state) => const FocusTasksPage(),
         ),
         GoRoute(
           path: '/pomodoro',

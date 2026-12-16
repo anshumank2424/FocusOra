@@ -5,6 +5,8 @@ import 'package:focusora/app/focusora_app.dart';
 import 'package:focusora/features/focus/application/focus_session_controller.dart';
 import 'package:focusora/features/focus/application/focus_session_notification_service.dart';
 import 'package:focusora/core/widgets/focusora_horizon_visual.dart';
+import 'package:focusora/features/tasks/domain/focus_task.dart';
+import 'package:focusora/features/tasks/domain/focus_task_repository.dart';
 import 'package:focusora/features/focus/presentation/focus_clock_components.dart' show CosmicFocusBackdrop;
 import 'package:focusora/ui/widgets/flip_clock.dart' as split_flap;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -534,6 +536,61 @@ void main() {
     );
   });
 
+  testWidgets('Tasks screen searches, completes and creates tasks', (tester) async {
+    final repository = InMemoryFocusTaskRepository();
+    final dayKey = FocusTask.dayKeyFor(DateTime.now());
+    final physicsId = await repository.createTask(FocusTask(
+      title: 'Physics revision',
+      category: 'Study',
+      estimatedMinutes: 30,
+      dayKey: dayKey,
+      isCompleted: false,
+    ));
+    await repository.createTask(FocusTask(
+      title: 'Read chemistry notes',
+      category: 'Reading',
+      estimatedMinutes: 20,
+      dayKey: dayKey,
+      isCompleted: true,
+    ));
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [focusTaskRepositoryProvider.overrideWithValue(repository)],
+      child: const FocusOraApp(initialLocation: '/tasks'),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('focusora-tasks-page')), findsOneWidget);
+    expect(find.text('Plan one thing at a time.'), findsOneWidget);
+    expect(find.text('Physics revision'), findsOneWidget);
+    expect(find.text('Read chemistry notes'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey<String>('tasks-search-field')), 'physics');
+    await tester.pumpAndSettle();
+    expect(find.text('Physics revision'), findsOneWidget);
+    expect(find.text('Read chemistry notes'), findsNothing);
+
+    await tester.tap(find.byKey(ValueKey<String>('focus-task-checkbox-$physicsId')));
+    await tester.pumpAndSettle();
+    final updatedTasks = await repository.getTasksForDay(DateTime.now());
+    expect(updatedTasks.singleWhere((task) => task.id == physicsId).isCompleted, isTrue);
+
+    await tester.tap(find.byKey(const ValueKey<String>('tasks-filter-completed')));
+    await tester.pumpAndSettle();
+    expect(find.text('Physics revision'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('tasks-add-task')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey<String>('focus-task-title-field')), 'Biology diagrams');
+    await tester.enterText(find.byKey(const ValueKey<String>('focus-task-minutes-field')), '35');
+    await tester.tap(find.text('Save task'));
+    await tester.pumpAndSettle();
+
+    final afterCreate = await repository.getTasksForDay(DateTime.now());
+    expect(afterCreate.any((task) => task.title == 'Biology diagrams'), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('bottom navigation opens analytics and session history',
       (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
@@ -620,6 +677,13 @@ void main() {
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
     expect(find.text('Focus Horizon'), findsOneWidget);
+
+    await tester.tap(find.text('Tasks'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('focusora-tasks-page')), findsOneWidget);
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('focusora-home-dashboard')), findsOneWidget);
   });
 
   testWidgets('custom focus duration can be entered without a disposal error',
