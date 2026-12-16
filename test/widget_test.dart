@@ -410,6 +410,19 @@ void main() {
       find.byKey(const ValueKey<String>('focusora-brand-mark')),
       findsOneWidget,
     );
+    expect(
+      find.byKey(const ValueKey<String>('daily-focus-goal-progress')),
+      findsOneWidget,
+    );
+
+    final homeTab = find.descendant(
+      of: find.byKey(const ValueKey<String>('focusora-bottom-navigation')),
+      matching: find.text('Home'),
+    );
+    await tester.tap(homeTab);
+    await tester.pumpAndSettle();
+    expect(find.text('Ready to focus?'), findsOneWidget);
+    expect(tester.takeException(), isNull);
 
     final dashboardScroll = find.byType(Scrollable).first;
     expect(find.text('Ready to focus?'), findsOneWidget);
