@@ -299,7 +299,12 @@ void main() {
       find.byKey(const ValueKey<String>('dashboard-home-timer')),
       findsOneWidget,
     );
-    expect(find.text('25:00'), findsOneWidget);
+    expect(
+      tester.widget<Semantics>(
+        find.byKey(const ValueKey<String>('pomodoro-countdown')),
+      ).properties.value,
+      '25:00',
+    );
 
     await tester.tap(
       find.byKey(const ValueKey<String>('dashboard-primary-focus-action')),
@@ -512,11 +517,21 @@ void main() {
 
     await tester.tap(find.text('Short Break'));
     await tester.pumpAndSettle();
-    expect(find.text('05:00'), findsOneWidget);
+    expect(
+      tester.widget<Semantics>(
+        find.byKey(const ValueKey<String>('pomodoro-countdown')),
+      ).properties.value,
+      '05:00',
+    );
 
     await tester.tap(find.text('Long Break'));
     await tester.pumpAndSettle();
-    expect(find.text('15:00'), findsOneWidget);
+    expect(
+      tester.widget<Semantics>(
+        find.byKey(const ValueKey<String>('pomodoro-countdown')),
+      ).properties.value,
+      '15:00',
+    );
   });
 
   testWidgets('bottom navigation opens analytics and session history',
