@@ -121,7 +121,7 @@ class _FocusHistoryPageState extends ConsumerState<FocusHistoryPage> {
           ),
         ),
       ),
-      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 2),
+      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 4),
     );
   }
 

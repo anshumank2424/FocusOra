@@ -715,8 +715,13 @@ class _FocusTrendChart extends StatelessWidget {
           key: const ValueKey<String>('analytics-focus-trend-chart'),
           height: 104,
           width: double.infinity,
-          child: CustomPaint(
-            painter: _FocusTrendBarPainter(buckets: buckets),
+          child: Semantics(
+            container: true,
+            label: 'Focus-time bar chart across ${buckets.length} periods. '
+                'Total completed focus time: ${formatDuration(total)}.',
+            child: CustomPaint(
+              painter: _FocusTrendBarPainter(buckets: buckets),
+            ),
           ),
         ),
         const SizedBox(height: 5),
@@ -758,15 +763,23 @@ class _FocusTrendBarPainter extends CustomPainter {
       }
     }
 
+    final guidePaint = Paint()
+      ..color = Colors.white.withAlpha(16)
+      ..strokeWidth = 0.7;
+    for (final fraction in const <double>[0.25, 0.5, 0.75]) {
+      final y = size.height * (1 - fraction);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), guidePaint);
+    }
+
+    // Each bar occupies a consistent share of its time bucket. This keeps
+    // the chart balanced on tablet widths instead of leaving unused space.
     final count = buckets.length;
-    final gap = count > 30 ? 1.0 : count > 14 ? 3.0 : 7.0;
-    final barWidth = ((size.width - gap * (count - 1)) / count)
-        .clamp(1.4, 34.0)
-        .toDouble();
+    final slotWidth = size.width / count;
+    final barWidth = (slotWidth * 0.62).clamp(2.0, 60.0).toDouble();
 
     for (var index = 0; index < count; index++) {
       final bucket = buckets[index];
-      final x = index * (barWidth + gap);
+      final x = index * slotWidth + (slotWidth - barWidth) / 2;
       final fraction = bucket.focusSeconds / maxSeconds;
       final barHeight =
           (fraction * (size.height - 6)).clamp(3.0, size.height).toDouble();

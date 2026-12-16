@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focusora/app/focusora_app.dart';
 import 'package:focusora/features/focus/application/focus_session_controller.dart';
+import 'package:focusora/features/focus/domain/focus_session_models.dart';
+import 'package:focusora/features/focus/domain/focus_session_repository.dart';
 import 'package:focusora/features/focus/application/focus_session_notification_service.dart';
 import 'package:focusora/core/widgets/focusora_horizon_visual.dart';
 import 'package:focusora/features/tasks/domain/focus_task.dart';
@@ -16,6 +18,11 @@ class _PermissionDeniedNotificationService
   @override
   Future<bool> areNotificationsEnabled() async => false;
 }
+
+String _monthAbbreviation(int month) => const <String>[
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+][month - 1];
 
 void main() {
   testWidgets('Cosmic Focus backdrop paints without a layout exception',
@@ -392,6 +399,64 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Session history'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('History date picker filters sessions and can be cleared', (tester) async {
+    final repository = InMemoryFocusSessionRepository();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day, 12);
+    final yesterday = today.subtract(const Duration(days: 1));
+
+    await repository.completeSession(
+      FocusSessionRecord(
+        mode: FocusMode.pomodoro,
+        startedAtUtc: today.subtract(const Duration(minutes: 25)),
+        completedAtUtc: today,
+        durationSeconds: 25 * 60,
+        targetDurationSeconds: 25 * 60,
+        taskTitle: 'Today Mathematics',
+      ),
+    );
+    await repository.completeSession(
+      FocusSessionRecord(
+        mode: FocusMode.deepFocus,
+        startedAtUtc: yesterday.subtract(const Duration(minutes: 45)),
+        completedAtUtc: yesterday,
+        durationSeconds: 45 * 60,
+        targetDurationSeconds: 50 * 60,
+        taskTitle: 'Yesterday Physics',
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          focusSessionRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: const FocusOraApp(initialLocation: '/history'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Today Mathematics'), findsOneWidget);
+    expect(find.text('Yesterday Physics'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('history-date-picker')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('${yesterday.day}'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sessions on ${yesterday.day} ${_monthAbbreviation(yesterday.month)} ${yesterday.year}'), findsOneWidget);
+    expect(find.text('Yesterday Physics'), findsOneWidget);
+    expect(find.text('Today Mathematics'), findsNothing);
+    expect(find.byKey(const ValueKey<String>('history-clear-date')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('history-clear-date')));
+    await tester.pumpAndSettle();
+    expect(find.text('Today Mathematics'), findsOneWidget);
+    expect(find.text('Yesterday Physics'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
