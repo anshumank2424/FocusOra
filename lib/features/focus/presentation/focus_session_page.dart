@@ -1019,14 +1019,12 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
             ? '${session.durationSeconds ~/ 3600} hr'
             : '${session.durationSeconds ~/ 60} min';
     final statusText = session.isComplete
-        ? 'Session complete.'
-        : session.isRunning
-            ? 'Stay with one task.'
-            : hasSession
-                ? 'Your session is paused.'
-                : isStopwatch
-                    ? 'COUNT-UP SESSION'
-                    : 'Begin when you are ready.';
+        ? 'SESSION COMPLETE'
+        : isStopwatch
+            ? 'COUNT-UP SESSION'
+            : hasSession && !session.isRunning
+                ? 'SESSION PAUSED'
+                : 'FOCUSING FOR';
     final progress = isStopwatch
         ? (session.elapsedSeconds % 3600) / 3600
         : session.durationSeconds <= 0
