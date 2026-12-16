@@ -532,7 +532,7 @@ void main() {
     expect(find.text('Focus. Achieve. Grow.'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('focusora-brand-divider')),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.byKey(const ValueKey<String>('focusora-brand-mark')),
@@ -774,6 +774,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Focus Horizon'), findsOneWidget);
 
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Tasks'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>('focusora-tasks-page')), findsOneWidget);

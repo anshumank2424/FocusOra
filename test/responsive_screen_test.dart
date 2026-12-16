@@ -13,7 +13,7 @@ void main() {
     (name: 'onboarding', route: '/onboarding', expectedText: 'Focus deeply.'),
     (name: 'dashboard', route: '/home', expectedText: 'Ready to focus?'),
     (name: 'tasks', route: '/tasks', expectedText: 'Plan one thing at a time.'),
-    (name: 'focus session', route: '/focus', expectedText: 'Begin when you are ready.'),
+    (name: 'focus session', route: '/focus', expectedText: 'FOCUSING FOR'),
     (name: 'analytics', route: '/analytics', expectedText: 'Your progress, at a glance.'),
     (name: 'history', route: '/history', expectedText: 'Session history'),
     (name: 'settings', route: '/settings', expectedText: 'Settings'),

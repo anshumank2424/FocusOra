@@ -988,6 +988,59 @@ class _ProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final detailHeight = (48.0 +
+            ((textScale - 1).clamp(0.0, 2.0) * 34.0))
+        .toDouble();
+
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: const <Widget>[
+        Text(
+          'Your Progress',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: AppColors.textMain,
+            fontSize: 16,
+            height: 1.05,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        SizedBox(height: 3),
+        Text(
+          'Small steps, big results!',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: AppColors.textMuted,
+            fontSize: 11,
+            height: 1.1,
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+      ],
+    );
+    final goalPill = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+      decoration: BoxDecoration(
+        color: const Color(0x337C3AED),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.glassLine),
+      ),
+      child: Text(
+        '$percentage% of Goal',
+        maxLines: 1,
+        softWrap: false,
+        style: const TextStyle(
+          color: AppColors.textMain,
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+
     return _GlassSurface(
       radius: 24,
       padding: const EdgeInsets.fromLTRB(15, 12, 14, 12),
@@ -1003,66 +1056,48 @@ class _ProgressCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              const Icon(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 320 || textScale > 1.25;
+              final brandIcon = const Icon(
                 Icons.bar_chart_rounded,
                 color: AppColors.primaryHi,
                 size: 25,
-              ),
-              const SizedBox(width: 9),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+              );
+              if (compact) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Text(
-                      'Your Progress',
-                      style: TextStyle(
-                        color: AppColors.textMain,
-                        fontSize: 16,
-                        height: 1.05,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        brandIcon,
+                        const SizedBox(width: 9),
+                        Expanded(child: heading),
+                      ],
                     ),
-                    SizedBox(height: 3),
-                    Text(
-                      'Small steps, big results!',
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 11,
-                        height: 1.1,
-                        fontWeight: FontWeight.w400,
-                      ),
+                    const SizedBox(height: 6),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: goalPill,
                     ),
                   ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0x337C3AED),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: AppColors.glassLine),
-                ),
-                child: Text(
-                  '$percentage% of Goal',
-                  maxLines: 1,
-                  style: const TextStyle(
-                    color: AppColors.textMain,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
+                );
+              }
+
+              return Row(
+                children: <Widget>[
+                  brandIcon,
+                  const SizedBox(width: 9),
+                  Expanded(child: heading),
+                  goalPill,
+                ],
+              );
+            },
           ),
           const SizedBox(height: 11),
           SizedBox(
-            height: 48,
+            height: detailHeight,
             child: Row(
               children: <Widget>[
                 SizedBox(
@@ -1071,28 +1106,37 @@ class _ProgressCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(
-                        focusDuration,
-                        key: const ValueKey<String>('today-focus-duration'),
-                        maxLines: 1,
-                        style: const TextStyle(
-                          color: AppColors.textMain,
-                          fontSize: 26,
-                          height: 1,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.7,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          focusDuration,
+                          key: const ValueKey<String>('today-focus-duration'),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: const TextStyle(
+                            color: AppColors.textMain,
+                            fontSize: 26,
+                            height: 1,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.7,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        'of $goalLabel daily goal',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 10.5,
-                          height: 1.1,
-                          fontWeight: FontWeight.w400,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'of $goalLabel daily goal',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 10.5,
+                            height: 1.1,
+                            fontWeight: FontWeight.w400,
+                          ),
                         ),
                       ),
                     ],
