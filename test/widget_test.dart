@@ -299,12 +299,7 @@ void main() {
       find.byKey(const ValueKey<String>('dashboard-home-timer')),
       findsOneWidget,
     );
-    expect(
-      tester.widget<Semantics>(
-        find.byKey(const ValueKey<String>('pomodoro-countdown')),
-      ).properties.value,
-      '25:00',
-    );
+    expect(find.text('25:00'), findsOneWidget);
 
     await tester.tap(
       find.byKey(const ValueKey<String>('dashboard-primary-focus-action')),
@@ -500,7 +495,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Pomodoro'), findsOneWidget);
-    expect(find.text('25:00'), findsOneWidget);
+    expect(
+      tester.widget<Semantics>(
+        find.byKey(const ValueKey<String>('pomodoro-countdown')),
+      ).properties.value,
+      '25:00',
+    );
     expect(
       find.descendant(
         of: find.byKey(const ValueKey<String>('pomodoro-cycle-selector')),
