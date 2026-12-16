@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/focusora_colors.dart';
+import '../../../core/widgets/focusora_brand_lockup.dart';
 import '../../../core/widgets/focusora_bottom_navigation.dart';
 import '../../focus/application/focus_session_notification_service.dart';
 
@@ -88,38 +89,11 @@ class FocusOraSettingsPage extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(19),
                     border: Border.all(color: Colors.white.withAlpha(18)),
                   ),
-                  child: const Row(
-                    children: <Widget>[
-                      Image(
-                        image: AssetImage('assets/branding/focusora-mark.webp'),
-                        width: 42,
-                        height: 42,
-                      ),
-                      SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              'FocusOra',
-                              style: TextStyle(
-                                color: FocusOraColors.textPrimary,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            SizedBox(height: 3),
-                            Text(
-                              'Focus. Achieve. Grow.',
-                              style: TextStyle(
-                                color: FocusOraColors.textSecondary,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  child: const FocusOraBrandLockup(
+                    iconSize: 42,
+                    fontSize: 15,
+                    taglineFontSize: 11,
+                    spacing: 12,
                   ),
                 ),
               ],

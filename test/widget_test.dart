@@ -240,6 +240,11 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('FocusOra'), findsOneWidget);
+    expect(find.text('Focus. Achieve. Grow.'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('focusora-brand-divider')),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey<String>('focusora-brand-mark')),
       findsOneWidget,
@@ -353,6 +358,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Settings uses the shared FocusOra brand lockup',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: FocusOraApp(initialLocation: '/settings'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('FocusOra'), findsOneWidget);
+    expect(find.text('Focus. Achieve. Grow.'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('focusora-brand-mark')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('focusora-brand-divider')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('initial release does not expose deferred app blocking',
       (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
@@ -374,6 +401,11 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('FocusOra'), findsOneWidget);
+    expect(find.text('Focus. Achieve. Grow.'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('focusora-brand-divider')),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey<String>('focusora-brand-mark')),
       findsOneWidget,

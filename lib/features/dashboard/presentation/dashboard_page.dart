@@ -12,26 +12,8 @@ import '../../tasks/domain/focus_task.dart';
 import '../../tasks/domain/focus_task_repository.dart';
 import '../application/daily_focus_goal_provider.dart';
 
-/// Home-screen palette supplied for the FocusOra redesign.
-/// Kept local to this screen so this change does not alter other app themes.
-class AppColors {
-  static const bgTop = Color(0xFF030119);
-  static const bgBottom = Color(0xFF0D091F);
-  static const cardFill = Color(0xFF120D29);
-  static const focusBg = Color(0xFF0E1124);
-  static const primary = Color(0xFF620FEA);
-  static const primaryHi = Color(0xFF7C3AED);
-  static const lavender = Color(0xFFA78BFA);
-  static const lavenderHi = Color(0xFFE9D5FF);
-  static const textMain = Color(0xFFFFFFFF);
-  static const textMuted = Color(0xB3FFFFFF);
-  static const glassFill = Color(0x12FFFFFF);
-  static const glassLine = Color(0x1FFFFFFF);
-  static const pomodoro = Color(0xFFF43F5E);
-  static const deepFocus = Color(0xFF3B82F6);
-  static const custom = Color(0xFF22C55E);
-  static const plan = Color(0xFF8B5CF6);
-}
+import '../../../core/widgets/focusora_brand_lockup.dart';
+import '../../../ui/app_colors.dart';
 
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
@@ -416,56 +398,16 @@ class DashboardPage extends ConsumerWidget {
   }) {
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.25;
 
-    final brand = Row(
-      key: const ValueKey<String>('focusora-brand-lockup'),
-      children: <Widget>[
-        Image.asset(
-          'assets/branding/focusora-mark.webp',
-          key: const ValueKey<String>('focusora-brand-mark'),
-          width: 40,
-          height: 40,
-          fit: BoxFit.contain,
-          filterQuality: FilterQuality.high,
-          errorBuilder: (context, error, stackTrace) => const Icon(
-            Icons.blur_circular_rounded,
-            size: 38,
-            color: AppColors.primaryHi,
-          ),
-        ),
-        const SizedBox(width: 9),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: const <Widget>[
-              Text(
-                'FocusOra',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.textMain,
-                  fontSize: 22,
-                  height: 1,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.65,
-                ),
-              ),
-              SizedBox(height: 5),
-              Text(
-                'Focus. Achieve. Grow.',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 12,
-                  height: 1,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+    const brand = FocusOraBrandLockup(
+      key: ValueKey<String>('focusora-brand-lockup'),
+      iconSize: 40,
+      fontSize: 22,
+      taglineFontSize: 12,
+      spacing: 9,
+      fontWeight: FontWeight.w700,
+      wordmarkColor: AppColors.textMain,
+      taglineColor: AppColors.textMuted,
+      dividerColor: AppColors.glassLine,
     );
 
     final focusModeControl = _GlassSurface(
