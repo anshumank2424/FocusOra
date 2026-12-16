@@ -100,16 +100,8 @@ void main() {
                       'at every tested screen size and text scale.',
                 );
               }
-              final layoutException = tester.takeException();
-              if (layoutException != null &&
-                  screen.name == 'dashboard' &&
-                  viewport.name == 'small phone' &&
-                  orientation == 'portrait' &&
-                  textScale == 2.0) {
-                debugDumpRenderTree();
-              }
               expect(
-                layoutException,
+                tester.takeException(),
                 isNull,
                 reason: '${screen.name} threw or overflowed at '
                     '${viewport.name} $orientation, text scale $textScale.',

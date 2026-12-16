@@ -762,7 +762,7 @@ class _FocusHero extends StatelessWidget {
             right: 0,
             child: Center(
               child: SizedBox(
-                width: screenWidth * 0.72 > 280 ? 280 : screenWidth * 0.72,
+                width: screenWidth * 0.55,
                 height: 46,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -956,13 +956,19 @@ class _ProgressCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               const Expanded(
-                child: Text(
-                  'Your Progress',
-                  style: TextStyle(
-                    color: AppColors.textMain,
-                    fontSize: 16,
-                    height: 1.1,
-                    fontWeight: FontWeight.w600,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Your Progress',
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      color: AppColors.textMain,
+                      fontSize: 16,
+                      height: 1.1,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
@@ -976,7 +982,7 @@ class _ProgressCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  '$percentage% of Goal',
+                  '$percentage%',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
