@@ -762,7 +762,7 @@ class _FocusHero extends StatelessWidget {
             right: 0,
             child: Center(
               child: SizedBox(
-                width: screenWidth * 0.55 > 280 ? 280 : screenWidth * 0.55,
+                width: screenWidth * 0.72 > 280 ? 280 : screenWidth * 0.72,
                 height: 46,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
