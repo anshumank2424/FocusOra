@@ -1,6 +1,7 @@
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focusora/app/focusora_app.dart';
@@ -100,8 +101,16 @@ void main() {
                       'at every tested screen size and text scale.',
                 );
               }
+              final layoutException = tester.takeException();
+              if (layoutException != null &&
+                  screen.name == 'dashboard' &&
+                  viewport.name == 'small phone' &&
+                  orientation == 'portrait' &&
+                  textScale == 2.0) {
+                debugDumpRenderTree();
+              }
               expect(
-                tester.takeException(),
+                layoutException,
                 isNull,
                 reason: '${screen.name} threw or overflowed at '
                     '${viewport.name} $orientation, text scale $textScale.',
