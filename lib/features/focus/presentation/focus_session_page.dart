@@ -452,96 +452,6 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     );
   }
 
-  Widget _buildPortraitClockHeader(BuildContext context) {
-    Widget glassButton({
-      required Key key,
-      required IconData icon,
-      required String tooltip,
-      required VoidCallback onPressed,
-    }) {
-      return FocusGlass(
-        radius: 12,
-        padding: EdgeInsets.zero,
-        child: SizedBox(
-          width: 38.6,
-          height: 37.4,
-          child: IconButton(
-            key: key,
-            onPressed: onPressed,
-            tooltip: tooltip,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(
-              width: 38.6,
-              height: 37.4,
-            ),
-            splashRadius: 19,
-            icon: Icon(
-              icon,
-              color: FocusOraColors.textPrimary,
-              size: 18,
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Row(
-      children: <Widget>[
-        Builder(
-          builder: (drawerContext) => glassButton(
-            key: const ValueKey<String>('active-focus-open-menu'),
-            icon: Icons.menu_rounded,
-            tooltip: 'Open navigation',
-            onPressed: () => Scaffold.of(drawerContext).openDrawer(),
-          ),
-        ),
-        Expanded(
-          child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Image.asset(
-                    'assets/branding/focusora-mark.webp',
-                    width: 31,
-                    height: 23,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
-                  ),
-                  const SizedBox(width: 6),
-                  const Text(
-                    'FocusOra',
-                    textScaler: TextScaler.noScaling,
-                    style: TextStyle(
-                      color: FocusOraColors.textPrimary,
-                      fontFamily: 'Inter',
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.35,
-                    ),
-                  ),
-                  const SizedBox(width: 2),
-                  const Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    color: Color(0xFFE9D5FF),
-                    size: 14,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        glassButton(
-          key: const ValueKey<String>('active-focus-open-analytics'),
-          icon: Icons.bar_chart_rounded,
-          tooltip: 'Open Analytics',
-          onPressed: () => context.go('/analytics'),
-        ),
-      ],
-    );
-  }
-
   Widget _buildPortraitSideControl({
     required Key key,
     required IconData icon,
@@ -668,7 +578,9 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
         ? 'SESSION COMPLETE'
         : session.mode == FocusMode.stopwatch
             ? 'COUNT-UP SESSION'
-            : 'FOCUSING FOR';
+            : hasSession && !session.isRunning
+                ? 'SESSION PAUSED'
+                : 'FOCUSING FOR';
     final primaryLabel = session.isRunning
         ? 'Pause'
         : session.isComplete
