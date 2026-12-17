@@ -379,9 +379,9 @@ void main() {
     expect(find.byType(FocusOraHorizonVisual), findsOneWidget);
     expect(find.byType(split_flap.FlipClock), findsOneWidget);
     expect(
-      tester.widget<Text>(
+      tester.widget<Semantics>(
         find.byKey(const ValueKey<String>('pomodoro-countdown')),
-      ).data,
+      ).properties.value,
       '25:00',
     );
     expect(find.byKey(const ValueKey<String>('focusora-bottom-navigation')), findsNothing);
