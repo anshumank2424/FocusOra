@@ -14,6 +14,7 @@ import '../features/focus/application/focus_session_controller.dart';
 import '../features/focus/application/focus_session_notification_service.dart';
 import '../features/focus/presentation/focus_history_page.dart';
 import '../features/focus/presentation/focus_session_page.dart';
+import '../features/focus/presentation/focus_setup_page.dart';
 import '../features/focus/presentation/pomodoro_timer_page.dart';
 
 FocusMode? _modeFromQuery(String? value) {
@@ -65,6 +66,11 @@ class _FocusOraAppState extends ConsumerState<FocusOraApp> {
             initialMode: _modeFromQuery(state.uri.queryParameters['mode']) ??
                 FocusMode.pomodoro,
           ),
+        ),
+        GoRoute(
+          path: '/focus-setup',
+          name: 'focus-setup',
+          builder: (context, state) => const FocusSetupPage(),
         ),
         GoRoute(
           path: '/focus',

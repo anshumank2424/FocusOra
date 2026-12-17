@@ -15,6 +15,8 @@ import '../../tasks/presentation/focus_task_tile.dart';
 import '../application/daily_focus_goal_provider.dart';
 
 import '../../../core/widgets/focusora_brand_lockup.dart';
+import '../../../core/widgets/focusora_reference_ui.dart';
+import '../../../core/theme/focusora_colors.dart';
 import '../../../ui/app_colors.dart';
 
 class DashboardPage extends ConsumerWidget {
@@ -166,15 +168,12 @@ class DashboardPage extends ConsumerWidget {
     final session = ref.watch(focusSessionProvider);
     final storageWarning = ref.watch(storageWarningProvider);
 
-    // Keep the existing daily-goal provider as the source of truth.
+    final summary = analytics.maybeWhen(data: (value) => value, orElse: () => null);
     final goalMinutes = dailyGoal.maybeWhen(
       data: (minutes) => minutes,
       orElse: () => defaultDailyFocusGoalMinutes,
     );
-    final todaySeconds = analytics.maybeWhen(
-      data: (summary) => summary.todayFocusSeconds,
-      orElse: () => 0,
-    );
+    final todaySeconds = summary?.todayFocusSeconds ?? 0;
     final completedMinutes = todaySeconds ~/ 60;
     final goalProgress = goalMinutes <= 0
         ? 0.0
@@ -182,7 +181,6 @@ class DashboardPage extends ConsumerWidget {
     final percentage = goalMinutes <= 0
         ? 0
         : (completedMinutes * 100 / goalMinutes).round();
-
     final hasUnfinishedSession =
         session.sessionStartedAtUtc != null && !session.isComplete;
     final timerSeconds = hasUnfinishedSession
@@ -190,216 +188,342 @@ class DashboardPage extends ConsumerWidget {
             ? session.remainingSeconds
             : session.elapsedSeconds
         : FocusMode.pomodoro.defaultDurationSeconds;
-    final heroButtonLabel = hasUnfinishedSession
-        ? session.isRunning
-            ? 'Return to session'
-            : 'Resume session'
-        : 'Start Focus';
+    final timerLabel = _formatTimer(timerSeconds);
+    final trendSeconds = summary?.dailyBreakdown
+            .map((day) => day.focusSeconds)
+            .toList(growable: false) ??
+        const <int>[];
 
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final trendSeconds = analytics.maybeWhen(
-      data: (summary) => summary.dailyBreakdown
-          .map((day) => day.focusSeconds)
-          .toList(growable: false),
-      orElse: () => const <int>[],
-    );
-    // Match the approved 390 x 844 composition without letting the hero
-    // dominate short phones or become oversized on tablets.
-    final heroHeight = (screenWidth * 0.48)
-        .clamp(168.0, 198.0)
-        .toDouble();
-
-    return Theme(
-      data: Theme.of(context).copyWith(
-        textTheme: Theme.of(context).textTheme.apply(
-              fontFamily: 'Inter',
-              bodyColor: AppColors.textMain,
-              displayColor: AppColors.textMain,
+    return Scaffold(
+      backgroundColor: FocusOraColors.background,
+      extendBody: true,
+      body: Stack(
+        children: <Widget>[
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 330,
+            child: Image.asset(
+              'assets/images/art_home.webp',
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              filterQuality: FilterQuality.high,
+              errorBuilder: (_, _, _) =>
+                  const ColoredBox(color: FocusOraColors.background),
             ),
-        primaryTextTheme: Theme.of(context).primaryTextTheme.apply(
-              fontFamily: 'Inter',
-              bodyColor: AppColors.textMain,
-              displayColor: AppColors.textMain,
-            ),
-        scaffoldBackgroundColor: AppColors.bgBottom,
-        colorScheme: Theme.of(context).colorScheme.copyWith(
-              primary: AppColors.primary,
-              secondary: AppColors.lavender,
-              surface: AppColors.cardFill,
-            ),
-      ),
-      child: Scaffold(
-        extendBody: true,
-        backgroundColor: AppColors.bgBottom,
-        body: Stack(
-          children: <Widget>[
-            // The provided artwork is the full-screen scene. No sky, sun or
-            // mountain geometry is drawn by this screen.
-            Positioned.fill(
-              child: Image.asset(
-                'assets/images/bg_home.webp',
-                fit: BoxFit.cover,
-                alignment: Alignment.topCenter,
-                filterQuality: FilterQuality.high,
-                errorBuilder: (context, error, stackTrace) =>
-                    const ColoredBox(color: AppColors.bgBottom),
+          ),
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: <double>[0, .29, .52, 1],
+                  colors: <Color>[
+                    Color(0x12080518),
+                    Color(0x88080518),
+                    Color(0xE9080711),
+                    Color(0xFF080711),
+                  ],
+                ),
               ),
             ),
-            SafeArea(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final horizontalPadding =
-                          constraints.maxWidth < 360 ? 14.0 : 18.0;
-
-                      return SingleChildScrollView(
-                        key: const ValueKey<String>('focusora-home-dashboard'),
-                        padding: EdgeInsets.fromLTRB(
-                          horizontalPadding,
-                          8,
-                          horizontalPadding,
-                          30,
+          ),
+          SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 620),
+                child: SingleChildScrollView(
+                  key: const ValueKey<String>('focusora-home-dashboard'),
+                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 105),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      _buildHeader(context: context, ref: ref),
+                      const SizedBox(height: 19),
+                      Text(
+                        _greeting[0].toUpperCase() + _greeting.substring(1),
+                        style: const TextStyle(
+                          color: FocusOraColors.textPrimary,
+                          fontFamily: 'Inter',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: <Widget>[
-                            _buildHeader(context: context, ref: ref),
-                            const SizedBox(height: 14),
-                            _buildGreeting(),
-                            SizedBox(
-                              height: heroHeight,
-                              child: _FocusHero(
-                                height: heroHeight,
-                                timerValue: _formatTimer(timerSeconds),
-                                modeLabel: hasUnfinishedSession
-                                    ? session.mode.label
-                                    : 'Focus Horizon',
-                                isActive: hasUnfinishedSession,
-                                isRunning: session.isRunning,
-                                buttonLabel: heroButtonLabel,
-                                onPressed: () =>
-                                    _handlePrimaryFocusAction(context, ref),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: <Widget>[
+                          Expanded(
+                            child: FocusOraDigitalTimer(
+                              value: timerLabel,
+                              fontSize: 51,
+                              label: 'Home focus timer',
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          FocusOraReferencePanel(
+                            radius: 23,
+                            padding: const EdgeInsets.all(2),
+                            fill: const Color(0xBB211444),
+                            child: IconButton(
+                              key: const ValueKey<String>('home-session-toggle'),
+                              tooltip: hasUnfinishedSession
+                                  ? session.isRunning
+                                      ? 'Pause session'
+                                      : 'Resume session'
+                                  : 'Open focus setup',
+                              onPressed: () async {
+                                if (hasUnfinishedSession) {
+                                  if (!session.isRunning) {
+                                    await startFocusSessionWithNotificationPermission(
+                                      context,
+                                      ref,
+                                    );
+                                  }
+                                  if (context.mounted) context.go('/focus');
+                                } else {
+                                  context.go('/focus-setup');
+                                }
+                              },
+                              icon: Icon(
+                                hasUnfinishedSession && !session.isRunning
+                                    ? Icons.play_arrow_rounded
+                                    : Icons.pause_rounded,
+                                color: Colors.white,
+                                size: 23,
                               ),
                             ),
-                            const SizedBox(height: 16),
-                            _buildQuickStart(context, ref),
-                            const SizedBox(height: 18),
-                            _ProgressCard(
-                              focusDuration: _formatDuration(todaySeconds),
-                              goalLabel: _formatGoal(goalMinutes),
-                              percentage: percentage,
-                              progress: goalProgress,
-                              trendSeconds: trendSeconds,
-                            ),
-                            const SizedBox(height: 22),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      FocusOraReferencePanel(
+                        key: const ValueKey<String>('home-daily-goal-panel'),
+                        radius: 15,
+                        padding: const EdgeInsets.fromLTRB(14, 11, 14, 12),
+                        fill: const Color(0xD5100B22),
+                        child: Column(
+                          children: <Widget>[
                             Row(
                               children: <Widget>[
+                                const Icon(
+                                  Icons.calendar_month_rounded,
+                                  color: Color(0xFFD6B3FF),
+                                  size: 17,
+                                ),
+                                const SizedBox(width: 8),
                                 const Expanded(
                                   child: Text(
-                                    'Today’s Tasks',
+                                    'Daily Goal',
                                     style: TextStyle(
-                                      fontSize: 20,
+                                      color: FocusOraColors.textPrimary,
+                                      fontFamily: 'Inter',
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      letterSpacing: -0.35,
                                     ),
                                   ),
                                 ),
-                                TextButton.icon(
-                                  key: const ValueKey<String>('add-focus-task'),
-                                  onPressed: () => _openTaskEditor(context, ref),
-                                  icon: const Icon(Icons.add_rounded, size: 18),
-                                  label: const Text('Add'),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: AppColors.lavender,
-                                    textStyle: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                Text(
+                                  '\${completedMinutes} / $goalMinutes min',
+                                  style: const TextStyle(
+                                    color: FocusOraColors.textSecondary,
+                                    fontFamily: 'Inter',
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 10),
-                            if (storageWarning != null) ...<Widget>[
-                              _WarningCard(message: storageWarning),
-                              const SizedBox(height: 10),
-                            ],
-                            tasks.when(
-                              loading: () => const _TasksLoadingCard(),
-                              error: (_, _) => const _WarningCard(
-                                message:
-                                    'Your tasks could not be loaded. Reopen this screen and try again.',
+                            const SizedBox(height: 8),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(99),
+                              child: LinearProgressIndicator(
+                                value: goalProgress,
+                                minHeight: 6,
+                                backgroundColor: Colors.white.withAlpha(23),
+                                valueColor: const AlwaysStoppedAnimation<Color>(
+                                  Color(0xFF9E45F5),
+                                ),
                               ),
-                              data: (items) {
-                                final completed = items
-                                    .where((task) => task.isCompleted)
-                                    .length;
-                                if (items.isEmpty) {
-                                  return _EmptyTasksCard(
-                                    onAdd: () => _openTaskEditor(context, ref),
-                                  );
-                                }
-                                return _TasksCard(
-                                  tasks: items,
-                                  completedCount: completed,
-                                  onToggle: (task, value) =>
-                                      _toggleTask(context, ref, task, value),
-                                  onEdit: (task) =>
-                                      _openTaskEditor(context, ref, task: task),
-                                  onDelete: (task) =>
-                                      _deleteTask(context, ref, task),
-                                );
-                              },
                             ),
-                            const SizedBox(height: 24),
-                            const _TaglineRow(),
                           ],
                         ),
-                      );
-                    },
+                      ),
+                      const SizedBox(height: 14),
+                      FocusOraReferenceButton(
+                        key: const ValueKey<String>('dashboard-primary-focus-action'),
+                        label: hasUnfinishedSession
+                            ? session.isRunning
+                                ? 'Continue Focus'
+                                : 'Resume Focus'
+                            : 'Start Focus',
+                        onPressed: () => _handlePrimaryFocusAction(context, ref),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: FocusOraReferenceMetric(
+                              label: 'XP',
+                              value: _compactNumber(summary?.totalXp ?? 0),
+                              icon: Icons.workspace_premium_rounded,
+                              accent: const Color(0xFFFFC85A),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: FocusOraReferenceMetric(
+                              label: 'Streak',
+                              value: '\${summary?.currentStreakDays ?? 0} 🔥',
+                              icon: Icons.local_fire_department_rounded,
+                              accent: const Color(0xFFFF8A50),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: FocusOraReferenceMetric(
+                              label: 'Sessions',
+                              value: (summary?.totalSessions ?? 0).toString(),
+                              icon: Icons.timer_rounded,
+                              accent: const Color(0xFFC79AFF),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      FocusOraReferencePanel(
+                        key: const ValueKey<String>('home-reference-progress'),
+                        radius: 18,
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Row(
+                              children: <Widget>[
+                                const Expanded(
+                                  child: Text(
+                                    'Your Progress',
+                                    style: TextStyle(
+                                      color: FocusOraColors.textPrimary,
+                                      fontFamily: 'Inter',
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  '+$percentage%',
+                                  style: const TextStyle(
+                                    color: Color(0xFFC88DFF),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '$percentage% of today’s goal',
+                              style: const TextStyle(
+                                color: FocusOraColors.textSecondary,
+                                fontSize: 10,
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            FocusOraReferenceSparkline(
+                              key: const ValueKey<String>('home-progress-sparkline'),
+                              values: trendSeconds,
+                              height: 45,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 17),
+                      Row(
+                        children: <Widget>[
+                          const Expanded(
+                            child: Text(
+                              'Today’s Tasks',
+                              style: TextStyle(
+                                color: FocusOraColors.textPrimary,
+                                fontFamily: 'Inter',
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          TextButton.icon(
+                            key: const ValueKey<String>('add-focus-task'),
+                            onPressed: () => _openTaskEditor(context, ref),
+                            icon: const Icon(Icons.add_rounded, size: 17),
+                            label: const Text('Add'),
+                          ),
+                        ],
+                      ),
+                      if (storageWarning != null) ...<Widget>[
+                        _WarningCard(message: storageWarning),
+                        const SizedBox(height: 8),
+                      ],
+                      tasks.when(
+                        loading: () => const _TasksLoadingCard(),
+                        error: (_, _) => const _WarningCard(
+                          message: 'Your tasks could not be loaded.',
+                        ),
+                        data: (items) {
+                          if (items.isEmpty) {
+                            return _EmptyTasksCard(
+                              onAdd: () => _openTaskEditor(context, ref),
+                            );
+                          }
+                          return _TasksCard(
+                            tasks: items.take(3).toList(growable: false),
+                            completedCount:
+                                items.where((task) => task.isCompleted).length,
+                            onToggle: (task, value) =>
+                                _toggleTask(context, ref, task, value),
+                            onEdit: (task) =>
+                                _openTaskEditor(context, ref, task: task),
+                            onDelete: (task) => _deleteTask(context, ref, task),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      _buildQuickStart(context, ref),
+                    ],
                   ),
                 ),
               ),
             ),
-          ],
-        ),
-        bottomNavigationBar: _FloatingBottomNavigation(
-          onHome: () => context.go('/home'),
-          onFocus: () => context.go('/focus'),
-          onAnalytics: () => context.go('/analytics'),
-          onSettings: () => context.go('/settings'),
-        ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: _FloatingBottomNavigation(
+        onHome: () => context.go('/home'),
+        onTasks: () => context.go('/tasks'),
+        onFocus: () => context.go('/focus-setup'),
+        onAnalytics: () => context.go('/analytics'),
+        onSettings: () => context.go('/settings'),
       ),
     );
   }
 
+  String _compactNumber(int value) {
+    if (value >= 1000000) return '\${(value / 1000000).toStringAsFixed(1)}m';
+    if (value >= 1000) return '\${(value / 1000).toStringAsFixed(1)}k';
+    return value.toString();
+  }
+
   Widget _buildGreeting() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          '$_greeting 👋',
-          style: const TextStyle(
-            color: AppColors.textMain,
-            fontSize: 30,
-            height: 1.08,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.85,
-          ),
-        ),
-        const SizedBox(height: 7),
-        const Text(
-          'Ready to focus?',
-          style: TextStyle(
-            color: AppColors.lavender,
-            fontSize: 18,
-            height: 1.2,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
+    return Text(
+      'Ready to focus?',
+      style: const TextStyle(
+        color: FocusOraColors.textSecondary,
+        fontFamily: 'Inter',
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+      ),
     );
   }
 
@@ -407,103 +531,33 @@ class DashboardPage extends ConsumerWidget {
     required BuildContext context,
     required WidgetRef ref,
   }) {
-    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.25;
-
-    const brand = FocusOraBrandLockup(
-      key: ValueKey<String>('focusora-brand-lockup'),
-      iconSize: 40,
-      fontSize: 22,
-      taglineFontSize: 12,
-      spacing: 9,
-      showDivider: false,
-      fontWeight: FontWeight.w700,
-      wordmarkColor: AppColors.textMain,
-      taglineColor: AppColors.textMuted,
-      dividerColor: AppColors.glassLine,
-    );
-
-    final focusModeControl = _GlassSurface(
-      radius: 999,
-      fill: const Color(0xA6120D29),
-      child: InkWell(
-        key: const ValueKey<String>('home-focus-mode-action'),
-        onTap: () => context.push('/focus'),
-        borderRadius: BorderRadius.circular(999),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                Icons.filter_alt_rounded,
-                color: AppColors.primaryHi,
-                size: 17,
-              ),
-              SizedBox(width: 7),
-              Flexible(
-                child: Text(
-                  'Focus Mode',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  softWrap: false,
-                  style: TextStyle(
-                    color: AppColors.textMain,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    final notificationControl = IconButton(
-      key: const ValueKey<String>('home-notification-settings'),
-      tooltip: 'Notification settings',
-      onPressed: () => _openNotificationSettings(context, ref),
-      icon: const Icon(Icons.notifications_none_rounded),
-      color: AppColors.textMain,
-      iconSize: 25,
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(width: 34, height: 42),
-    );
-    final controls = largeText
-        ? Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              focusModeControl,
-              const SizedBox(height: 5),
-              notificationControl,
-            ],
-          )
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              focusModeControl,
-              const SizedBox(width: 5),
-              notificationControl,
-            ],
-          );
-
-    if (largeText) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          brand,
-          const SizedBox(height: 8),
-          Align(alignment: Alignment.centerRight, child: controls),
-        ],
-      );
-    }
-
     return Row(
       children: <Widget>[
-        Expanded(child: brand),
-        const SizedBox(width: 8),
-        controls,
+        const Expanded(
+          child: FocusOraBrandLockup(
+            key: ValueKey<String>('focusora-brand-lockup'),
+            iconSize: 34,
+            fontSize: 20,
+            taglineFontSize: 9,
+            spacing: 8,
+            showDivider: false,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        IconButton(
+          key: const ValueKey<String>('home-notification-settings'),
+          onPressed: () => _openNotificationSettings(context, ref),
+          tooltip: 'Notification settings',
+          icon: const Icon(Icons.notifications_none_rounded),
+          color: FocusOraColors.textPrimary,
+        ),
+        IconButton(
+          key: const ValueKey<String>('home-premium-shortcut'),
+          onPressed: () => context.go('/settings'),
+          tooltip: 'FocusOra settings',
+          icon: const Icon(Icons.workspace_premium_rounded),
+          color: const Color(0xFFFFC85A),
+        ),
       ],
     );
   }
@@ -616,41 +670,18 @@ class DashboardPage extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
   ) async {
-    final router = GoRouter.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     final session = ref.read(focusSessionProvider);
     final hasUnfinishedSession =
         session.sessionStartedAtUtc != null && !session.isComplete;
-
-    try {
-      if (!hasUnfinishedSession) {
-        await ref
-            .read(focusSessionProvider.notifier)
-            .selectMode(FocusMode.pomodoro);
-        if (!context.mounted) return;
-      } else if (session.isRunning) {
-        router.push('/focus');
-        return;
-      }
-
-      await startFocusSessionWithNotificationPermission(context, ref);
-      if (!context.mounted) return;
-      if (ref.read(focusSessionProvider).isRunning) {
-        router.push('/focus');
-      }
-    } catch (error, stackTrace) {
-      debugPrint('FocusOra could not start the Home session: $error');
-      debugPrintStack(stackTrace: stackTrace);
-      if (context.mounted) {
-        messenger.showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Could not start your focus session. Please try again.',
-            ),
-          ),
-        );
-      }
+    if (!hasUnfinishedSession) {
+      context.go('/focus-setup');
+      return;
     }
+    if (!session.isRunning) {
+      await startFocusSessionWithNotificationPermission(context, ref);
+    }
+    if (!context.mounted) return;
+    context.go('/focus');
   }
 }
 
@@ -1461,8 +1492,8 @@ class _FloatingBottomNavigation extends StatelessWidget {
             child: Row(
               children: <Widget>[
                 Expanded(child: _NavigationItem(icon: Icons.home_rounded, label: 'Home', selected: true, onTap: onHome)),
-                Expanded(child: _NavigationItem(icon: Icons.track_changes_rounded, label: 'Focus', onTap: onFocus)),
                 Expanded(child: _NavigationItem(icon: Icons.bar_chart_rounded, label: 'Analytics', onTap: onAnalytics)),
+                Expanded(child: _NavigationItem(icon: Icons.check_circle_outline_rounded, label: 'Tasks', onTap: onTasks)),
                 Expanded(child: _NavigationItem(icon: Icons.settings_rounded, label: 'Settings', onTap: onSettings)),
               ],
             ),
