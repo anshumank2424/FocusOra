@@ -307,7 +307,7 @@ class DashboardPage extends ConsumerWidget {
                                   ),
                                 ),
                                 Text(
-                                  '${completedMinutes} / $goalMinutes min',
+                                  '$completedMinutes / $goalMinutes min',
                                   style: const TextStyle(
                                     color: FocusOraColors.textSecondary,
                                     fontFamily: 'Inter',
@@ -1028,14 +1028,12 @@ class _GlassSurface extends StatelessWidget {
     required this.child,
     this.radius = 20,
     this.fill = AppColors.glassFill,
-    this.gradient,
     this.padding,
   });
 
   final Widget child;
   final double radius;
   final Color fill;
-  final Gradient? gradient;
   final EdgeInsetsGeometry? padding;
 
   @override
@@ -1053,23 +1051,9 @@ class _GlassSurface extends StatelessWidget {
             borderRadius: BorderRadius.circular(radius),
             border: Border.all(color: AppColors.glassLine, width: 1),
           ),
-          child: Stack(
-            children: <Widget>[
-              if (gradient != null)
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: gradient,
-                      borderRadius: BorderRadius.circular(radius),
-                    ),
-                  ),
-                ),
-              if (padding == null)
-                child
-              else
-                Padding(padding: padding!, child: child),
-            ],
-          ),
+          child: padding == null
+              ? child
+              : Padding(padding: padding!, child: child),
         ),
       ),
     );
