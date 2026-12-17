@@ -221,7 +221,7 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
                         child: TextButton.icon(
                           onPressed: () => context.go('/settings'),
                           icon: const Icon(Icons.add_rounded, size: 15),
-                          label: Text('Set Focus Goal · \${_formatGoal(goal)}'),
+                          label: Text('Set Focus Goal · ${_formatGoal(goal)}'),
                           style: TextButton.styleFrom(
                             foregroundColor: const Color(0xFFD6B8FF),
                             backgroundColor: const Color(0x321C0C3C),
@@ -299,14 +299,14 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
 
   String _formatTime(int seconds) {
     final safe = math.max(0, seconds);
-    return '\${(safe ~/ 60).toString().padLeft(2, '0')}:'
-        '\${(safe % 60).toString().padLeft(2, '0')}';
+    return '${(safe ~/ 60).toString().padLeft(2, '0')}:'
+        '${(safe % 60).toString().padLeft(2, '0')}';
   }
 
   String _formatGoal(int minutes) {
     final hours = minutes ~/ 60;
     final remaining = minutes % 60;
-    return remaining == 0 ? '\$hours h' : '\$hours h \$remaining m';
+    return remaining == 0 ? '$hours h' : '$hours h $remaining m';
   }
 }
 

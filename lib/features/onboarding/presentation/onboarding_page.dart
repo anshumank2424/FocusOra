@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
-
-import '../../../core/theme/focusora_colors.dart';
-import '../../../core/widgets/focusora_brand_lockup.dart';
-import '../../../core/widgets/focusora_reference_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focusora_brand_lockup.dart';
+import '../../../core/widgets/focusora_reference_ui.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
