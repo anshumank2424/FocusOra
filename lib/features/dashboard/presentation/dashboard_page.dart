@@ -8,6 +8,7 @@ import '../../../core/widgets/focusora_reference_ui.dart';
 import '../../analytics/application/focus_analytics_provider.dart';
 import '../../focus/application/focus_session_controller.dart';
 import '../../focus/application/focus_session_notification_service.dart';
+import '../../focus/domain/focus_session_repository.dart';
 import '../application/daily_focus_goal_provider.dart';
 
 class DashboardPage extends ConsumerWidget {
@@ -92,12 +93,12 @@ class DashboardPage extends ConsumerWidget {
     final goalMinutes = dailyGoal.maybeWhen(
       data: (minutes) => minutes,
       orElse: () => defaultDailyFocusGoalMinutes,
-    ).clamp(1, 1440);
+    ).clamp(1, 1440).toInt();
     final completedMinutes = (summary?.todayFocusSeconds ?? 0) ~/ 60;
-    final progress = (completedMinutes / goalMinutes).clamp(0.0, 1.0);
+    final progress = (completedMinutes / goalMinutes).clamp(0.0, 1.0).toDouble();
     final percentage = (progress * 100).round();
     final remainingMinutes =
-        (goalMinutes - completedMinutes).clamp(0, goalMinutes);
+        (goalMinutes - completedMinutes).clamp(0, goalMinutes).toInt();
     final hasActiveSession =
         session.sessionStartedAtUtc != null && !session.isComplete;
     final timerSeconds = hasActiveSession

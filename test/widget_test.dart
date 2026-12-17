@@ -692,7 +692,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
-    expect(find.text('Focus Horizon'), findsOneWidget);
+    expect(find.text("Let's Focus"), findsOneWidget);
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();

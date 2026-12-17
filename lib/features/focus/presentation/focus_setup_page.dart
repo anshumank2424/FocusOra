@@ -48,7 +48,7 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
   }
 
   Future<void> _adjustDuration(int delta) async {
-    final updated = (_selectedMinutes + delta).clamp(5, 180);
+    final updated = (_selectedMinutes + delta).clamp(5, 180).toInt();
     await _setPreset(updated);
   }
 
