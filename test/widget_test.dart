@@ -784,10 +784,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(DropdownButton<FocusMode>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Stopwatch').last);
-    await tester.pumpAndSettle();
+    // The route query already selects Stopwatch; test the active session
+    // rather than selecting the same mode again through the dropdown.
     expect(find.text('COUNT-UP SESSION'), findsOneWidget);
 
     final startButton = find.byKey(
