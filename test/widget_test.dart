@@ -704,79 +704,68 @@ void main() {
     expect(find.byKey(const ValueKey<String>('focusora-home-dashboard')), findsOneWidget);
   });
 
-  testWidgets('custom focus duration can be entered without a disposal error',
-      (WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
-    await tester.pumpAndSettle();
-
-    final customCard = find.byKey(
-      const ValueKey<String>('quick-start-custom'),
+  testWidgets('Focus Setup accepts a custom focus duration', (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: FocusOraApp(initialLocation: '/focus-setup'),
+      ),
     );
-    await tester.scrollUntilVisible(
-      customCard,
-      180,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.ensureVisible(customCard);
-    await tester.pumpAndSettle();
-    await tester.tap(customCard);
     await tester.pumpAndSettle();
 
     expect(
       tester.widget<Semantics>(
-        find.byKey(const ValueKey<String>('active-focus-countdown')),
+        find.bySemanticsLabel('Selected focus duration'),
+      ).properties.value,
+      '25:00',
+    );
+    await tester.tap(find.text('Productivity'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Semantics>(
+        find.bySemanticsLabel('Selected focus duration'),
       ).properties.value,
       '45:00',
     );
 
     await tester.tap(
-      find.byKey(const ValueKey<String>('active-focus-duration-selector')),
+      find.byKey(const ValueKey<String>('focus-setup-custom-timer')),
     );
     await tester.pumpAndSettle();
-
-    expect(find.byType(AlertDialog), findsOneWidget);
     await tester.enterText(find.byType(TextField), '60');
-    await tester.tap(find.text('Set timer'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
     expect(
       tester.widget<Semantics>(
-        find.byKey(const ValueKey<String>('active-focus-countdown')),
+        find.bySemanticsLabel('Selected focus duration'),
       ).properties.value,
       '60:00',
     );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('cancelling custom duration leaves the default unchanged',
-      (WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
+  testWidgets('cancelling custom duration leaves the selected preset unchanged',
+      (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: FocusOraApp(initialLocation: '/focus-setup'),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    final customCard = find.byKey(
-      const ValueKey<String>('quick-start-custom'),
-    );
-    await tester.scrollUntilVisible(
-      customCard,
-      180,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.ensureVisible(customCard);
+    await tester.tap(find.text('Productivity'));
     await tester.pumpAndSettle();
-    await tester.tap(customCard);
-    await tester.pumpAndSettle();
-
     await tester.tap(
-      find.byKey(const ValueKey<String>('active-focus-duration-selector')),
+      find.byKey(const ValueKey<String>('focus-setup-custom-timer')),
     );
     await tester.pumpAndSettle();
-
+    await tester.enterText(find.byType(TextField), '60');
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
     expect(
       tester.widget<Semantics>(
-        find.byKey(const ValueKey<String>('active-focus-countdown')),
+        find.bySemanticsLabel('Selected focus duration'),
       ).properties.value,
       '45:00',
     );

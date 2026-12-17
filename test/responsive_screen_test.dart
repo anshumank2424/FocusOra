@@ -12,6 +12,7 @@ void main() {
   const screens = <_ScreenCase>[
     (name: 'onboarding', route: '/onboarding', expectedText: 'Get Started'),
     (name: 'dashboard', route: '/home', expectedText: "Let's Focus"),
+    (name: 'focus setup', route: '/focus-setup', expectedText: 'Start Focus'),
     (name: 'tasks', route: '/tasks', expectedText: 'Plan one thing at a time.'),
     (name: 'focus session', route: '/focus', expectedText: 'FOCUSING FOR'),
     (name: 'analytics', route: '/analytics', expectedText: 'Your progress, at a glance.'),
@@ -114,7 +115,7 @@ void main() {
     }
   }
 
-  testWidgets('Focus route back navigation returns to dashboard',
+  testWidgets('Focus Setup back navigation returns to dashboard',
       (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(411, 891);
@@ -129,32 +130,20 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final pomodoroCard = find.byKey(
-      const ValueKey<String>('quick-start-pomodoro'),
+    await tester.tap(
+      find.byKey(const ValueKey<String>('dashboard-primary-focus-action')),
     );
-    await tester.scrollUntilVisible(
-      pomodoroCard,
-      180,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.ensureVisible(pomodoroCard);
     await tester.pumpAndSettle();
-    await tester.tap(pomodoroCard);
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<Semantics>(
-        find.byKey(const ValueKey<String>('pomodoro-countdown')),
-      ).properties.value,
-      '25:00',
-    );
+    expect(find.byKey(const ValueKey<String>('focus-setup-start')), findsOneWidget);
 
-    await tester.pageBack();
+    await tester.tap(find.byKey(const ValueKey<String>('focus-setup-back')));
     await tester.pumpAndSettle();
 
     expect(
       find.byKey(const ValueKey<String>('focusora-home-dashboard')),
       findsOneWidget,
     );
+    expect(find.text("Let's Focus"), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -303,6 +303,8 @@ class DashboardPage extends ConsumerWidget {
                               const Expanded(
                                 child: Text(
                                   'Daily Goal',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     color: FocusOraColors.textPrimary,
                                     fontFamily: 'Inter',
@@ -311,13 +313,19 @@ class DashboardPage extends ConsumerWidget {
                                   ),
                                 ),
                               ),
-                              Text(
-                                '$completedMinutes / $goalMinutes min',
-                                style: const TextStyle(
-                                  color: FocusOraColors.textSecondary,
-                                  fontFamily: 'Inter',
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    '$completedMinutes / $goalMinutes min',
+                                    style: const TextStyle(
+                                      color: FocusOraColors.textSecondary,
+                                      fontFamily: 'Inter',
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 6),

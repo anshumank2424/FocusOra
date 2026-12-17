@@ -165,6 +165,7 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
                       Row(
                         children: <Widget>[
                           IconButton(
+                            key: const ValueKey<String>('focus-setup-back'),
                             tooltip: 'Back to Home',
                             onPressed: () => context.go('/home'),
                             icon: const Icon(Icons.arrow_back_rounded),
