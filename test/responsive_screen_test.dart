@@ -10,8 +10,8 @@ typedef _ViewportCase = ({String name, double width, double height});
 
 void main() {
   const screens = <_ScreenCase>[
-    (name: 'onboarding', route: '/onboarding', expectedText: 'Focus deeply.'),
-    (name: 'dashboard', route: '/home', expectedText: 'Ready to focus?'),
+    (name: 'onboarding', route: '/onboarding', expectedText: 'Get Started'),
+    (name: 'dashboard', route: '/home', expectedText: "Let's Focus"),
     (name: 'tasks', route: '/tasks', expectedText: 'Plan one thing at a time.'),
     (name: 'focus session', route: '/focus', expectedText: 'FOCUSING FOR'),
     (name: 'analytics', route: '/analytics', expectedText: 'Your progress, at a glance.'),

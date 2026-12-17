@@ -279,8 +279,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Focus deeply.'), findsOneWidget);
-    expect(find.text('Achieve consistently.'), findsOneWidget);
+    expect(find.text('Focus deeply.'), findsNothing);
+    expect(find.text('Achieve consistently.'), findsNothing);
     expect(
       find.byKey(const ValueKey<String>('onboarding-brand-lockup')),
       findsOneWidget,
@@ -289,7 +289,7 @@ void main() {
     expect(find.text('Focus. Achieve. Grow.'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('focusora-brand-divider')),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.byKey(const ValueKey<String>('focusora-brand-mark')),
@@ -305,11 +305,11 @@ void main() {
 
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getBool('focusora_onboarding_complete_v1'), isTrue);
-    expect(find.text('Ready to focus?'), findsOneWidget);
+    expect(find.text("Let's Focus"), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Home hero starts the default Pomodoro session', (tester) async {
+  testWidgets('Home opens the reference Focus Setup flow', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
     await tester.pumpAndSettle();
 
@@ -319,29 +319,22 @@ void main() {
     );
     expect(find.text('25:00'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey<String>('home-horizon-arc')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey<String>('home-progress-sparkline')),
-      findsOneWidget,
-    );
-    expect(
       find.byKey(const ValueKey<String>('daily-focus-goal-progress')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('home-progress-bar')),
       findsOneWidget,
     );
 
     await tester.tap(
       find.byKey(const ValueKey<String>('dashboard-primary-focus-action')),
     );
-    // A running session has a periodic ticker, so use bounded pumps instead
-    // of waiting for the frame scheduler to become completely idle.
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
+    expect(find.text('Start Focus'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey<String>('active-focus-countdown')),
+      find.byKey(const ValueKey<String>('focus-setup-start')),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -358,13 +351,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey<String>('focusora-home-dashboard')), findsOneWidget);
-    expect(find.text('Focus Horizon'), findsOneWidget);
+    expect(find.text("Let's Focus"), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Quick Start'),
+      find.text('Your Progress'),
       180,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Quick Start'), findsOneWidget);
+    expect(find.text('Your Progress'), findsOneWidget);
 
     expect(tester.takeException(), isNull);
   });
@@ -519,29 +512,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Home shows reference sections and opens a Pomodoro session',
+  testWidgets('Home matches its reference structure and opens Focus Setup',
       (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
     await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const ValueKey<String>('focusora-brand-lockup')),
-      findsOneWidget,
-    );
     expect(find.text('FocusOra'), findsOneWidget);
     expect(find.text('Focus. Achieve. Grow.'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey<String>('focusora-brand-divider')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const ValueKey<String>('focusora-brand-mark')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey<String>('daily-focus-goal-progress')),
-      findsOneWidget,
-    );
+    expect(find.text("Let's Focus"), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('dashboard-home-timer')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('daily-focus-goal-progress')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-reference-progress')), findsOneWidget);
+    expect(find.text('XP'), findsOneWidget);
+    expect(find.text('Streak'), findsOneWidget);
+    expect(find.text('Sessions'), findsOneWidget);
+    expect(find.text('Quick Start'), findsNothing);
+    expect(find.text('Today’s Tasks'), findsNothing);
 
     final homeTab = find.descendant(
       of: find.byKey(const ValueKey<String>('focusora-bottom-navigation')),
@@ -549,82 +535,16 @@ void main() {
     );
     await tester.tap(homeTab);
     await tester.pumpAndSettle();
-    expect(find.text('Ready to focus?'), findsOneWidget);
+    expect(find.text("Let's Focus"), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('dashboard-primary-focus-action')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('focus-setup-start')), findsOneWidget);
+    expect(find.text('Study'), findsOneWidget);
+    expect(find.text('Productivity'), findsOneWidget);
     expect(tester.takeException(), isNull);
-
-    final dashboardScroll = find.byType(Scrollable).first;
-    expect(find.text('Ready to focus?'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Quick Start'),
-      180,
-      scrollable: dashboardScroll,
-    );
-    expect(find.text('Quick Start'), findsOneWidget);
-    expect(find.text('Pomodoro'), findsOneWidget);
-    expect(find.text('Plan'), findsOneWidget);
-
-    await tester.scrollUntilVisible(
-      find.text('Today’s Tasks'),
-      220,
-      scrollable: dashboardScroll,
-    );
-    expect(find.text('Today’s Tasks'), findsOneWidget);
-
-    // Return to the top before opening a Quick Start card above the task list.
-    await tester.drag(dashboardScroll, const Offset(0, 900));
-    await tester.pumpAndSettle();
-
-    final pomodoroCard = find.byKey(
-      const ValueKey<String>('quick-start-pomodoro'),
-    );
-    await tester.scrollUntilVisible(
-      pomodoroCard,
-      180,
-      scrollable: dashboardScroll,
-    );
-    await tester.ensureVisible(pomodoroCard);
-    await tester.pumpAndSettle();
-    await tester.tap(pomodoroCard);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Pomodoro'), findsOneWidget);
-    expect(
-      tester.widget<Semantics>(
-        find.byKey(const ValueKey<String>('pomodoro-countdown')),
-      ).properties.value,
-      '25:00',
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey<String>('pomodoro-cycle-selector')),
-        matching: find.text('Focus'),
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Short Break'), findsOneWidget);
-    expect(find.text('Long Break'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey<String>('pomodoro-today-summary')),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.text('Short Break'));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<Semantics>(
-        find.byKey(const ValueKey<String>('pomodoro-countdown')),
-      ).properties.value,
-      '05:00',
-    );
-
-    await tester.tap(find.text('Long Break'));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<Semantics>(
-        find.byKey(const ValueKey<String>('pomodoro-countdown')),
-      ).properties.value,
-      '15:00',
-    );
   });
 
   testWidgets('Tasks screen searches, completes and creates tasks', (tester) async {

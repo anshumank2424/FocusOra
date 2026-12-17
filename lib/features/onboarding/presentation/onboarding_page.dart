@@ -47,6 +47,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         fit: StackFit.expand,
         children: <Widget>[
           const FocusOraReferenceBackdrop(
+            key: ValueKey<String>('focusora-onboarding-art'),
             asset: 'assets/images/art_home.webp',
             bottomShade: false,
           ),
