@@ -261,9 +261,9 @@ void main() {
 
     expect(find.text('Session complete.'), findsOneWidget);
     expect(
-      tester.widget<Semantics>(
+      tester.widget<Text>(
         find.byKey(const ValueKey<String>('active-focus-countdown')),
-      ).properties.value,
+      ).data,
       '00:00',
     );
     expect(tester.takeException(), isNull);
@@ -379,9 +379,9 @@ void main() {
     expect(find.byType(FocusOraHorizonVisual), findsOneWidget);
     expect(find.byType(split_flap.FlipClock), findsOneWidget);
     expect(
-      tester.widget<Semantics>(
+      tester.widget<Text>(
         find.byKey(const ValueKey<String>('pomodoro-countdown')),
-      ).properties.value,
+      ).data,
       '25:00',
     );
     expect(find.byKey(const ValueKey<String>('focusora-bottom-navigation')), findsNothing);
@@ -713,17 +713,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      tester.widget<Semantics>(
-        find.bySemanticsLabel('Selected focus duration'),
-      ).properties.value,
+      tester.widget<Text>(
+        find.byKey(const ValueKey<String>('focusora-reference-digital-timer')),
+      ).data,
       '25:00',
     );
     await tester.tap(find.text('Productivity'));
     await tester.pumpAndSettle();
     expect(
-      tester.widget<Semantics>(
-        find.bySemanticsLabel('Selected focus duration'),
-      ).properties.value,
+      tester.widget<Text>(
+        find.byKey(const ValueKey<String>('focusora-reference-digital-timer')),
+      ).data,
       '45:00',
     );
 
@@ -736,9 +736,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      tester.widget<Semantics>(
-        find.bySemanticsLabel('Selected focus duration'),
-      ).properties.value,
+      tester.widget<Text>(
+        find.byKey(const ValueKey<String>('focusora-reference-digital-timer')),
+      ).data,
       '60:00',
     );
     expect(tester.takeException(), isNull);
@@ -764,9 +764,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      tester.widget<Semantics>(
-        find.bySemanticsLabel('Selected focus duration'),
-      ).properties.value,
+      tester.widget<Text>(
+        find.byKey(const ValueKey<String>('focusora-reference-digital-timer')),
+      ).data,
       '45:00',
     );
     expect(tester.takeException(), isNull);
@@ -799,9 +799,9 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     expect(
-      tester.widget<Semantics>(
+      tester.widget<Text>(
         find.byKey(const ValueKey<String>('active-focus-countdown')),
-      ).properties.value,
+      ).data,
       '00:02',
     );
     await tester.tap(find.byKey(const ValueKey<String>('active-focus-pause')));

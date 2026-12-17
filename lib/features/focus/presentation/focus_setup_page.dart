@@ -53,40 +53,12 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
   }
 
   Future<void> _chooseCustomDuration() async {
-    final controller = TextEditingController(
-      text: _selectedMinutes.toString(),
-    );
     final minutes = await showDialog<int>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: FocusOraColors.surface,
-        title: const Text('Custom focus timer'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'Duration in minutes',
-            helperText: 'Choose between 5 and 180 minutes.',
-          ),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final value = int.tryParse(controller.text.trim());
-              if (value == null || value < 5 || value > 180) return;
-              Navigator.pop(dialogContext, value);
-            },
-            child: const Text('Save'),
-          ),
-        ],
+      builder: (dialogContext) => _FocusSetupCustomDurationDialog(
+        initialMinutes: _selectedMinutes,
       ),
     );
-    controller.dispose();
     if (!mounted || minutes == null) return;
     await _setPreset(minutes);
   }
