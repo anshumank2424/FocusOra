@@ -261,9 +261,9 @@ void main() {
 
     expect(find.text('Session complete.'), findsOneWidget);
     expect(
-      tester.widget<Text>(
+      tester.widget<Semantics>(
         find.byKey(const ValueKey<String>('active-focus-countdown')),
-      ).data,
+      ).properties.value,
       '00:00',
     );
     expect(tester.takeException(), isNull);
@@ -797,9 +797,9 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     expect(
-      tester.widget<Text>(
+      tester.widget<Semantics>(
         find.byKey(const ValueKey<String>('active-focus-countdown')),
-      ).data,
+      ).properties.value,
       '00:02',
     );
     await tester.tap(find.byKey(const ValueKey<String>('active-focus-pause')));
