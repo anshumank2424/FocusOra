@@ -484,3 +484,64 @@ class _DurationPreset extends StatelessWidget {
     );
   }
 }
+
+
+class _FocusSetupCustomDurationDialog extends StatefulWidget {
+  const _FocusSetupCustomDurationDialog({required this.initialMinutes});
+
+  final int initialMinutes;
+
+  @override
+  State<_FocusSetupCustomDurationDialog> createState() =>
+      _FocusSetupCustomDurationDialogState();
+}
+
+class _FocusSetupCustomDurationDialogState
+    extends State<_FocusSetupCustomDurationDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(
+      text: widget.initialMinutes.toString(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: FocusOraColors.surface,
+      title: const Text('Custom focus timer'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        decoration: const InputDecoration(
+          labelText: 'Duration in minutes',
+          helperText: 'Choose between 5 and 180 minutes.',
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final value = int.tryParse(_controller.text.trim());
+            if (value == null || value < 5 || value > 180) return;
+            Navigator.pop(context, value);
+          },
+          child: const Text('Save'),
+        ),
+      ],
+    );
+  }
+}
