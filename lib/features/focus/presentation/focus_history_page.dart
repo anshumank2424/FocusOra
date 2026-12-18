@@ -161,9 +161,9 @@ class _FocusHistoryPageState extends ConsumerState<FocusHistoryPage> {
             ],
           ),
           const SizedBox(height: 7),
-          const Row(
+          Row(
             children: <Widget>[
-              for (final label in <String>[
+              for (final label in const <String>[
                 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'
               ])
                 Expanded(
