@@ -516,15 +516,23 @@ class _FocusHistoryPageState extends ConsumerState<FocusHistoryPage> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              children: <Widget>[
-                _buildCalendar(recentRecords),
-                const SizedBox(height: 18),
-                _buildRecordContent(sessions),
-                const SizedBox(height: 15),
-                _buildWeeklyAchievements(recentRecords),
-              ],
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(1.15),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    _buildCalendar(recentRecords),
+                    const SizedBox(height: 18),
+                    _buildRecordContent(sessions),
+                    const SizedBox(height: 15),
+                    _buildWeeklyAchievements(recentRecords),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
