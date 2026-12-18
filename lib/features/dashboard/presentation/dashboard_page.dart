@@ -13,6 +13,7 @@ import '../../focus/application/focus_session_notification_service.dart';
 import '../../focus/domain/focus_session_repository.dart';
 import '../../tasks/domain/focus_task.dart';
 import '../../tasks/domain/focus_task_repository.dart';
+import '../../tasks/presentation/focus_task_editor_dialog.dart';
 import '../application/daily_focus_goal_provider.dart';
 
 class DashboardPage extends ConsumerWidget {
@@ -45,6 +46,26 @@ class DashboardPage extends ConsumerWidget {
     final minutes = totalMinutes % 60;
     if (hours > 0) return '${hours}h ${minutes.toString().padLeft(2, '0')}m';
     return '${totalMinutes}m';
+  }
+
+  Future<void> _addTask(BuildContext context, WidgetRef ref) async {
+    final task = await showFocusTaskEditorDialog(context);
+    if (!context.mounted || task == null) return;
+    try {
+      await ref.read(focusTaskRepositoryProvider).createTask(task);
+      if (!context.mounted) return;
+      ref.invalidate(todayFocusTasksProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Task added to today’s plan.')),
+      );
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not create the home task: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not add this task.')),
+      );
+    }
   }
 
   Future<void> _toggleTask(
@@ -524,7 +545,7 @@ class DashboardPage extends ConsumerWidget {
                                 ),
                                 TextButton.icon(
                                   key: const ValueKey<String>('home-add-task'),
-                                  onPressed: () => context.go('/tasks'),
+                                  onPressed: () => _addTask(context, ref),
                                   icon: const Icon(Icons.add_rounded, size: 15),
                                   label: const Text('Add Task'),
                                   style: TextButton.styleFrom(

@@ -668,9 +668,19 @@ void main() {
     await tester.ensureVisible(addTaskShortcut);
     await tester.tap(addTaskShortcut);
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey<String>('focusora-tasks-page')), findsOneWidget);
-    await tester.tap(find.text('Home'));
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('focus-task-title-field')),
+      'Biology diagrams',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('focus-task-minutes-field')),
+      '35',
+    );
+    await tester.tap(find.text('Save task'));
     await tester.pumpAndSettle();
+    final homeTasks = await taskRepository.getTasksForDay(DateTime.now());
+    expect(homeTasks.any((task) => task.title == 'Biology diagrams'), isTrue);
+    expect(find.text('Biology diagrams'), findsOneWidget);
 
     final homeTab = find.descendant(
       of: find.byKey(const ValueKey<String>('focusora-bottom-navigation')),
