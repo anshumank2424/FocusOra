@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/focus_session_models.dart';
 import '../domain/focus_session_repository.dart';
 import 'focus_session_state.dart';
+import 'focus_session_durations.dart';
 
 export 'focus_session_state.dart';
 
@@ -62,7 +63,21 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     if (state.isRunning) return;
     _cancelTicker();
     _clearTimeAnchors();
-    state = FocusSessionState.forMode(mode);
+
+    final configuredMinutes = switch (mode) {
+      FocusMode.pomodoro ||
+      FocusMode.shortBreak ||
+      FocusMode.longBreak =>
+        (await ref.read(focusSessionDurationsProvider.future)).minutesFor(mode),
+      _ => null,
+    };
+    final base = FocusSessionState.forMode(mode);
+    state = configuredMinutes == null
+        ? base
+        : base.copyWith(
+            durationSeconds: configuredMinutes * 60,
+            remainingSeconds: configuredMinutes * 60,
+          );
     await _clearPersistedActiveSnapshot();
   }
 

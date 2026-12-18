@@ -8,6 +8,7 @@ import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focusora_reference_ui.dart';
 import 'focus_clock_components.dart' show CosmicFocusBackdrop;
 import '../application/focus_session_controller.dart';
+import '../application/focus_session_durations.dart';
 import '../application/focus_session_notification_service.dart';
 
 class FocusSetupPage extends ConsumerStatefulWidget {
@@ -24,8 +25,11 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
   bool _starting = false;
 
   Future<void> _selectMode(FocusMode mode) async {
+    final configuredDurations =
+        await ref.read(focusSessionDurationsProvider.future);
+    if (!mounted) return;
     final minutes = switch (mode) {
-      FocusMode.pomodoro => FocusMode.pomodoro.defaultDurationSeconds ~/ 60,
+      FocusMode.pomodoro => configuredDurations.pomodoroMinutes,
       FocusMode.custom => _customMinutes,
       FocusMode.stopwatch => 0,
       _ => mode.defaultDurationSeconds ~/ 60,
@@ -114,9 +118,16 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(focusSessionProvider);
+    final configuredDurations = ref.watch(focusSessionDurationsProvider)
+        .maybeWhen(
+      data: (value) => value,
+      orElse: () => defaultFocusSessionDurations,
+    );
     final selectedMode = session.isRunning ? session.mode : _mode;
     final isStopwatch = selectedMode == FocusMode.stopwatch;
-    final selectedMinutes = _selectedMinutes;
+    final selectedMinutes = selectedMode == FocusMode.pomodoro
+        ? configuredDurations.pomodoroMinutes
+        : _selectedMinutes;
     final timerValue =
         isStopwatch ? '00:00' : _formatTime(selectedMinutes);
 

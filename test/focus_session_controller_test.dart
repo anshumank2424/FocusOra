@@ -1,11 +1,40 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:focusora/features/focus/application/focus_session_controller.dart';
 import 'package:focusora/features/focus/domain/focus_session_models.dart';
 import 'package:focusora/features/focus/domain/focus_session_repository.dart';
 
 void main() {
   group('FocusSessionState.restore', () {
+    test('uses saved Pomodoro and break durations when selecting modes',
+        () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'focusora_pomodoro_minutes_v1': 40,
+        'focusora_short_break_minutes_v1': 7,
+        'focusora_long_break_minutes_v1': 20,
+      });
+      final repository = InMemoryFocusSessionRepository();
+      final container = ProviderContainer(
+        overrides: [
+          focusSessionRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(focusSessionProvider.notifier);
+      await controller.selectMode(FocusMode.pomodoro);
+      expect(container.read(focusSessionProvider).durationSeconds, 40 * 60);
+      expect(container.read(focusSessionProvider).remainingSeconds, 40 * 60);
+
+      await controller.selectMode(FocusMode.shortBreak);
+      expect(container.read(focusSessionProvider).durationSeconds, 7 * 60);
+
+      await controller.selectMode(FocusMode.longBreak);
+      expect(container.read(focusSessionProvider).durationSeconds, 20 * 60);
+    });
+
+
     test('restores a countdown and its task and note metadata', () {
       final now = DateTime.utc(2026, 12, 3, 11);
       final snapshot = FocusSessionSnapshot(
