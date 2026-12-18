@@ -453,67 +453,12 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     );
   }
 
-  Widget _buildPortraitSideControl({
-    required Key key,
-    required IconData icon,
-    required String label,
-    required bool enabled,
-    required VoidCallback onPressed,
-  }) {
-    return Opacity(
-      opacity: enabled ? 1 : 0.45,
-      child: KeyedSubtree(
-        key: key,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            FocusGlass(
-              radius: 23.35,
-              padding: EdgeInsets.zero,
-              child: SizedBox(
-                width: 46.7,
-                height: 46.7,
-                child: IconButton(
-                  onPressed: enabled ? onPressed : null,
-                  tooltip: label,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 46.7,
-                    height: 46.7,
-                  ),
-                  splashRadius: 23.35,
-                  icon: Icon(
-                    icon,
-                    color: Colors.white,
-                    size: 18,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              textScaler: TextScaler.noScaling,
-              style: const TextStyle(
-                color: Colors.white,
-                fontFamily: 'Inter',
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildPortraitFocusLayout({
     required BuildContext context,
     required FocusSessionState session,
     required int displayedSeconds,
     required double progress,
     required bool hasSession,
-    required String durationLabel,
     required String? visibleStorageWarning,
     required List<FocusTask> tasks,
     required List<DropdownMenuItem<int?>> menuTasks,
@@ -550,7 +495,6 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                 session: session,
                 displayedSeconds: displayedSeconds,
                 hasSession: hasSession,
-                durationLabel: durationLabel,
                 visibleStorageWarning: visibleStorageWarning,
                 tasks: tasks,
                 menuTasks: menuTasks,
@@ -567,7 +511,6 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     required FocusSessionState session,
     required int displayedSeconds,
     required bool hasSession,
-    required String durationLabel,
     required String? visibleStorageWarning,
     required List<FocusTask> tasks,
     required List<DropdownMenuItem<int?>> menuTasks,
@@ -1277,7 +1220,6 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
               displayedSeconds: displayedSeconds,
               progress: progress,
               hasSession: hasSession,
-              durationLabel: durationLabel,
               visibleStorageWarning: visibleStorageWarning,
               tasks: tasks,
               menuTasks: menuTasks,
