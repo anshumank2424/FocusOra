@@ -263,7 +263,7 @@ abstract final class FocusAnalyticsCalculator {
     final currentStreak = _calculateCurrentStreak(secondsByLocalDay, today);
     final bestStreak = _calculateBestStreak(secondsByLocalDay);
     final periodSummaries = <int, FocusAnalyticsPeriodSummary>{
-      for (final periodDays in const <int>[7, 30, 90, 365])
+      for (final periodDays in const <int>[1, 7, 30, 90, 365])
         periodDays: _calculatePeriodSummary(
           records,
           now: now,

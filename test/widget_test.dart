@@ -786,8 +786,28 @@ void main() {
       find.byKey(const ValueKey<String>('analytics-focus-time-card')),
       findsOneWidget,
     );
+    expect(find.text('Day'), findsOneWidget);
+    expect(find.text('Week'), findsOneWidget);
+    expect(find.text('Month'), findsOneWidget);
+    expect(find.text('Year'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('analytics-period-1')),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey<String>('analytics-period-7')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('analytics-stat-completed')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('analytics-stat-streak')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('analytics-stat-average-session')),
       findsOneWidget,
     );
 

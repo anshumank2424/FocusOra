@@ -104,6 +104,11 @@ void main() {
     ];
 
     final summary = FocusAnalyticsCalculator.calculate(records, now: now);
+    final oneDay = summary.periodSummaries[1]!;
+    expect(oneDay.days, 1);
+    expect(oneDay.completedSessions, 2);
+    expect(oneDay.focusSeconds, 90 * 60);
+
     final sevenDays = summary.periodSummaries[7]!;
     final thirtyDays = summary.periodSummaries[30]!;
     final ninetyDays = summary.periodSummaries[90]!;

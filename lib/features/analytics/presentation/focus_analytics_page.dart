@@ -12,10 +12,10 @@ import '../application/focus_analytics_provider.dart';
 import '../domain/focus_analytics.dart';
 
 enum _AnalyticsPeriod {
-  sevenDays(7, '7D', 'last 7 days'),
-  thirtyDays(30, '30D', 'last 30 days'),
-  ninetyDays(90, '90D', 'last 90 days'),
-  oneYear(365, '1Y', 'last year');
+  day(1, 'Day', 'today'),
+  week(7, 'Week', 'last 7 days'),
+  month(30, 'Month', 'last 30 days'),
+  year(365, 'Year', 'last year');
 
   const _AnalyticsPeriod(this.days, this.label, this.description);
 
@@ -97,6 +97,9 @@ class _FocusAnalyticsPageState extends ConsumerState<FocusAnalyticsPage> {
                 }
 
                 final previous = selected.previousFocusSeconds;
+                final averageSessionSeconds = selected.completedSessions == 0
+                    ? 0
+                    : selected.focusSeconds ~/ selected.completedSessions;
                 final delta = FocusAnalyticsCalculator.percentChange(
                   selected.focusSeconds,
                   previous,
@@ -156,23 +159,38 @@ class _FocusAnalyticsPageState extends ConsumerState<FocusAnalyticsPage> {
                       children: <Widget>[
                         Expanded(
                           child: _KeyStatCard(
-                            key: const ValueKey<String>('analytics-period-sessions'),
-                            icon: Icons.calendar_month_rounded,
-                            iconColor: FocusOraColors.secondary,
-                            title: 'Sessions',
+                            key: const ValueKey<String>(
+                              'analytics-stat-completed',
+                            ),
+                            icon: Icons.check_circle_rounded,
+                            iconColor: FocusOraColors.success,
+                            title: 'Completed',
                             value: selected.completedSessions.toString(),
-                            detail: _period.label,
+                            detail: 'sessions',
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 7),
                         Expanded(
                           child: _KeyStatCard(
-                            key: const ValueKey<String>('analytics-period-xp'),
-                            icon: Icons.star_rounded,
-                            iconColor: const Color(0xFFFFC64B),
-                            title: 'XP',
-                            value: selected.xpEarned.toString(),
-                            detail: 'earned in ${_period.label}',
+                            key: const ValueKey<String>('analytics-stat-streak'),
+                            icon: Icons.local_fire_department_rounded,
+                            iconColor: const Color(0xFFFF8A50),
+                            title: 'Day Streak',
+                            value: summary.currentStreakDays.toString(),
+                            detail: 'days',
+                          ),
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: _KeyStatCard(
+                            key: const ValueKey<String>(
+                              'analytics-stat-average-session',
+                            ),
+                            icon: Icons.timer_rounded,
+                            iconColor: const Color(0xFFC79AFF),
+                            title: 'Avg. Session',
+                            value: _formatDuration(averageSessionSeconds),
+                            detail: 'per session',
                           ),
                         ),
                       ],
@@ -544,69 +562,68 @@ class _KeyStatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(13, 13, 12, 12),
+      constraints: const BoxConstraints(minHeight: 101),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
       decoration: BoxDecoration(
         color: FocusOraColors.surface,
-        borderRadius: BorderRadius.circular(19),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white.withAlpha(17)),
       ),
-      child: Row(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
           Container(
-            width: 39,
-            height: 39,
+            width: 27,
+            height: 27,
             decoration: BoxDecoration(
               color: iconColor.withAlpha(22),
-              borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(9),
             ),
-            child: Icon(icon, color: iconColor, size: 21),
+            child: Icon(icon, color: iconColor, size: 15),
           ),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: FocusOraColors.textSecondary,
-                    fontSize: 10,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    value,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      color: FocusOraColors.textPrimary,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: <FontFeature>[
-                        FontFeature.tabularFigures(),
-                      ],
-                    ),
-                  ),
-                ),
-                Text(
-                  detail,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: FocusOraColors.textSecondary,
-                    fontSize: 9,
-                  ),
-                ),
-              ],
+          const SizedBox(height: 6),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: FocusOraColors.textSecondary,
+              fontSize: 8.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: const TextStyle(
+                color: FocusOraColors.textPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                fontFeatures: <FontFeature>[
+                  FontFeature.tabularFigures(),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            detail,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: FocusOraColors.textSecondary,
+              fontSize: 8,
             ),
           ),
         ],
       ),
     );
-  }
-}
+  }}
 
 class _PeriodLabel extends StatelessWidget {
   const _PeriodLabel({required this.label});
