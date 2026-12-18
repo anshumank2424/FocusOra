@@ -447,7 +447,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Session history'), findsOneWidget);
+    expect(find.text('Focus History'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('history-month-calendar')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -728,7 +732,7 @@ void main() {
 
     await tester.tap(find.text('Session history'));
     await tester.pumpAndSettle();
-    expect(find.text('Session history'), findsOneWidget);
+    expect(find.text('Focus History'), findsOneWidget);
 
     final navigation = tester.widget<NavigationBar>(
       find.byKey(const ValueKey<String>('focusora-bottom-navigation')),

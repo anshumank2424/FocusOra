@@ -16,7 +16,7 @@ void main() {
     (name: 'tasks', route: '/tasks', expectedText: 'Tasks'),
     (name: 'focus session', route: '/focus', expectedText: 'Take your time'),
     (name: 'analytics', route: '/analytics', expectedText: 'Your progress, at a glance.'),
-    (name: 'history', route: '/history', expectedText: 'Session history'),
+    (name: 'history', route: '/history', expectedText: 'Focus History'),
     (name: 'settings', route: '/settings', expectedText: 'Settings'),
   ];
   const viewports = <_ViewportCase>[
