@@ -291,7 +291,7 @@ void main() {
     await tester.tap(find.text('End session'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Session complete.'), findsOneWidget);
+    expect(find.text('Session complete'), findsOneWidget);
     expect(
       tester.widget<Semantics>(
         find.byKey(const ValueKey<String>('active-focus-countdown')),
@@ -850,7 +850,7 @@ void main() {
 
     // The route query already selects Stopwatch; test the active session
     // rather than selecting the same mode again through the dropdown.
-    expect(find.text('COUNT-UP SESSION'), findsOneWidget);
+    expect(find.text('Take your time'), findsOneWidget);
 
     final startButton = find.byKey(
       const ValueKey<String>('active-focus-pause-resume'),
@@ -866,8 +866,9 @@ void main() {
       ).properties.value,
       '00:02',
     );
+    expect(find.text('Breathe'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('active-focus-pause')));
     await tester.pump();
-    expect(find.text('Your session is paused.'), findsOneWidget);
+    expect(find.text('Take your time'), findsOneWidget);
   });
 }

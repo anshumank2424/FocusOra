@@ -904,6 +904,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                         ],
                       ),
                     ),
+                    const FocusSessionNotificationHint(),
                     SizedBox(height: 6 * scale),
                     FocusGlass(
                       radius: 17 * scale,
