@@ -32,7 +32,7 @@ class FocusAnalyticsPage extends ConsumerStatefulWidget {
 }
 
 class _FocusAnalyticsPageState extends ConsumerState<FocusAnalyticsPage> {
-  _AnalyticsPeriod _period = _AnalyticsPeriod.sevenDays;
+  _AnalyticsPeriod _period = _AnalyticsPeriod.week;
   bool _showAllAchievements = false;
 
   String _formatDuration(int seconds) {

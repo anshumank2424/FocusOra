@@ -61,7 +61,7 @@ void main() {
   });
 
 
-  test('builds accurate 7D, 30D, 90D and 1Y analytics from completed sessions', () {
+  test('builds accurate Day, Week, Month and Year analytics from completed sessions', () {
     final now = DateTime(2026, 12, 10, 18);
     final records = <FocusSessionRecord>[
       _record(
@@ -106,8 +106,8 @@ void main() {
     final summary = FocusAnalyticsCalculator.calculate(records, now: now);
     final oneDay = summary.periodSummaries[1]!;
     expect(oneDay.days, 1);
-    expect(oneDay.completedSessions, 2);
-    expect(oneDay.focusSeconds, 90 * 60);
+    expect(oneDay.completedSessions, 1);
+    expect(oneDay.focusSeconds, 10 * 60);
 
     final sevenDays = summary.periodSummaries[7]!;
     final thirtyDays = summary.periodSummaries[30]!;

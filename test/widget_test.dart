@@ -786,10 +786,15 @@ void main() {
       find.byKey(const ValueKey<String>('analytics-focus-time-card')),
       findsOneWidget,
     );
-    expect(find.text('Day'), findsOneWidget);
-    expect(find.text('Week'), findsOneWidget);
-    expect(find.text('Month'), findsOneWidget);
-    expect(find.text('Year'), findsOneWidget);
+    final periodSelector = find.byKey(
+      const ValueKey<String>('analytics-period-selector'),
+    );
+    for (final label in const <String>['Day', 'Week', 'Month', 'Year']) {
+      expect(
+        find.descendant(of: periodSelector, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
     expect(
       find.byKey(const ValueKey<String>('analytics-period-1')),
       findsOneWidget,
