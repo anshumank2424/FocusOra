@@ -12,10 +12,15 @@ class CosmicFocusBackdrop extends StatelessWidget {
     super.key,
     this.progress = 0,
     this.horizonFactor = 0.40,
+    this.progressColors = const <Color>[
+      Color(0xFF7C3AED),
+      Color(0xFFE9D5FF),
+    ],
   });
 
   final double progress;
   final double horizonFactor;
+  final List<Color> progressColors;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +29,7 @@ class CosmicFocusBackdrop extends StatelessWidget {
         painter: _CosmicFocusPainter(
           progress: progress.clamp(0.0, 1.0).toDouble(),
           horizonFactor: horizonFactor,
+          progressColors: progressColors,
         ),
         child: const SizedBox.expand(),
       ),
@@ -35,10 +41,12 @@ class _CosmicFocusPainter extends CustomPainter {
   const _CosmicFocusPainter({
     required this.progress,
     required this.horizonFactor,
+    required this.progressColors,
   });
 
   final double progress;
   final double horizonFactor;
+  final List<Color> progressColors;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -120,7 +128,7 @@ class _CosmicFocusPainter extends CustomPainter {
       canvas.drawPath(
         progressPath,
         Paint()
-          ..color = const Color(0xFFB98AFF).withAlpha(145)
+          ..color = progressColors.last.withAlpha(145)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 14
           ..strokeCap = StrokeCap.round
@@ -129,13 +137,10 @@ class _CosmicFocusPainter extends CustomPainter {
       canvas.drawPath(
         progressPath,
         Paint()
-          ..shader = const SweepGradient(
+          ..shader = SweepGradient(
             startAngle: math.pi,
             endAngle: math.pi * 2,
-            colors: <Color>[
-              Color(0xFF7C3AED),
-              Color(0xFFE9D5FF),
-            ],
+            colors: progressColors,
           ).createShader(arcBounds)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 5
@@ -153,18 +158,18 @@ class _CosmicFocusPainter extends CustomPainter {
         head,
         9,
         Paint()
-          ..color = const Color(0xFFE9D5FF).withAlpha(135)
+          ..color = progressColors.last.withAlpha(135)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
       );
       canvas.drawCircle(
         head,
         4,
         Paint()
-          ..shader = const RadialGradient(
+          ..shader = RadialGradient(
             colors: <Color>[
               Colors.white,
-              Color(0xFFE9D5FF),
-              Color(0xFFA78BFA),
+              progressColors.last,
+              progressColors.first,
             ],
           ).createShader(Rect.fromCircle(center: head, radius: 4)),
       );
@@ -176,7 +181,8 @@ class _CosmicFocusPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _CosmicFocusPainter oldDelegate) {
     return oldDelegate.progress != progress ||
-        oldDelegate.horizonFactor != horizonFactor;
+        oldDelegate.horizonFactor != horizonFactor ||
+        oldDelegate.progressColors != progressColors;
   }
 }
 

@@ -116,6 +116,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Break mode shows reference controls and break guidance',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: FocusOraApp(initialLocation: '/focus?mode=shortBreak'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Short Break'), findsOneWidget);
+    expect(find.text('Rest your eyes · Hydrate · Stretch'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('active-break-start')), findsOneWidget);
+    expect(find.text('Pomodoro · 25 min'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Focus screen exposes four session alert settings', (tester) async {
     final service = NoopFocusSessionNotificationService();
     await tester.pumpWidget(

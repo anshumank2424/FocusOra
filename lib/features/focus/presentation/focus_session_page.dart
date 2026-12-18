@@ -970,6 +970,350 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     );
   }
 
+  Widget _buildBreakSessionLayout({
+    required BuildContext context,
+    required FocusSessionState session,
+    required int displayedSeconds,
+    required double progress,
+    required bool hasSession,
+    required String? visibleStorageWarning,
+    required List<FocusTask> tasks,
+    required List<DropdownMenuItem<int?>> menuTasks,
+  }) {
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        Positioned.fill(
+          child: Image.asset(
+            'assets/images/bg_focus.webp',
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            filterQuality: FilterQuality.high,
+            gaplessPlayback: true,
+          ),
+        ),
+        const Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: <double>[0, .42, .78, 1],
+                colors: <Color>[
+                  Color(0x16080518),
+                  Color(0x36080518),
+                  Color(0xC9080711),
+                  Color(0xFF080711),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: CosmicFocusBackdrop(
+            progress: progress,
+            horizonFactor: 0.41,
+            progressColors: const <Color>[
+              Color(0xFFE77ACD),
+              Color(0xFFFFC5EA),
+            ],
+          ),
+        ),
+        SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final scale = math
+                  .min(
+                    constraints.maxWidth / 390,
+                    constraints.maxHeight / 844,
+                  )
+                  .clamp(0.78, 1.08)
+                  .toDouble();
+              final width = math.min(constraints.maxWidth, 430.0);
+
+              return Center(
+                child: SizedBox(
+                  width: width,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 18 * scale,
+                      vertical: 8 * scale,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight - 16 * scale,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          SizedBox(
+                            height: 46 * scale,
+                            child: Row(
+                              children: <Widget>[
+                                FocusHeaderIconButton(
+                                  key: const ValueKey<String>(
+                                    'active-break-back',
+                                  ),
+                                  size: 42 * scale,
+                                  radius: 14 * scale,
+                                  icon: Icons.arrow_back_rounded,
+                                  tooltip: 'Back to Home',
+                                  onPressed: () => context.go('/home'),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    'Short Break',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: FocusOraColors.textPrimary,
+                                      fontFamily: 'Inter',
+                                      fontSize: 16 * scale,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                FocusHeaderIconButton(
+                                  key: const ValueKey<String>(
+                                    'active-focus-more-options',
+                                  ),
+                                  size: 42 * scale,
+                                  radius: 14 * scale,
+                                  icon: Icons.more_vert_rounded,
+                                  tooltip: 'More session options',
+                                  onPressed: () => _openMoreOptions(
+                                    session,
+                                    tasks,
+                                    menuTasks,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(height: constraints.maxHeight * .105),
+                          Text(
+                            '☕',
+                            textScaler: TextScaler.noScaling,
+                            style: TextStyle(fontSize: 34 * scale, height: 1),
+                          ),
+                          SizedBox(height: 7 * scale),
+                          Semantics(
+                            key: const ValueKey<String>(
+                              'active-focus-countdown',
+                            ),
+                            label: 'Break timer',
+                            value: _formatTime(displayedSeconds),
+                            child: ExcludeSemantics(
+                              child: FocusOraDigitalTimer(
+                                value: _formatTime(displayedSeconds),
+                                fontSize: 66 * scale,
+                                label: 'Break timer',
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: 10 * scale),
+                          Text(
+                            session.isComplete
+                                ? 'Break complete · Ready when you are'
+                                : 'Rest your eyes · Hydrate · Stretch',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white.withAlpha(220),
+                              fontFamily: 'Inter',
+                              fontSize: 12 * scale,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: .15,
+                            ),
+                          ),
+                          SizedBox(height: constraints.maxHeight * .095),
+                          FocusGlass(
+                            radius: 20 * scale,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 14 * scale,
+                              vertical: 13 * scale,
+                            ),
+                            fill: const Color(0xB916102A),
+                            borderColor: const Color(0x42DDA5E8),
+                            child: Row(
+                              children: <Widget>[
+                                Text(
+                                  '👋',
+                                  textScaler: TextScaler.noScaling,
+                                  style: TextStyle(fontSize: 19 * scale),
+                                ),
+                                SizedBox(width: 9 * scale),
+                                Expanded(
+                                  child: Text(
+                                    session.isComplete
+                                        ? 'Well rested? Let’s return to focus.'
+                                        : 'Enjoy your break!\nAlmost ready for Session 2',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: FocusOraColors.textPrimary,
+                                      fontFamily: 'Inter',
+                                      fontSize: 11.5 * scale,
+                                      height: 1.35,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(height: 14 * scale),
+                          if (session.isRunning)
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: OutlinedButton(
+                                    key: const ValueKey<String>(
+                                      'active-break-skip',
+                                    ),
+                                    onPressed: () => _skipBreak(session),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor:
+                                          FocusOraColors.textPrimary,
+                                      minimumSize: Size.fromHeight(45 * scale),
+                                      side: const BorderSide(
+                                        color: Color(0x66FFFFFF),
+                                      ),
+                                      shape: const StadiumBorder(),
+                                    ),
+                                    child: const Text('Skip Break'),
+                                  ),
+                                ),
+                                SizedBox(width: 10 * scale),
+                                Expanded(
+                                  child: FocusOraReferenceButton(
+                                    key: const ValueKey<String>(
+                                      'active-break-extend',
+                                    ),
+                                    label: 'Extend +2m',
+                                    icon: Icons.add_rounded,
+                                    height: 45 * scale,
+                                    onPressed: () => ref
+                                        .read(focusSessionProvider.notifier)
+                                        .extendBreakByTwoMinutes(),
+                                  ),
+                                ),
+                              ],
+                            )
+                          else if (hasSession && !session.isComplete)
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: () => _skipBreak(session),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor:
+                                          FocusOraColors.textPrimary,
+                                      minimumSize: Size.fromHeight(45 * scale),
+                                      side: const BorderSide(
+                                        color: Color(0x66FFFFFF),
+                                      ),
+                                      shape: const StadiumBorder(),
+                                    ),
+                                    child: const Text('Skip Break'),
+                                  ),
+                                ),
+                                SizedBox(width: 10 * scale),
+                                Expanded(
+                                  child: FocusOraReferenceButton(
+                                    label: 'Resume',
+                                    icon: Icons.play_arrow_rounded,
+                                    height: 45 * scale,
+                                    onPressed: () => _togglePlayback(session),
+                                  ),
+                                ),
+                              ],
+                            )
+                          else
+                            FocusOraReferenceButton(
+                              key: const ValueKey<String>(
+                                'active-break-start',
+                              ),
+                              label: session.isComplete
+                                  ? 'Start Focus'
+                                  : 'Start Break',
+                              icon: Icons.play_arrow_rounded,
+                              height: 46 * scale,
+                              onPressed: () => _skipBreak(session),
+                            ),
+                          if (visibleStorageWarning != null) ...<Widget>[
+                            SizedBox(height: 9 * scale),
+                            Text(
+                              visibleStorageWarning,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: FocusOraColors.accent,
+                                fontSize: 10 * scale,
+                              ),
+                            ),
+                          ],
+                          const Spacer(),
+                          FocusGlass(
+                            radius: 19 * scale,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 14 * scale,
+                              vertical: 12 * scale,
+                            ),
+                            fill: const Color(0xB916102A),
+                            borderColor: const Color(0x32DDA5E8),
+                            child: Row(
+                              children: <Widget>[
+                                Icon(
+                                  Icons.autorenew_rounded,
+                                  color: const Color(0xFFFFBDEB),
+                                  size: 19 * scale,
+                                ),
+                                SizedBox(width: 10 * scale),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        'Next:',
+                                        style: TextStyle(
+                                          color:
+                                              FocusOraColors.textSecondary,
+                                          fontSize: 10 * scale,
+                                        ),
+                                      ),
+                                      SizedBox(height: 2 * scale),
+                                      Text(
+                                        'Pomodoro · 25 min',
+                                        style: TextStyle(
+                                          color:
+                                              FocusOraColors.textPrimary,
+                                          fontSize: 12 * scale,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.spa_rounded,
+                                  color: const Color(0xFFFFBDEB),
+                                  size: 19 * scale,
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(height: 12 * scale),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(focusSessionProvider);
@@ -1033,7 +1377,18 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     return Scaffold(
       backgroundColor: FocusOraColors.background,
       drawer: _buildDrawer(context),
-      body: LayoutBuilder(
+      body: session.mode.isBreak
+          ? _buildBreakSessionLayout(
+              context: context,
+              session: session,
+              displayedSeconds: displayedSeconds,
+              progress: progress,
+              hasSession: hasSession,
+              visibleStorageWarning: visibleStorageWarning,
+              tasks: tasks,
+              menuTasks: menuTasks,
+            )
+          : LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxHeight >= constraints.maxWidth) {
             return _buildPortraitFocusLayout(
