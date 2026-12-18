@@ -67,12 +67,25 @@ void main() {
     expect(find.byType(CosmicFocusBackdrop), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('active-focus-mode-selector')),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.byKey(const ValueKey<String>('active-focus-duration-selector')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('active-focus-breathe')),
       findsOneWidget,
     );
+    expect(
+      find.byKey(const ValueKey<String>('active-focus-pause-resume')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('active-focus-end-session')),
+      findsOneWidget,
+    );
+    expect(find.text('Short Break · 5 min'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('focusora-reference-digital-timer')),
       findsOneWidget,
