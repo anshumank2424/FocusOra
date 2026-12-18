@@ -391,11 +391,11 @@ void main() {
     expect(find.byKey(const ValueKey<String>('focusora-home-dashboard')), findsOneWidget);
     expect(find.text("Let's Focus"), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Your Progress'),
+      find.text('Your Productivity'),
       180,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Your Progress'), findsOneWidget);
+    expect(find.text('Your Productivity'), findsOneWidget);
 
     expect(tester.takeException(), isNull);
   });
