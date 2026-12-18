@@ -144,7 +144,7 @@ class _FocusTasksPageState extends ConsumerState<FocusTasksPage> {
             ),
           ),
         ),
-        if (action != null) action,
+        ?action,
       ],
     );
   }
