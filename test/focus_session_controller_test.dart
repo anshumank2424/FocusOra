@@ -6,6 +6,10 @@ import 'package:focusora/features/focus/domain/focus_session_models.dart';
 import 'package:focusora/features/focus/domain/focus_session_repository.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
   group('FocusSessionState.restore', () {
     test('uses saved Pomodoro and break durations when selecting modes',
         () async {

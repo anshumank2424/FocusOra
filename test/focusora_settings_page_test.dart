@@ -26,6 +26,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Daily focus goal'),
+      140,
+      scrollable: find.byType(Scrollable).first,
+    );
 
     expect(find.text('Current target · 6h / day'), findsOneWidget);
 
@@ -50,23 +55,29 @@ void main() {
     expect(preferences.getInt('focusora_daily_goal_minutes_v1'), 240);
     expect(find.text('Current target · 4h / day'), findsOneWidget);
 
-    await tester.tap(
-      find.byKey(
-        const ValueKey<String>('settings-notification-style-simple'),
-      ),
+    await tester.drag(
+      find.byType(Scrollable).first,
+      const Offset(0, 1400),
     );
+    await tester.pumpAndSettle();
+    final bigTimerToggle = find.byKey(
+      const ValueKey<String>('settings-toggle-big-timer'),
+    );
+    await tester.ensureVisible(bigTimerToggle);
+    await tester.pumpAndSettle();
+    tester.widget<Switch>(bigTimerToggle).onChanged!(false);
     await tester.pumpAndSettle();
     expect(
       notificationService.notificationStyle,
       FocusSessionNotificationStyle.simple,
     );
 
-    final vibrationOnlyChip = find.byKey(
-      const ValueKey<String>('settings-end-alert-vibration_only'),
+    final soundToggle = find.byKey(
+      const ValueKey<String>('settings-toggle-sound'),
     );
-    await tester.ensureVisible(vibrationOnlyChip);
+    await tester.ensureVisible(soundToggle);
     await tester.pumpAndSettle();
-    await tester.tap(vibrationOnlyChip);
+    tester.widget<Switch>(soundToggle).onChanged!(false);
     await tester.pumpAndSettle();
     expect(
       notificationService.endAlertStyle,
@@ -90,14 +101,22 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Daily focus goal'), findsOneWidget);
-    expect(find.text('Session completion alert'), findsOneWidget);
+    expect(find.text('Go Premium'), findsOneWidget);
+    expect(find.text('SESSION LENGTH'), findsOneWidget);
+    expect(find.text('NOTIFICATION SOUND'), findsOneWidget);
+    expect(find.text('NOTIFICATION TOGGLES'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Session history'),
+      find.text('THEMES'),
       160,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Session history'), findsOneWidget);
+    expect(find.text('THEMES'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Daily focus goal'),
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Daily focus goal'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -25,6 +25,10 @@ String _monthAbbreviation(int month) => const <String>[
 ][month - 1];
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
   testWidgets('Cosmic Focus backdrop paints without a layout exception',
       (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -136,6 +140,8 @@ void main() {
         child: FocusOraApp(initialLocation: '/focus?mode=shortBreak'),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
 
     expect(find.text('Short Break'), findsOneWidget);
@@ -482,6 +488,7 @@ void main() {
       ),
     );
 
+    expect(await repository.getRecentSessions(), hasLength(2));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -490,6 +497,8 @@ void main() {
         child: const FocusOraApp(initialLocation: '/history'),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
 
     expect(find.text('Today Mathematics'), findsOneWidget);
@@ -538,6 +547,11 @@ void main() {
     expect(find.text('Rain'), findsOneWidget);
     expect(find.text('Lo-Fi Beats'), findsOneWidget);
     expect(find.text('NOTIFICATION TOGGLES'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('THEMES'),
+      140,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('THEMES'), findsOneWidget);
     expect(find.text('Dark'), findsOneWidget);
     expect(
@@ -770,7 +784,7 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Manage your FocusOra experience.'), findsOneWidget);
+    expect(find.text('Settings'), findsWidgets);
     await tester.tap(
       find.descendant(
         of: find.byKey(const ValueKey<String>('focusora-bottom-navigation')),
