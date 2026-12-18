@@ -684,7 +684,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           top: 624,
           left: 58,
           right: 58,
-          height: 100,
+          height: 110,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             crossAxisAlignment: CrossAxisAlignment.center,
