@@ -63,8 +63,11 @@ void main() {
     final bigTimerToggle = find.byKey(
       const ValueKey<String>('settings-toggle-big-timer'),
     );
-    await tester.ensureVisible(bigTimerToggle);
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      bigTimerToggle,
+      140,
+      scrollable: find.byType(Scrollable).first,
+    );
     tester.widget<Switch>(bigTimerToggle).onChanged!(false);
     await tester.pumpAndSettle();
     expect(
@@ -75,8 +78,11 @@ void main() {
     final soundToggle = find.byKey(
       const ValueKey<String>('settings-toggle-sound'),
     );
-    await tester.ensureVisible(soundToggle);
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      soundToggle,
+      140,
+      scrollable: find.byType(Scrollable).first,
+    );
     tester.widget<Switch>(soundToggle).onChanged!(false);
     await tester.pumpAndSettle();
     expect(
@@ -104,6 +110,11 @@ void main() {
     expect(find.text('Go Premium'), findsOneWidget);
     expect(find.text('SESSION LENGTH'), findsOneWidget);
     expect(find.text('NOTIFICATION SOUND'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('NOTIFICATION TOGGLES'),
+      140,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('NOTIFICATION TOGGLES'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('THEMES'),

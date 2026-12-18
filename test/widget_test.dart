@@ -520,6 +520,9 @@ void main() {
     expect(find.text('Today Mathematics'), findsNothing);
     expect(find.byKey(const ValueKey<String>('history-clear-date')), findsOneWidget);
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('history-clear-date')),
+    );
     await tester.tap(find.byKey(const ValueKey<String>('history-clear-date')));
     await tester.pumpAndSettle();
     expect(find.text('Today Mathematics'), findsOneWidget);
@@ -547,13 +550,6 @@ void main() {
     expect(find.text('Rain'), findsOneWidget);
     expect(find.text('Lo-Fi Beats'), findsOneWidget);
     expect(find.text('NOTIFICATION TOGGLES'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('THEMES'),
-      140,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('THEMES'), findsOneWidget);
-    expect(find.text('Dark'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('settings-pomodoro-duration-slider')),
       findsOneWidget,
@@ -566,6 +562,13 @@ void main() {
       find.byKey(const ValueKey<String>('settings-long-break-duration-slider')),
       findsOneWidget,
     );
+    await tester.scrollUntilVisible(
+      find.text('THEMES'),
+      140,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('THEMES'), findsOneWidget);
+    expect(find.text('Dark'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
