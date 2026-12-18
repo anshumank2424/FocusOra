@@ -151,6 +151,37 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     await _persistActiveSnapshot();
   }
 
+  /// Adds two minutes to an active or paused break without changing the
+  /// timestamp-based countdown model used for background restoration.
+  Future<void> extendBreakByTwoMinutes() async {
+    if (!state.mode.isBreak ||
+        !state.mode.isCountdown ||
+        state.isComplete ||
+        state.sessionStartedAtUtc == null) {
+      return;
+    }
+
+    if (state.isRunning) {
+      _tick();
+      if (!state.isRunning || state.isComplete) return;
+    }
+
+    const extension = Duration(minutes: 2);
+    final extraSeconds = extension.inSeconds;
+    if (state.isRunning) {
+      final endAt = _countdownEndsAtUtc;
+      if (endAt == null) return;
+      _countdownEndsAtUtc = endAt.add(extension);
+    }
+
+    state = state.copyWith(
+      durationSeconds: state.durationSeconds + extraSeconds,
+      remainingSeconds: state.remainingSeconds + extraSeconds,
+      countdownEndsAtUtc: _countdownEndsAtUtc,
+    );
+    await _persistActiveSnapshot();
+  }
+
   Future<void> reset() async {
     _cancelTicker();
     final mode = state.mode;

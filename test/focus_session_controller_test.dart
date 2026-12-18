@@ -152,7 +152,42 @@ void main() {
       expect(records.single.completedAtUtc, deadline);
     });
 
-    test('saves selected task and note in active and completed records',
+    test('extends a running break by two minutes using its deadline',
+        () async {
+      var now = DateTime.utc(2026, 12, 18, 12);
+      final repository = InMemoryFocusSessionRepository();
+      final container = ProviderContainer(
+        overrides: [
+          focusClockProvider.overrideWith((ref) => () => now),
+          focusSessionRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(focusSessionProvider.notifier);
+      await controller.selectMode(FocusMode.shortBreak);
+      await controller.start();
+
+      now = now.add(const Duration(seconds: 30));
+      await controller.extendBreakByTwoMinutes();
+
+      final extended = container.read(focusSessionProvider);
+      expect(extended.durationSeconds, 420);
+      expect(extended.remainingSeconds, 390);
+      expect(extended.elapsedSeconds, 30);
+      expect(extended.isRunning, isTrue);
+      expect(
+        extended.countdownEndsAtUtc,
+        DateTime.utc(2026, 12, 18, 12).add(const Duration(minutes: 7)),
+      );
+
+      final saved = await repository.getActiveSnapshot();
+      expect(saved?.durationSeconds, 420);
+      expect(saved?.remainingSeconds, 390);
+      expect(saved?.countdownEndsAtUtc, extended.countdownEndsAtUtc);
+    });
+
+    test('saves selected task and note in active and completed records',    test('saves selected task and note in active and completed records',
         () async {
       var now = DateTime.utc(2026, 12, 3, 12);
       final repository = InMemoryFocusSessionRepository();
