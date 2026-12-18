@@ -704,14 +704,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Session history'), findsOneWidget);
 
-    await tester.tap(find.text('Focus'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey<String>('active-focus-countdown')), findsOneWidget);
-
-    await tester.tap(
-      find.byKey(const ValueKey<String>('active-focus-open-menu')),
+    final navigation = tester.widget<NavigationBar>(
+      find.byKey(const ValueKey<String>('focusora-bottom-navigation')),
     );
-    await tester.pumpAndSettle();
+    expect(navigation.selectedIndex, 3);
+    final historyTab = find.descendant(
+      of: find.byKey(const ValueKey<String>('focusora-bottom-navigation')),
+      matching: find.text('History'),
+    );
+    expect(historyTab, findsOneWidget);
+
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
     expect(find.text("Let's Focus"), findsOneWidget);

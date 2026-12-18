@@ -187,7 +187,7 @@ void main() {
       expect(saved?.countdownEndsAtUtc, extended.countdownEndsAtUtc);
     });
 
-    test('saves selected task and note in active and completed records',    test('saves selected task and note in active and completed records',
+    test('saves selected task and note in active and completed records',
         () async {
       var now = DateTime.utc(2026, 12, 3, 12);
       final repository = InMemoryFocusSessionRepository();
