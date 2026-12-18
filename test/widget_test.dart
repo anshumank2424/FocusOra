@@ -617,7 +617,25 @@ void main() {
 
   testWidgets('Home matches its reference structure and opens Focus Setup',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
+    final taskRepository = InMemoryFocusTaskRepository();
+    final taskId = await taskRepository.createTask(
+      FocusTask(
+        title: 'Revise Current Electricity',
+        category: 'Study',
+        estimatedMinutes: 45,
+        dayKey: FocusTask.dayKeyFor(DateTime.now()),
+        isCompleted: false,
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          focusTaskRepositoryProvider.overrideWithValue(taskRepository),
+        ],
+        child: const FocusOraApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('FocusOra'), findsOneWidget);
@@ -632,7 +650,27 @@ void main() {
     expect(find.text('Day Streak'), findsOneWidget);
     expect(find.text('Focus Time'), findsOneWidget);
     expect(find.text('Quick Start'), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('home-tasks-preview')), findsOneWidget);
+    expect(find.text('Revise Current Electricity'), findsOneWidget);
+
+    final homeTaskCheckbox = find.byKey(
+      ValueKey<String>('home-task-checkbox-$taskId'),
+    );
+    await tester.ensureVisible(homeTaskCheckbox);
+    await tester.tap(homeTaskCheckbox);
+    await tester.pumpAndSettle();
+    final savedHomeTask = (await taskRepository.getTasksForDay(DateTime.now()))
+        .singleWhere((task) => task.id == taskId);
+    expect(savedHomeTask.isCompleted, isTrue);
+
+    final addTaskShortcut = find.byKey(
+      const ValueKey<String>('home-add-task'),
+    );
+    await tester.ensureVisible(addTaskShortcut);
+    await tester.tap(addTaskShortcut);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('focusora-tasks-page')), findsOneWidget);
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
 
     final homeTab = find.descendant(
       of: find.byKey(const ValueKey<String>('focusora-bottom-navigation')),
