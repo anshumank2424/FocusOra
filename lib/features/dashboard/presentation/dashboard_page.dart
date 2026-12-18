@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focusora_brand_lockup.dart';
 import '../../../core/widgets/focusora_reference_ui.dart';
+import '../../../core/widgets/focusora_bottom_navigation.dart';
 import '../../analytics/application/focus_analytics_provider.dart';
 import '../../focus/application/focus_session_controller.dart';
 import '../../focus/application/focus_session_notification_service.dart';
@@ -486,124 +487,7 @@ class DashboardPage extends ConsumerWidget {
           ),
         ],
       ),
-      bottomNavigationBar: _HomeBottomNavigation(
-        onHome: () => context.go('/home'),
-        onTasks: () => context.go('/tasks'),
-        onAnalytics: () => context.go('/analytics'),
-        onSettings: () => context.go('/settings'),
-      ),
-    );
-  }
-}
-
-class _HomeBottomNavigation extends StatelessWidget {
-  const _HomeBottomNavigation({
-    required this.onHome,
-    required this.onTasks,
-    required this.onAnalytics,
-    required this.onSettings,
-  });
-
-  final VoidCallback onHome;
-  final VoidCallback onTasks;
-  final VoidCallback onAnalytics;
-  final VoidCallback onSettings;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(13, 4, 13, 8),
-        child: FocusOraReferencePanel(
-          key: const ValueKey<String>('focusora-bottom-navigation'),
-          radius: 26,
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
-          fill: const Color(0xE8100B22),
-          child: SizedBox(
-            height: 58,
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: _HomeNavigationItem(
-                    icon: Icons.home_rounded,
-                    label: 'Home',
-                    selected: true,
-                    onTap: onHome,
-                  ),
-                ),
-                Expanded(
-                  child: _HomeNavigationItem(
-                    icon: Icons.check_circle_outline_rounded,
-                    label: 'Tasks',
-                    onTap: onTasks,
-                  ),
-                ),
-                Expanded(
-                  child: _HomeNavigationItem(
-                    icon: Icons.bar_chart_rounded,
-                    label: 'Analytics',
-                    onTap: onAnalytics,
-                  ),
-                ),
-                Expanded(
-                  child: _HomeNavigationItem(
-                    icon: Icons.settings_rounded,
-                    label: 'Settings',
-                    onTap: onSettings,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HomeNavigationItem extends StatelessWidget {
-  const _HomeNavigationItem({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.selected = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = selected
-        ? const Color(0xFFD9B8FF)
-        : FocusOraColors.textSecondary;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Icon(icon, color: color, size: 19),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: color,
-                fontFamily: 'Inter',
-                fontSize: 9,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
+      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 0),
     );
   }
 }

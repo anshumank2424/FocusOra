@@ -251,7 +251,7 @@ class _FocusTasksPageState extends ConsumerState<FocusTasksPage> {
           ),
         ),
       ),
-      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 1),
+      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 2),
     );
   }
 }

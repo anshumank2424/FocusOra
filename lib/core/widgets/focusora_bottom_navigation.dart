@@ -13,9 +13,9 @@ class FocusOraBottomNavigation extends StatelessWidget {
 
   static const _destinations = <String>[
     '/home',
-    '/tasks',
-    '/focus',
     '/analytics',
+    '/tasks',
+    '/history',
     '/settings',
   ];
 
@@ -57,19 +57,19 @@ class FocusOraBottomNavigation extends StatelessWidget {
                   label: 'Home',
                 ),
                 NavigationDestination(
+                  icon: Icon(Icons.bar_chart_outlined),
+                  selectedIcon: Icon(Icons.bar_chart_rounded),
+                  label: 'Analytics',
+                ),
+                NavigationDestination(
                   icon: Icon(Icons.checklist_outlined),
                   selectedIcon: Icon(Icons.checklist_rounded),
                   label: 'Tasks',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.track_changes_outlined),
-                  selectedIcon: Icon(Icons.track_changes_rounded),
-                  label: 'Focus',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.bar_chart_outlined),
-                  selectedIcon: Icon(Icons.bar_chart_rounded),
-                  label: 'Analytics',
+                  icon: Icon(Icons.history_outlined),
+                  selectedIcon: Icon(Icons.history_rounded),
+                  label: 'History',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.settings_outlined),

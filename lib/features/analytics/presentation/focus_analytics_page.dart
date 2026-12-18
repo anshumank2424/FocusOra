@@ -266,7 +266,7 @@ class _FocusAnalyticsPageState extends ConsumerState<FocusAnalyticsPage> {
           ),
         ),
       ),
-      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 3),
+      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 1),
     );
   }
 }
