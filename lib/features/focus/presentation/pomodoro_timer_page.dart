@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focusora_horizon_visual.dart';
-import '../../../ui/widgets/flip_clock.dart' as split_flap;
+import '../../../core/widgets/focusora_reference_ui.dart' show FocusOraDigitalTimer;
 import '../../analytics/application/focus_analytics_provider.dart';
 import '../../focus/application/focus_session_controller.dart';
 import '../../focus/application/focus_session_notification_service.dart';
@@ -239,17 +239,12 @@ class _PomodoroTimerPageState extends ConsumerState<PomodoroTimerPage> {
                               label: 'Pomodoro timer',
                               value: _formatTime(timerSeconds),
                               child: ExcludeSemantics(
-                                child: MediaQuery(
-                                  data: MediaQuery.of(context).copyWith(
-                                    textScaler: TextScaler.noScaling,
-                                  ),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: split_flap.FlipClock(
-                                      minutes: timerSeconds ~/ 60,
-                                      seconds: timerSeconds % 60,
-                                      fontSize: 52,
-                                    ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: FocusOraDigitalTimer(
+                                    value: _formatTime(timerSeconds),
+                                    fontSize: 52,
+                                    label: 'Pomodoro timer',
                                   ),
                                 ),
                               ),

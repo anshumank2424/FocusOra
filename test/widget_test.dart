@@ -73,7 +73,10 @@ void main() {
       find.byKey(const ValueKey<String>('active-focus-duration-selector')),
       findsOneWidget,
     );
-    expect(find.byType(split_flap.FlipClock), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('focusora-reference-digital-timer')),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey<String>('active-focus-countdown')),
       findsOneWidget,
@@ -377,7 +380,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(FocusOraHorizonVisual), findsOneWidget);
-    expect(find.byType(split_flap.FlipClock), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('focusora-reference-digital-timer')),
+      findsOneWidget,
+    );
     expect(
       tester.widget<Semantics>(
         find.byKey(const ValueKey<String>('pomodoro-countdown')),

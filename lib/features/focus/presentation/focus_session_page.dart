@@ -7,8 +7,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focusora_brand_lockup.dart';
+import '../../../core/widgets/focusora_reference_ui.dart' show FocusOraDigitalTimer;
 import 'focus_clock_components.dart';
-import '../../../ui/widgets/flip_clock.dart' as split_flap;
 import '../../../ui/widgets/scene_layout.dart';
 import '../../tasks/domain/focus_task.dart';
 import '../../tasks/domain/focus_task_repository.dart';
@@ -571,9 +571,6 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     required List<FocusTask> tasks,
     required List<DropdownMenuItem<int?>> menuTasks,
   }) {
-    final safeSeconds = math.max(0, displayedSeconds).toInt();
-    final minutes = safeSeconds ~/ 60;
-    final seconds = safeSeconds % 60;
     final caption = session.isComplete
         ? 'SESSION COMPLETE'
         : session.mode == FocusMode.stopwatch
@@ -730,15 +727,12 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
             key: const ValueKey<String>('active-focus-countdown'),
             label: 'Focus timer',
             value: _formatTime(displayedSeconds),
-            child: Semantics(
-              label: '${minutes.toString().padLeft(2, '0')} minutes '
-                  '${seconds.toString().padLeft(2, '0')} seconds',
-              excludeSemantics: true,
+            child: ExcludeSemantics(
               child: Center(
-                child: split_flap.FlipClock(
-                  minutes: minutes,
-                  seconds: seconds,
+                child: FocusOraDigitalTimer(
+                  value: _formatTime(displayedSeconds),
                   fontSize: 64,
+                  label: 'Focus timer',
                 ),
               ),
             ),
@@ -1244,12 +1238,14 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                             ),
                             label: 'Focus timer',
                             value: _formatTime(displayedSeconds),
-                            child: Center(
-                              child: split_flap.FlipClock(
-                                 minutes: displayedSeconds ~/ 60,
-                                 seconds: displayedSeconds % 60,
-                                 fontSize: 62 * scale,
-                               ),
+                            child: ExcludeSemantics(
+                              child: Center(
+                                child: FocusOraDigitalTimer(
+                                  value: _formatTime(displayedSeconds),
+                                  fontSize: 62 * scale,
+                                  label: 'Focus timer',
+                                ),
+                              ),
                             ),
                           ),
                         ),
