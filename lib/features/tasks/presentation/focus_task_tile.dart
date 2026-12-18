@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../ui/app_colors.dart';
+import '../../../core/theme/focusora_colors.dart';
 import '../domain/focus_task.dart';
 
 class FocusTaskTile extends StatelessWidget {
@@ -17,76 +17,122 @@ class FocusTaskTile extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
-  String _timeLabel() {
-    final planned = task.plannedAtUtc;
-    if (planned == null) return '${task.estimatedMinutes}m';
-    final local = planned.toLocal();
-    final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
-    final minute = local.minute.toString().padLeft(2, '0');
-    final period = local.hour < 12 ? 'AM' : 'PM';
-    return '${task.estimatedMinutes}m · $hour:$minute $period';
+  int get _pomodoroCount =>
+      ((task.estimatedMinutes + 24) ~/ 25).clamp(1, 24);
+
+  String get _detailLabel {
+    final pomodoros = _pomodoroCount;
+    final pomodoroLabel = pomodoros == 1 ? 'pomodoro' : 'pomodoros';
+    return '$pomodoros $pomodoroLabel · ${task.estimatedMinutes}m';
   }
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Checkbox(
-          key: ValueKey<String>('focus-task-checkbox-${task.id}'),
-          value: task.isCompleted,
-          onChanged: (value) { if (value != null) onToggle(value); },
-          activeColor: AppColors.primary,
-          side: BorderSide(color: Colors.white.withAlpha(70)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-        ),
-        Expanded(
-          child: InkWell(
-            key: ValueKey<String>('focus-task-edit-${task.id}'),
-            onTap: onEdit,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    task.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: task.isCompleted ? AppColors.textMuted : AppColors.textMain,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      decoration: task.isCompleted ? TextDecoration.lineThrough : TextDecoration.none,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: <Widget>[
+          SizedBox(
+            width: 32,
+            height: 38,
+            child: Checkbox(
+              key: ValueKey<String>('focus-task-checkbox-${task.id}'),
+              value: task.isCompleted,
+              onChanged: (value) {
+                if (value != null) onToggle(value);
+              },
+              activeColor: FocusOraColors.success,
+              checkColor: const Color(0xFF08150F),
+              side: BorderSide(color: Colors.white.withAlpha(86), width: 1.4),
+              shape: const CircleBorder(),
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: InkWell(
+              key: ValueKey<String>('focus-task-edit-${task.id}'),
+              onTap: onEdit,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      task.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: task.isCompleted
+                            ? FocusOraColors.textSecondary
+                            : FocusOraColors.textPrimary,
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        decoration: task.isCompleted
+                            ? TextDecoration.lineThrough
+                            : TextDecoration.none,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(task.category, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
-                ],
+                    const SizedBox(height: 3),
+                    Text(
+                      _detailLabel,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        color: FocusOraColors.textSecondary,
+                        fontFamily: 'Inter',
+                        fontSize: 9,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(width: 5),
-        Flexible(
-          child: Text(
-            _timeLabel(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            softWrap: false,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 10, fontWeight: FontWeight.w600),
+          const SizedBox(width: 6),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                _pomodoroCount.toString(),
+                style: const TextStyle(
+                  color: FocusOraColors.textSecondary,
+                  fontFamily: 'Inter',
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 3),
+              Icon(
+                Icons.local_fire_department_rounded,
+                color: const Color(0xFFFF9D52).withAlpha(225),
+                size: 13,
+              ),
+            ],
           ),
-        ),
-        PopupMenuButton<String>(
-          key: ValueKey<String>('focus-task-menu-${task.id}'),
-          onSelected: (value) { if (value == 'edit') onEdit(); if (value == 'delete') onDelete(); },
-          itemBuilder: (_) => const <PopupMenuEntry<String>>[
-            PopupMenuItem<String>(value: 'edit', child: Text('Edit')),
-            PopupMenuItem<String>(value: 'delete', child: Text('Delete')),
-          ],
-          icon: const Icon(Icons.more_horiz_rounded, color: AppColors.textMuted, size: 19),
-          padding: EdgeInsets.zero,
-        ),
-      ],
+          PopupMenuButton<String>(
+            key: ValueKey<String>('focus-task-menu-${task.id}'),
+            onSelected: (value) {
+              if (value == 'edit') onEdit();
+              if (value == 'delete') onDelete();
+            },
+            itemBuilder: (_) => const <PopupMenuEntry<String>>[
+              PopupMenuItem<String>(value: 'edit', child: Text('Edit')),
+              PopupMenuItem<String>(value: 'delete', child: Text('Delete')),
+            ],
+            icon: const Icon(
+              Icons.more_horiz_rounded,
+              color: FocusOraColors.textSecondary,
+              size: 18,
+            ),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 36),
+          ),
+        ],
+      ),
     );
   }
 }

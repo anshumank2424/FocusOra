@@ -132,7 +132,9 @@ class _FocusTaskEditorDialogState extends State<FocusTaskEditorDialog> {
               initialValue: _category,
               decoration: const InputDecoration(labelText: 'Category'),
               items: const <DropdownMenuItem<String>>[
+                DropdownMenuItem(value: 'Work', child: Text('Work')),
                 DropdownMenuItem(value: 'Study', child: Text('Study')),
+                DropdownMenuItem(value: 'Personal', child: Text('Personal')),
                 DropdownMenuItem(value: 'Homework', child: Text('Homework')),
                 DropdownMenuItem(value: 'Reading', child: Text('Reading')),
               ],

@@ -610,7 +610,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey<String>('focusora-tasks-page')), findsOneWidget);
-    expect(find.text('Plan one thing at a time.'), findsOneWidget);
+    expect(find.text('Tasks'), findsWidgets);
+    expect(find.text('Completed Tasks'), findsOneWidget);
+    expect(find.text('All'), findsOneWidget);
+    expect(find.text('Work'), findsOneWidget);
+    expect(find.text('Study'), findsOneWidget);
+    expect(find.text('Personal'), findsOneWidget);
     expect(find.text('Physics revision'), findsOneWidget);
     expect(find.text('Read chemistry notes'), findsOneWidget);
 
@@ -624,9 +629,14 @@ void main() {
     final updatedTasks = await repository.getTasksForDay(DateTime.now());
     expect(updatedTasks.singleWhere((task) => task.id == physicsId).isCompleted, isTrue);
 
-    await tester.tap(find.byKey(const ValueKey<String>('tasks-filter-completed')));
-    await tester.pumpAndSettle();
-    expect(find.text('Physics revision'), findsOneWidget);
+    expect(find.text('Completed Tasks'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('tasks-completed-section')),
+        matching: find.text('Physics revision'),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const ValueKey<String>('tasks-add-task')));
     await tester.pumpAndSettle();

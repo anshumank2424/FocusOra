@@ -8,8 +8,6 @@ import '../domain/focus_task_repository.dart';
 import 'focus_task_editor_dialog.dart';
 import 'focus_task_tile.dart';
 
-enum _TaskFilter { all, active, completed }
-
 class FocusTasksPage extends ConsumerStatefulWidget {
   const FocusTasksPage({super.key});
 
@@ -18,9 +16,11 @@ class FocusTasksPage extends ConsumerStatefulWidget {
 }
 
 class _FocusTasksPageState extends ConsumerState<FocusTasksPage> {
+  static const _categories = <String>['All', 'Work', 'Study', 'Personal'];
+
   String _query = '';
-  String? _category;
-  _TaskFilter _filter = _TaskFilter.all;
+  String _category = 'All';
+  bool _showAllCompleted = false;
 
   Future<void> _openEditor({FocusTask? task}) async {
     final result = await showFocusTaskEditorDialog(context, existingTask: task);
@@ -37,22 +37,32 @@ class _FocusTasksPageState extends ConsumerState<FocusTasksPage> {
     } catch (error, stackTrace) {
       debugPrint('FocusOra could not save the task: $error');
       debugPrintStack(stackTrace: stackTrace);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not save this task.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save this task.')),
+        );
+      }
     }
   }
 
   Future<void> _toggleTask(FocusTask task, bool completed) async {
     try {
-      await ref.read(focusTaskRepositoryProvider).updateTask(task.copyWith(
-        isCompleted: completed,
-        updatedAtUtc: DateTime.now().toUtc(),
-      ));
+      await ref.read(focusTaskRepositoryProvider).updateTask(
+            task.copyWith(
+              isCompleted: completed,
+              updatedAtUtc: DateTime.now().toUtc(),
+            ),
+          );
       if (!mounted) return;
       ref.invalidate(todayFocusTasksProvider);
     } catch (error, stackTrace) {
       debugPrint('FocusOra could not update the task: $error');
       debugPrintStack(stackTrace: stackTrace);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not update this task.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not update this task.')),
+        );
+      }
     }
   }
 
@@ -65,8 +75,14 @@ class _FocusTasksPageState extends ConsumerState<FocusTasksPage> {
         title: const Text('Delete task?'),
         content: Text('Remove "${task.title}" from today’s plan?'),
         actions: <Widget>[
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Delete')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
@@ -78,171 +94,343 @@ class _FocusTasksPageState extends ConsumerState<FocusTasksPage> {
     } catch (error, stackTrace) {
       debugPrint('FocusOra could not delete the task: $error');
       debugPrintStack(stackTrace: stackTrace);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not delete this task.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not delete this task.')),
+        );
+      }
     }
   }
 
-  String _todayLabel() {
-    final date = DateTime.now();
-    const months = <String>['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return 'Today · ${months[date.month - 1]} ${date.day}';
+  bool _matchesCategory(FocusTask task) {
+    if (_category == 'All') return true;
+    if (_category == 'Study') {
+      return const <String>{'Study', 'Homework', 'Reading'}
+          .contains(task.category);
+    }
+    return task.category.toLowerCase() == _category.toLowerCase();
   }
 
-  List<FocusTask> _visibleTasks(List<FocusTask> tasks) {
+  List<FocusTask> _filteredTasks(List<FocusTask> tasks) {
     final query = _query.trim().toLowerCase();
     return tasks.where((task) {
-      final matchesFilter = switch (_filter) {
-        _TaskFilter.all => true,
-        _TaskFilter.active => !task.isCompleted,
-        _TaskFilter.completed => task.isCompleted,
-      };
-      final matchesCategory = _category == null || task.category == _category;
-      final matchesQuery = query.isEmpty || task.title.toLowerCase().contains(query) || task.category.toLowerCase().contains(query);
-      return matchesFilter && matchesCategory && matchesQuery;
+      final matchesQuery = query.isEmpty ||
+          task.title.toLowerCase().contains(query) ||
+          task.category.toLowerCase().contains(query);
+      return matchesQuery && _matchesCategory(task);
     }).toList(growable: false);
+  }
+
+  Widget _sectionHeader({
+    required String title,
+    Widget? action,
+    IconData? icon,
+  }) {
+    return Row(
+      children: <Widget>[
+        if (icon != null) ...<Widget>[
+          Icon(icon, color: FocusOraColors.secondary, size: 17),
+          const SizedBox(width: 8),
+        ],
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(
+              color: FocusOraColors.textPrimary,
+              fontFamily: 'Inter',
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -.1,
+            ),
+          ),
+        ),
+        if (action != null) action,
+      ],
+    );
+  }
+
+  Widget _taskPanel({
+    required Key key,
+    required List<FocusTask> tasks,
+    required bool completed,
+    required String emptyMessage,
+    required int maxItems,
+  }) {
+    final shownTasks = completed && !_showAllCompleted
+        ? tasks.take(maxItems).toList(growable: false)
+        : tasks;
+
+    return Container(
+      key: key,
+      padding: const EdgeInsets.fromLTRB(10, 5, 10, 5),
+      decoration: BoxDecoration(
+        color: const Color(0xD9110D20),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: Colors.white.withAlpha(19)),
+      ),
+      child: tasks.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 8),
+              child: Text(
+                emptyMessage,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: FocusOraColors.textSecondary,
+                  fontFamily: 'Inter',
+                  fontSize: 11,
+                  height: 1.35,
+                ),
+              ),
+            )
+          : Column(
+              children: <Widget>[
+                for (var index = 0; index < shownTasks.length; index++) ...<Widget>[
+                  if (index > 0)
+                    Divider(
+                      height: 1,
+                      indent: 44,
+                      color: Colors.white.withAlpha(15),
+                    ),
+                  FocusTaskTile(
+                    key: ValueKey<String>(
+                      'tasks-task-${shownTasks[index].id}',
+                    ),
+                    task: shownTasks[index],
+                    onToggle: (value) =>
+                        _toggleTask(shownTasks[index], value),
+                    onEdit: () => _openEditor(task: shownTasks[index]),
+                    onDelete: () => _deleteTask(shownTasks[index]),
+                  ),
+                ],
+              ],
+            ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final tasksAsync = ref.watch(todayFocusTasksProvider);
-    final tasks = tasksAsync.maybeWhen(data: (items) => items, orElse: () => <FocusTask>[]);
-    final completedCount = tasks.where((task) => task.isCompleted).length;
-    final progress = tasks.isEmpty ? 0.0 : completedCount / tasks.length;
-    final categories = tasks.map((task) => task.category).toSet().toList()..sort();
-    final visibleTasks = _visibleTasks(tasks);
+    final tasks = tasksAsync.maybeWhen(
+      data: (items) => items,
+      orElse: () => <FocusTask>[],
+    );
+    final filteredTasks = _filteredTasks(tasks);
+    final activeTasks =
+        filteredTasks.where((task) => !task.isCompleted).toList(growable: false);
+    final completedTasks =
+        filteredTasks.where((task) => task.isCompleted).toList(growable: false);
 
     return Scaffold(
       backgroundColor: FocusOraColors.background,
       appBar: AppBar(
-        title: const Text('Tasks'),
-        actions: <Widget>[
-          IconButton(
-            key: const ValueKey<String>('tasks-add-task'),
-            tooltip: 'Add task',
-            onPressed: () => _openEditor(),
-            icon: const Icon(Icons.add_rounded),
+        centerTitle: true,
+        title: const Text(
+          'Tasks',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
           ),
-          const SizedBox(width: 4),
-        ],
+        ),
       ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
+            constraints: const BoxConstraints(maxWidth: 680),
             child: ListView(
               key: const ValueKey<String>('focusora-tasks-page'),
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+              padding: const EdgeInsets.fromLTRB(17, 8, 17, 28),
               children: <Widget>[
-                Text(_todayLabel(), style: const TextStyle(color: FocusOraColors.secondary, fontSize: 12, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 5),
-                const Text('Plan one thing at a time.', style: TextStyle(color: FocusOraColors.textSecondary, fontSize: 13)),
-                const SizedBox(height: 18),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: FocusOraColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withAlpha(18))),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(children: <Widget>[
-                        const Expanded(child: Text('Today’s progress', style: TextStyle(color: FocusOraColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600))),
-                        Text('$completedCount/${tasks.length}', key: const ValueKey<String>('tasks-completion-count'), style: const TextStyle(color: FocusOraColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700)),
-                      ]),
-                      const SizedBox(height: 11),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: LinearProgressIndicator(
-                          key: const ValueKey<String>('tasks-completion-progress'),
-                          value: progress,
-                          minHeight: 6,
-                          backgroundColor: Colors.white.withAlpha(18),
-                          valueColor: const AlwaysStoppedAnimation<Color>(FocusOraColors.secondary),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
                 TextField(
                   key: const ValueKey<String>('tasks-search-field'),
                   onChanged: (value) => setState(() => _query = value),
+                  style: const TextStyle(
+                    color: FocusOraColors.textPrimary,
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                  ),
                   decoration: InputDecoration(
-                    hintText: 'Search tasks or categories',
-                    prefixIcon: const Icon(Icons.search_rounded),
+                    hintText: 'Search',
+                    hintStyle: const TextStyle(
+                      color: FocusOraColors.textSecondary,
+                      fontSize: 11,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      color: FocusOraColors.textSecondary,
+                      size: 18,
+                    ),
                     filled: true,
-                    fillColor: FocusOraColors.surface,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 13),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
+                    fillColor: const Color(0xD9181428),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: Colors.white.withAlpha(14),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: <Widget>[
-                    _TaskFilterChip(key: const ValueKey<String>('tasks-filter-all'), label: 'All', selected: _filter == _TaskFilter.all, onTap: () => setState(() => _filter = _TaskFilter.all)),
-                    _TaskFilterChip(key: const ValueKey<String>('tasks-filter-active'), label: 'To do', selected: _filter == _TaskFilter.active, onTap: () => setState(() => _filter = _TaskFilter.active)),
-                    _TaskFilterChip(key: const ValueKey<String>('tasks-filter-completed'), label: 'Completed', selected: _filter == _TaskFilter.completed, onTap: () => setState(() => _filter = _TaskFilter.completed)),
-                  ],
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: _categories.map((category) {
+                      final selected = _category == category;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 7),
+                        child: ChoiceChip(
+                          key: ValueKey<String>(
+                            'tasks-category-${category.toLowerCase()}',
+                          ),
+                          label: Text(category),
+                          selected: selected,
+                          onSelected: (_) => setState(() {
+                            _category = category;
+                          }),
+                          labelStyle: TextStyle(
+                            color: selected
+                                ? Colors.white
+                                : FocusOraColors.textSecondary,
+                            fontFamily: 'Inter',
+                            fontSize: 10,
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
+                          selectedColor: const Color(0xFF6725C8),
+                          backgroundColor: const Color(0xD9181428),
+                          side: BorderSide(
+                            color: selected
+                                ? const Color(0xFFB78AFF)
+                                : Colors.white.withAlpha(18),
+                          ),
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                        ),
+                      );
+                    }).toList(growable: false),
+                  ),
                 ),
-                if (categories.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 11),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: <Widget>[
-                        _TaskFilterChip(key: const ValueKey<String>('tasks-category-all'), label: 'All categories', selected: _category == null, onTap: () => setState(() => _category = null)),
-                        const SizedBox(width: 7),
-                        ...categories.map((category) => Padding(
-                          padding: const EdgeInsets.only(right: 7),
-                          child: _TaskFilterChip(label: category, selected: _category == category, onTap: () => setState(() => _category = category)),
-                        )),
-                      ],
+                const SizedBox(height: 21),
+                tasksAsync.when(
+                  loading: () => const Padding(
+                    padding: EdgeInsets.all(28),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: FocusOraColors.secondary,
+                        strokeWidth: 2,
+                      ),
                     ),
                   ),
-                ],
-                const SizedBox(height: 17),
-                tasksAsync.when(
-                  loading: () => const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator(color: FocusOraColors.secondary, strokeWidth: 2))),
-                  error: (_, _) => const _TaskMessage(title: 'Tasks could not be loaded', message: 'Reopen this screen and try again.', icon: Icons.error_outline_rounded),
+                  error: (_, _) => const _TaskMessage(
+                    title: 'Tasks could not be loaded',
+                    message: 'Reopen this screen and try again.',
+                    icon: Icons.error_outline_rounded,
+                  ),
                   data: (items) {
                     if (items.isEmpty) {
                       return _TaskMessage(
                         title: 'No tasks planned yet',
                         message: 'Add one small task to get started.',
                         icon: Icons.checklist_rounded,
-                        action: FilledButton.icon(key: const ValueKey<String>('tasks-empty-add'), onPressed: () => _openEditor(), icon: const Icon(Icons.add_rounded), label: const Text('Add your first task')),
-                      );
-                    }
-                    if (visibleTasks.isEmpty) {
-                      return _TaskMessage(
-                        title: 'No matching tasks',
-                        message: 'Try another search or clear the selected filters.',
-                        icon: Icons.search_off_rounded,
-                        action: TextButton(
-                          onPressed: () => setState(() { _query = ''; _category = null; _filter = _TaskFilter.all; }),
-                          child: const Text('Clear filters'),
+                        action: FocusOraReferenceAction(
+                          label: 'Add your first task',
+                          onPressed: () => _openEditor(),
                         ),
                       );
                     }
-                    return Container(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-                      decoration: BoxDecoration(color: FocusOraColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withAlpha(18))),
-                      child: Column(
-                        children: <Widget>[
-                          Row(children: <Widget>[
-                            const Expanded(child: Text('Your tasks', style: TextStyle(color: FocusOraColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600))),
-                            Text('${visibleTasks.length} shown', style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 11)),
-                          ]),
-                          const SizedBox(height: 4),
-                          ...visibleTasks.map((task) => FocusTaskTile(
-                            key: ValueKey<String>('tasks-task-${task.id}'),
-                            task: task,
-                            onToggle: (completed) => _toggleTask(task, completed),
-                            onEdit: () => _openEditor(task: task),
-                            onDelete: () => _deleteTask(task),
-                          )),
-                        ],
-                      ),
+
+                    if (filteredTasks.isEmpty) {
+                      return _TaskMessage(
+                        title: 'No matching tasks',
+                        message:
+                            'Try another search or choose a different category.',
+                        icon: Icons.search_off_rounded,
+                        action: FocusOraReferenceAction(
+                          label: 'Clear filters',
+                          onPressed: () => setState(() {
+                            _query = '';
+                            _category = 'All';
+                          }),
+                        ),
+                      );
+                    }
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _sectionHeader(
+                          title: 'Tasks',
+                          icon: Icons.format_list_bulleted_rounded,
+                          action: TextButton.icon(
+                            key: const ValueKey<String>('tasks-add-task'),
+                            onPressed: () => _openEditor(),
+                            icon: const Icon(Icons.add_rounded, size: 16),
+                            label: const Text('Add Task'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: FocusOraColors.secondary,
+                              textStyle: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        _taskPanel(
+                          key: const ValueKey<String>('tasks-active-section'),
+                          tasks: activeTasks,
+                          completed: false,
+                          emptyMessage: 'No active tasks in this category.',
+                          maxItems: 99,
+                        ),
+                        const SizedBox(height: 22),
+                        _sectionHeader(
+                          title: 'Completed Tasks',
+                          icon: Icons.check_circle_rounded,
+                          action: completedTasks.length > 3
+                              ? TextButton(
+                                  key: const ValueKey<String>(
+                                    'tasks-completed-see-all',
+                                  ),
+                                  onPressed: () => setState(() {
+                                    _showAllCompleted = !_showAllCompleted;
+                                  }),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor:
+                                        FocusOraColors.secondary,
+                                    textStyle: const TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  child: Text(
+                                    _showAllCompleted ? 'Show less' : 'See all',
+                                  ),
+                                )
+                              : null,
+                        ),
+                        const SizedBox(height: 10),
+                        _taskPanel(
+                          key: const ValueKey<String>(
+                            'tasks-completed-section',
+                          ),
+                          tasks: completedTasks,
+                          completed: true,
+                          emptyMessage: 'Completed tasks will appear here.',
+                          maxItems: 3,
+                        ),
+                      ],
                     );
                   },
                 ),
@@ -251,52 +439,83 @@ class _FocusTasksPageState extends ConsumerState<FocusTasksPage> {
           ),
         ),
       ),
-      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 2),
+      bottomNavigationBar:
+          const FocusOraBottomNavigation(currentIndex: 2),
     );
   }
 }
 
-class _TaskFilterChip extends StatelessWidget {
-  const _TaskFilterChip({super.key, required this.label, required this.selected, required this.onTap});
+class FocusOraReferenceAction extends StatelessWidget {
+  const FocusOraReferenceAction({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+
   final String label;
-  final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback onPressed;
+
   @override
   Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => onTap(),
-      labelStyle: TextStyle(color: selected ? FocusOraColors.textPrimary : FocusOraColors.textSecondary, fontSize: 11, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
-      selectedColor: FocusOraColors.primary.withAlpha(95),
-      backgroundColor: FocusOraColors.surface,
-      side: BorderSide(color: selected ? FocusOraColors.secondary.withAlpha(90) : Colors.white.withAlpha(18)),
-      visualDensity: VisualDensity.compact,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    return OutlinedButton(
+      onPressed: onPressed,
+      child: Text(label),
     );
   }
 }
 
 class _TaskMessage extends StatelessWidget {
-  const _TaskMessage({required this.title, required this.message, required this.icon, this.action});
+  const _TaskMessage({
+    required this.title,
+    required this.message,
+    required this.icon,
+    this.action,
+  });
+
   final String title;
   final String message;
   final IconData icon;
   final Widget? action;
+
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 28, 18, 24),
-      decoration: BoxDecoration(color: FocusOraColors.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withAlpha(18))),
+      padding: const EdgeInsets.fromLTRB(18, 26, 18, 24),
+      decoration: BoxDecoration(
+        color: const Color(0xD9110D20),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withAlpha(18)),
+      ),
       child: Column(
         children: <Widget>[
           Icon(icon, color: FocusOraColors.secondary, size: 28),
           const SizedBox(height: 10),
-          Text(title, textAlign: TextAlign.center, style: const TextStyle(color: FocusOraColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: FocusOraColors.textPrimary,
+              fontFamily: 'Inter',
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: 5),
-          Text(message, textAlign: TextAlign.center, style: const TextStyle(color: FocusOraColors.textSecondary, fontSize: 12, height: 1.4)),
-          if (action != null) ...<Widget>[const SizedBox(height: 13), action!],
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: FocusOraColors.textSecondary,
+              fontFamily: 'Inter',
+              fontSize: 12,
+              height: 1.4,
+            ),
+          ),
+          if (action != null) ...<Widget>[
+            const SizedBox(height: 13),
+            action!,
+          ],
         ],
       ),
     );
