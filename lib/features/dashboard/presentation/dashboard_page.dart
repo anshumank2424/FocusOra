@@ -400,6 +400,8 @@ class DashboardPage extends ConsumerWidget {
                               ),
                             ),
                           ),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 13),
@@ -563,7 +565,7 @@ class DashboardPage extends ConsumerWidget {
                                   ),
                                 ),
                               )
-                            else
+                            else ...<Widget>[
                               for (var index = 0;
                                   index < activeTasks.length;
                                   index++) ...<Widget>[
@@ -660,6 +662,7 @@ class DashboardPage extends ConsumerWidget {
                                   ],
                                 ),
                               ],
+                            ],
                             if (completedTaskCount > 0) ...<Widget>[
                               const SizedBox(height: 6),
                               Align(
