@@ -518,29 +518,71 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Settings uses the shared FocusOra brand lockup',
+  testWidgets('Settings matches the reference sections and controls',
       (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
     await tester.pumpWidget(
       const ProviderScope(
         child: FocusOraApp(initialLocation: '/settings'),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('FocusOra'),
-      160,
-      scrollable: find.byType(Scrollable).first,
-    );
 
-    expect(find.text('FocusOra'), findsOneWidget);
-    expect(find.text('Focus. Achieve. Grow.'), findsOneWidget);
+    expect(find.text('Go Premium'), findsOneWidget);
+    expect(find.text('SESSION LENGTH'), findsOneWidget);
+    expect(find.text('Pomodoro'), findsOneWidget);
+    expect(find.text('Short Break'), findsOneWidget);
+    expect(find.text('Long Break'), findsOneWidget);
+    expect(find.text('NOTIFICATION SOUND'), findsOneWidget);
+    expect(find.text('Chime'), findsOneWidget);
+    expect(find.text('Rain'), findsOneWidget);
+    expect(find.text('Lo-Fi Beats'), findsOneWidget);
+    expect(find.text('NOTIFICATION TOGGLES'), findsOneWidget);
+    expect(find.text('THEMES'), findsOneWidget);
+    expect(find.text('Dark'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey<String>('focusora-brand-mark')),
+      find.byKey(const ValueKey<String>('settings-pomodoro-duration-slider')),
       findsOneWidget,
     );
     expect(
-      find.byKey(const ValueKey<String>('focusora-brand-divider')),
+      find.byKey(const ValueKey<String>('settings-short-break-duration-slider')),
       findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('settings-long-break-duration-slider')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Session length preferences are saved and used by Pomodoro',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: FocusOraApp(initialLocation: '/settings'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.drag(
+      find.byKey(const ValueKey<String>('settings-pomodoro-duration-slider')),
+      const Offset(95, 0),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('dashboard-primary-focus-action')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<Text>(
+        find.byKey(const ValueKey<String>('focusora-reference-digital-timer')),
+      ).data,
+      isNot('25:00'),
     );
     expect(tester.takeException(), isNull);
   });
@@ -729,13 +771,12 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Manage your FocusOra experience.'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Session history'),
-      160,
-      scrollable: find.byType(Scrollable).first,
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('focusora-bottom-navigation')),
+        matching: find.text('History'),
+      ),
     );
-
-    await tester.tap(find.text('Session history'));
     await tester.pumpAndSettle();
     expect(find.text('Focus History'), findsOneWidget);
 
