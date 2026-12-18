@@ -497,7 +497,12 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey<String>('history-date-picker')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('${yesterday.day}'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(CalendarDatePicker),
+        matching: find.text('${yesterday.day}'),
+      ).first,
+    );
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
 
