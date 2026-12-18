@@ -76,21 +76,6 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     }
   }
 
-  Future<void> _selectMode(FocusMode mode) async {
-    final controller = ref.read(focusSessionProvider.notifier);
-    if (mode != FocusMode.custom) {
-      await controller.selectMode(mode);
-      return;
-    }
-
-    final minutes = await showDialog<int>(
-      context: context,
-      builder: (_) => const _CustomDurationDialog(),
-    );
-    if (!mounted || minutes == null) return;
-    await controller.setCustomDuration(minutes);
-  }
-
   String _formatTime(int seconds) {
     final safeSeconds = math.max(0, seconds);
     final minutes = safeSeconds ~/ 60;
@@ -195,14 +180,6 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     await controller.selectMode(FocusMode.pomodoro);
     if (!mounted) return;
     await startFocusSessionWithNotificationPermission(context, ref);
-  }
-
-  void _showSoundscapeInfo() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Ambient sound playback is not available in this build yet.'),
-      ),
-    );
   }
 
   Future<void> _openMoreOptions(
