@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focusora_reference_ui.dart';
+import 'focus_clock_components.dart' show CosmicFocusBackdrop;
 import '../application/focus_session_controller.dart';
 import '../application/focus_session_notification_service.dart';
 
@@ -23,8 +26,9 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
   Future<void> _selectMode(FocusMode mode) async {
     final minutes = switch (mode) {
       FocusMode.pomodoro => FocusMode.pomodoro.defaultDurationSeconds ~/ 60,
-      FocusMode.deepFocus => FocusMode.deepFocus.defaultDurationSeconds ~/ 60,
-      _ => _customMinutes,
+      FocusMode.custom => _customMinutes,
+      FocusMode.stopwatch => 0,
+      _ => mode.defaultDurationSeconds ~/ 60,
     };
     setState(() {
       _mode = mode;
@@ -56,7 +60,7 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
     final minutes = await showDialog<int>(
       context: context,
       builder: (dialogContext) => _FocusSetupCustomDurationDialog(
-        initialMinutes: _selectedMinutes,
+        initialMinutes: _selectedMinutes > 0 ? _selectedMinutes : _customMinutes,
       ),
     );
     if (!mounted || minutes == null) return;
@@ -88,16 +92,38 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
       '${minutes.toString().padLeft(2, '0')}:00';
 
   String _modeTitle(FocusMode mode) => switch (mode) {
-        FocusMode.pomodoro => 'Focus',
-        FocusMode.deepFocus => 'Study',
-        _ => 'Productivity',
+        FocusMode.pomodoro => 'Pomodoro Session',
+        FocusMode.custom => 'Custom Timer',
+        FocusMode.stopwatch => 'Stopwatch',
+        FocusMode.deepFocus => 'Deep Focus Session',
+        FocusMode.shortBreak => 'Short Break',
+        FocusMode.longBreak => 'Long Break',
       };
+
+  void _showRepeatUnavailable() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Automatic repeat is not available in this build yet.'),
+      ),
+    );
+  }
+
+  void _showChimesUnavailable() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Chime playback is not available in this build yet.'),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(focusSessionProvider);
     final selectedMode = session.isRunning ? session.mode : _mode;
+    final isStopwatch = selectedMode == FocusMode.stopwatch;
     final selectedMinutes = _selectedMinutes;
+    final timerValue =
+        isStopwatch ? '00:00' : _formatTime(selectedMinutes);
 
     return Scaffold(
       backgroundColor: FocusOraColors.background,
@@ -106,6 +132,7 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
         children: <Widget>[
           const FocusOraReferenceBackdrop(
             asset: 'assets/images/art_focus.webp',
+            alignment: Alignment.topCenter,
             bottomShade: false,
           ),
           const Positioned.fill(
@@ -114,10 +141,10 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  stops: <double>[0, .40, .75, 1],
+                  stops: <double>[0, .42, .76, 1],
                   colors: <Color>[
                     Color(0x18080518),
-                    Color(0x38080518),
+                    Color(0x26080518),
                     Color(0xB9080711),
                     Color(0xFF080711),
                   ],
@@ -125,225 +152,263 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
               ),
             ),
           ),
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: CosmicFocusBackdrop(
+                progress: .92,
+                horizonFactor: .53,
+              ),
+            ),
+          ),
           SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(18, 9, 18, 22),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          IconButton(
-                            key: const ValueKey<String>('focus-setup-back'),
-                            tooltip: 'Back to Home',
-                            onPressed: () => context.go('/home'),
-                            icon: const Icon(Icons.arrow_back_rounded),
-                            color: FocusOraColors.textPrimary,
-                          ),
-                          const Expanded(
-                            child: Text(
-                              'Start Focus',
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final scale = (constraints.maxWidth / 390)
+                    .clamp(.82, 1.06)
+                    .toDouble();
+                final verticalGap = math.max(
+                  54.0 * scale,
+                  constraints.maxHeight * .145,
+                );
+
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(
+                        18 * scale,
+                        6 * scale,
+                        18 * scale,
+                        16 * scale,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight - 22 * scale,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            SizedBox(
+                              height: 46 * scale,
+                              child: Row(
+                                children: <Widget>[
+                                  IconButton(
+                                    key: const ValueKey<String>(
+                                      'focus-setup-back',
+                                    ),
+                                    tooltip: 'Back to Home',
+                                    onPressed: () => context.go('/home'),
+                                    icon: const Icon(
+                                      Icons.arrow_back_rounded,
+                                    ),
+                                    color: FocusOraColors.textPrimary,
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      'Start Focus',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: FocusOraColors.textPrimary,
+                                        fontFamily: 'Inter',
+                                        fontSize: 16 * scale,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Settings',
+                                    onPressed: () => context.go('/settings'),
+                                    icon: const Icon(Icons.more_vert_rounded),
+                                    color: FocusOraColors.textPrimary,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(height: 14 * scale),
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: _FocusModeChoice(
+                                    key: const ValueKey<String>(
+                                      'focus-setup-mode-pomodoro',
+                                    ),
+                                    icon: Icons.timer_outlined,
+                                    label: 'Pomodoro',
+                                    selected:
+                                        selectedMode == FocusMode.pomodoro,
+                                    onTap: () =>
+                                        _selectMode(FocusMode.pomodoro),
+                                  ),
+                                ),
+                                SizedBox(width: 7 * scale),
+                                Expanded(
+                                  child: _FocusModeChoice(
+                                    key: const ValueKey<String>(
+                                      'focus-setup-mode-timer',
+                                    ),
+                                    icon: Icons.hourglass_bottom_rounded,
+                                    label: 'Timer',
+                                    selected: selectedMode == FocusMode.custom,
+                                    onTap: () =>
+                                        _selectMode(FocusMode.custom),
+                                  ),
+                                ),
+                                SizedBox(width: 7 * scale),
+                                Expanded(
+                                  child: _FocusModeChoice(
+                                    key: const ValueKey<String>(
+                                      'focus-setup-mode-stopwatch',
+                                    ),
+                                    icon: Icons.timer_outlined,
+                                    label: 'Stopwatch',
+                                    selected:
+                                        selectedMode == FocusMode.stopwatch,
+                                    onTap: () =>
+                                        _selectMode(FocusMode.stopwatch),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: verticalGap),
+                            Center(
+                              child: InkWell(
+                                key: const ValueKey<String>(
+                                  'focus-setup-custom-timer',
+                                ),
+                                borderRadius: BorderRadius.circular(18),
+                                onTap: selectedMode == FocusMode.custom
+                                    ? _chooseCustomDuration
+                                    : null,
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 12 * scale,
+                                    vertical: 6 * scale,
+                                  ),
+                                  child: FocusOraDigitalTimer(
+                                    value: timerValue,
+                                    fontSize: 54 * scale,
+                                    label: 'Selected focus duration',
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(height: 7 * scale),
+                            Text(
+                              _modeTitle(selectedMode),
+                              key: const ValueKey<String>(
+                                'focus-setup-session-label',
+                              ),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: FocusOraColors.textPrimary,
                                 fontFamily: 'Inter',
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
+                                fontSize: 13 * scale,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: .1,
                               ),
                             ),
-                          ),
-                          IconButton(
-                            tooltip: 'Settings',
-                            onPressed: () => context.go('/settings'),
-                            icon: const Icon(Icons.more_vert_rounded),
-                            color: FocusOraColors.textPrimary,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: _FocusModeChoice(
-                              icon: Icons.timer_outlined,
-                              label: 'Focus',
-                              selected: selectedMode == FocusMode.pomodoro,
-                              onTap: () => _selectMode(FocusMode.pomodoro),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _FocusModeChoice(
-                              icon: Icons.menu_book_rounded,
-                              label: 'Study',
-                              selected: selectedMode == FocusMode.deepFocus,
-                              onTap: () => _selectMode(FocusMode.deepFocus),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _FocusModeChoice(
-                              icon: Icons.auto_awesome_rounded,
-                              label: 'Productivity',
-                              selected: selectedMode == FocusMode.custom,
-                              onTap: () => _selectMode(FocusMode.custom),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 38),
-                      FocusOraReferencePanel(
-                        radius: 28,
-                        padding: const EdgeInsets.fromLTRB(8, 18, 8, 17),
-                        fill: const Color(0x50130A2C),
-                        borderColor: const Color(0x16C5A2FF),
-                        child: Column(
-                          children: <Widget>[
-                            const Icon(
-                              Icons.auto_awesome_rounded,
-                              color: Color(0xFFD7B8FF),
-                              size: 21,
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: <Widget>[
-                                _DurationAdjustButton(
-                                  key: const ValueKey<String>(
-                                    'focus-setup-decrease',
-                                  ),
-                                  icon: Icons.remove_rounded,
-                                  tooltip: 'Decrease by 5 minutes',
-                                  onTap: () => _adjustDuration(-5),
+                            SizedBox(height: 17 * scale),
+                            Center(
+                              child: FocusOraReferencePanel(
+                                radius: 22 * scale,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 17 * scale,
+                                  vertical: 10 * scale,
                                 ),
-                                const SizedBox(width: 9),
-                                Expanded(
-                                  child: FocusOraDigitalTimer(
-                                    value: _formatTime(selectedMinutes),
-                                    fontSize: 51,
-                                    label: 'Selected focus duration',
-                                  ),
+                                fill: const Color(0xB916102A),
+                                borderColor: const Color(0x45C89BFF),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    Icon(
+                                      Icons.auto_awesome_rounded,
+                                      color: const Color(0xFFE9D5FF),
+                                      size: 14 * scale,
+                                    ),
+                                    SizedBox(width: 7 * scale),
+                                    Text(
+                                      'Stay focused!',
+                                      style: TextStyle(
+                                        color: const Color(0xFFE6D9FF),
+                                        fontFamily: 'Inter',
+                                        fontSize: 11 * scale,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 9),
-                                _DurationAdjustButton(
-                                  key: const ValueKey<String>(
-                                    'focus-setup-increase',
-                                  ),
-                                  icon: Icons.add_rounded,
-                                  tooltip: 'Increase by 5 minutes',
-                                  onTap: () => _adjustDuration(5),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              '${_modeTitle(selectedMode)} Session',
-                              key: const ValueKey<String>(
-                                'focus-setup-session-label',
-                              ),
-                              style: const TextStyle(
-                                color: FocusOraColors.textSecondary,
-                                fontFamily: 'Inter',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 17),
-                      FocusOraReferencePanel(
-                        radius: 17,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 15,
-                          vertical: 13,
-                        ),
-                        fill: const Color(0xC8110B26),
-                        child: Row(
-                          children: <Widget>[
-                            const Icon(
-                              Icons.tune_rounded,
-                              color: Color(0xFFD6B3FF),
-                              size: 18,
+                            SizedBox(height: 17 * scale),
+                            FocusOraReferenceButton(
+                              key: const ValueKey<String>('focus-setup-start'),
+                              label: _starting ? 'Starting…' : 'Start',
+                              onPressed: _starting ? null : _startFocus,
+                              height: 48 * scale,
                             ),
-                            const SizedBox(width: 10),
-                            const Expanded(
-                              child: Text(
-                                'Custom Timer',
+                            SizedBox(height: constraints.maxHeight * .075),
+                            FocusOraReferencePanel(
+                              radius: 20 * scale,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 6 * scale,
+                                vertical: 10 * scale,
+                              ),
+                              fill: const Color(0xB916102A),
+                              borderColor: const Color(0x38C89BFF),
+                              child: Row(
+                                children: <Widget>[
+                                  Expanded(
+                                    child: _FocusSetupShortcut(
+                                      icon: Icons.repeat_rounded,
+                                      label: 'Repeat All',
+                                      onTap: _showRepeatUnavailable,
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 1,
+                                    height: 36 * scale,
+                                    color: Colors.white.withAlpha(28),
+                                  ),
+                                  Expanded(
+                                    child: _FocusSetupShortcut(
+                                      icon: Icons.notifications_active_outlined,
+                                      label: 'Reminder',
+                                      onTap: () => context.go('/settings'),
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 1,
+                                    height: 36 * scale,
+                                    color: Colors.white.withAlpha(28),
+                                  ),
+                                  Expanded(
+                                    child: _FocusSetupShortcut(
+                                      icon: Icons.volume_up_rounded,
+                                      label: 'Sound Chimes',
+                                      onTap: _showChimesUnavailable,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (session.persistenceError != null) ...<Widget>[
+                              SizedBox(height: 12 * scale),
+                              Text(
+                                session.persistenceError!,
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: FocusOraColors.textPrimary,
-                                  fontFamily: 'Inter',
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
+                                  color: FocusOraColors.accent,
+                                  fontSize: 11 * scale,
                                 ),
                               ),
-                            ),
-                            TextButton(
-                              key: const ValueKey<String>(
-                                'focus-setup-custom-timer',
-                              ),
-                              onPressed: _chooseCustomDuration,
-                              style: TextButton.styleFrom(
-                                foregroundColor: const Color(0xFFD6B3FF),
-                              ),
-                              child: const Text('Set'),
-                            ),
+                            ],
                           ],
                         ),
                       ),
-                      const SizedBox(height: 19),
-                      FocusOraReferenceButton(
-                        key: const ValueKey<String>('focus-setup-start'),
-                        label: _starting ? 'Starting…' : 'Start',
-                        onPressed: _starting ? null : _startFocus,
-                        height: 51,
-                      ),
-                      const SizedBox(height: 21),
-                      const Text(
-                        'QUICK PRESETS',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: FocusOraColors.textSecondary,
-                          fontFamily: 'Inter',
-                          fontSize: 9,
-                          letterSpacing: 1.2,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 9),
-                      Row(
-                        children: <Widget>[
-                          for (final minutes in <int>[15, 30, 45]) ...<Widget>[
-                            if (minutes != 15) const SizedBox(width: 9),
-                            Expanded(
-                              child: _DurationPreset(
-                                minutes: minutes,
-                                selected: selectedMode == FocusMode.custom &&
-                                    selectedMinutes == minutes,
-                                onTap: () => _setPreset(minutes),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      if (session.persistenceError != null) ...<Widget>[
-                        const SizedBox(height: 14),
-                        Text(
-                          session.persistenceError!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: FocusOraColors.accent,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ),
         ],
@@ -354,6 +419,7 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
 
 class _FocusModeChoice extends StatelessWidget {
   const _FocusModeChoice({
+    super.key,
     required this.icon,
     required this.label,
     required this.selected,
@@ -374,7 +440,7 @@ class _FocusModeChoice extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          height: 67,
+          height: 58,
           decoration: BoxDecoration(
             color: selected
                 ? const Color(0xE96B21D7)
@@ -415,76 +481,51 @@ class _FocusModeChoice extends StatelessWidget {
   }
 }
 
-class _DurationAdjustButton extends StatelessWidget {
-  const _DurationAdjustButton({
-    super.key,
+class _FocusSetupShortcut extends StatelessWidget {
+  const _FocusSetupShortcut({
     required this.icon,
-    required this.tooltip,
+    required this.label,
     required this.onTap,
   });
 
   final IconData icon;
-  final String tooltip;
+  final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return IconButton.filledTonal(
-      onPressed: onTap,
-      tooltip: tooltip,
-      style: IconButton.styleFrom(
-        backgroundColor: const Color(0xB92A164A),
-        foregroundColor: Colors.white,
-        minimumSize: const Size(38, 38),
-        maximumSize: const Size(38, 38),
-      ),
-      icon: Icon(icon, size: 19),
-    );
-  }
-}
-
-class _DurationPreset extends StatelessWidget {
-  const _DurationPreset({
-    required this.minutes,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final int minutes;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return FocusOraReferencePanel(
-      radius: 14,
-      padding: EdgeInsets.zero,
-      fill: selected ? const Color(0xD25D1AB9) : const Color(0xB9140D29),
-      borderColor: selected
-          ? const Color(0xFFD6B3FF)
-          : const Color(0x398F72B9),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: SizedBox(
-          height: 48,
-          child: Center(
-            child: Text(
-              '$minutes min',
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(15),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(
+              icon,
+              color: const Color(0xFFE9D5FF),
+              size: 19,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
               style: const TextStyle(
-                color: Colors.white,
+                color: FocusOraColors.textPrimary,
                 fontFamily: 'Inter',
-                fontSize: 11,
+                fontSize: 9,
                 fontWeight: FontWeight.w600,
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
-
 
 class _FocusSetupCustomDurationDialog extends StatefulWidget {
   const _FocusSetupCustomDurationDialog({required this.initialMinutes});

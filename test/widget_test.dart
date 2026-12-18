@@ -577,8 +577,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>('focus-setup-start')), findsOneWidget);
-    expect(find.text('Study'), findsOneWidget);
-    expect(find.text('Productivity'), findsOneWidget);
+    expect(find.text('Pomodoro'), findsOneWidget);
+    expect(find.text('Timer'), findsOneWidget);
+    expect(find.text('Stopwatch'), findsOneWidget);
+    expect(find.text('Repeat All'), findsOneWidget);
+    expect(find.text('Sound Chimes'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -755,7 +758,7 @@ void main() {
       ).data,
       '25:00',
     );
-    await tester.tap(find.text('Productivity'));
+    await tester.tap(find.text('Timer'));
     await tester.pumpAndSettle();
     expect(
       tester.widget<Text>(
@@ -790,7 +793,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Productivity'));
+    await tester.tap(find.text('Timer'));
     await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(const ValueKey<String>('focus-setup-custom-timer')),
@@ -806,6 +809,30 @@ void main() {
       ).data,
       '45:00',
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Focus Setup stopwatch mode uses count-up start action',
+      (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: FocusOraApp(initialLocation: '/focus-setup'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('focus-setup-mode-stopwatch')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<Text>(
+        find.byKey(const ValueKey<String>('focusora-reference-digital-timer')),
+      ).data,
+      '00:00',
+    );
+    expect(find.text('Stopwatch'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
