@@ -8,6 +8,7 @@ import '../../../core/widgets/focusora_reference_ui.dart';
 import '../../../core/widgets/focusora_bottom_navigation.dart';
 import '../../analytics/application/focus_analytics_provider.dart';
 import '../../focus/application/focus_session_controller.dart';
+import '../../focus/application/focus_session_durations.dart';
 import '../../focus/application/focus_session_notification_service.dart';
 import '../../focus/domain/focus_session_repository.dart';
 import '../../tasks/domain/focus_task.dart';
@@ -121,6 +122,10 @@ class DashboardPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final analytics = ref.watch(focusAnalyticsProvider);
     final dailyGoal = ref.watch(dailyFocusGoalMinutesProvider);
+    final durations = ref.watch(focusSessionDurationsProvider).maybeWhen(
+          data: (value) => value,
+          orElse: () => defaultFocusSessionDurations,
+        );
     final tasksAsync = ref.watch(todayFocusTasksProvider);
     final session = ref.watch(focusSessionProvider);
     final storageWarning = ref.watch(storageWarningProvider);
@@ -151,10 +156,10 @@ class DashboardPage extends ConsumerWidget {
         ? session.mode.isCountdown
             ? session.remainingSeconds
             : session.elapsedSeconds
-        : FocusMode.pomodoro.defaultDurationSeconds;
+        : durations.pomodoroMinutes * 60;
     final timerValue = _formatTimer(timerSeconds);
     final timerStatus = !hasActiveSession
-        ? 'Pomodoro · 25 min'
+        ? 'Pomodoro · ${durations.pomodoroMinutes} min'
         : session.isRunning
             ? 'Focus in progress'
             : 'Session paused';

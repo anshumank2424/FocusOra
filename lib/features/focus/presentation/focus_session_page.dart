@@ -13,6 +13,7 @@ import '../../../ui/widgets/scene_layout.dart';
 import '../../tasks/domain/focus_task.dart';
 import '../../tasks/domain/focus_task_repository.dart';
 import '../application/focus_session_controller.dart';
+import '../application/focus_session_durations.dart';
 import '../application/focus_session_notification_service.dart';
 import '../domain/focus_session_repository.dart';
 
@@ -329,6 +330,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     required FocusSessionState session,
     required int displayedSeconds,
     required double progress,
+    required int shortBreakMinutes,
     required bool hasSession,
     required String? visibleStorageWarning,
     required List<FocusTask> tasks,
@@ -365,6 +367,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                 context: context,
                 session: session,
                 displayedSeconds: displayedSeconds,
+                shortBreakMinutes: shortBreakMinutes,
                 hasSession: hasSession,
                 visibleStorageWarning: visibleStorageWarning,
                 tasks: tasks,
@@ -381,6 +384,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     required BuildContext context,
     required FocusSessionState session,
     required int displayedSeconds,
+    required int shortBreakMinutes,
     required bool hasSession,
     required String? visibleStorageWarning,
     required List<FocusTask> tasks,
@@ -606,7 +610,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                       ),
                       SizedBox(height: 2),
                       Text(
-                        'Short Break · 5 min',
+                        'Short Break · $shortBreakMinutes min',
                         style: TextStyle(
                           color: FocusOraColors.textPrimary,
                           fontFamily: 'Inter',
@@ -660,6 +664,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     required FocusSessionState session,
     required int displayedSeconds,
     required double progress,
+    required int shortBreakMinutes,
     required bool hasSession,
     required String? visibleStorageWarning,
     required List<FocusTask> tasks,
@@ -935,7 +940,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                                 ),
                                 SizedBox(height: 2 * scale),
                                 Text(
-                                  'Short Break · 5 min',
+                                  'Short Break · $shortBreakMinutes min',
                                   style: TextStyle(
                                     color: FocusOraColors.textPrimary,
                                     fontSize: 11 * scale,
@@ -968,6 +973,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     required FocusSessionState session,
     required int displayedSeconds,
     required double progress,
+    required int pomodoroMinutes,
     required bool hasSession,
     required String? visibleStorageWarning,
     required List<FocusTask> tasks,
@@ -1276,7 +1282,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                                       ),
                                       SizedBox(height: 2 * scale),
                                       Text(
-                                        'Pomodoro · 25 min',
+                                        'Pomodoro · $pomodoroMinutes min',
                                         style: TextStyle(
                                           color:
                                               FocusOraColors.textPrimary,
@@ -1312,6 +1318,10 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(focusSessionProvider);
+    final durations = ref.watch(focusSessionDurationsProvider).maybeWhen(
+          data: (value) => value,
+          orElse: () => defaultFocusSessionDurations,
+        );
     final tasksAsync = ref.watch(todayFocusTasksProvider);
     final tasks = tasksAsync.maybeWhen(
       data: (items) => items,
@@ -1363,6 +1373,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
               session: session,
               displayedSeconds: displayedSeconds,
               progress: progress,
+              pomodoroMinutes: durations.pomodoroMinutes,
               hasSession: hasSession,
               visibleStorageWarning: visibleStorageWarning,
               tasks: tasks,
@@ -1378,6 +1389,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                   session: session,
                   displayedSeconds: displayedSeconds,
                   progress: progress,
+                  shortBreakMinutes: durations.shortBreakMinutes,
                   hasSession: hasSession,
                   visibleStorageWarning: visibleStorageWarning,
                   tasks: tasks,
