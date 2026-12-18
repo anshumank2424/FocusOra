@@ -595,12 +595,12 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                   size: 20,
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(
+                      const Text(
                         'Next:',
                         style: TextStyle(
                           color: FocusOraColors.textSecondary,
