@@ -7,7 +7,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focusora_brand_lockup.dart';
-import '../../../core/widgets/focusora_reference_ui.dart' show FocusOraDigitalTimer;
+import '../../../core/widgets/focusora_reference_ui.dart'
+    show FocusOraDigitalTimer, FocusOraReferenceButton;
 import 'focus_clock_components.dart';
 import '../../../ui/widgets/scene_layout.dart';
 import '../../tasks/domain/focus_task.dart';
@@ -1249,7 +1250,9 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                               ),
                             ),
                           ],
-                          const Spacer(),
+                          SizedBox(
+                            height: constraints.maxHeight * .075,
+                          ),
                           FocusGlass(
                             radius: 19 * scale,
                             padding: EdgeInsets.symmetric(
