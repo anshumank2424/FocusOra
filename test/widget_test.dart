@@ -626,11 +626,13 @@ void main() {
     expect(find.byKey(const ValueKey<String>('dashboard-home-timer')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('daily-focus-goal-progress')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-reference-progress')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-tasks-preview')), findsOneWidget);
+    expect(find.text('Your Productivity'), findsOneWidget);
     expect(find.text('XP'), findsOneWidget);
-    expect(find.text('Streak'), findsOneWidget);
-    expect(find.text('Sessions'), findsOneWidget);
-    expect(find.text('Quick Start'), findsNothing);
-    expect(find.text('Today’s Tasks'), findsNothing);
+    expect(find.text('Day Streak'), findsOneWidget);
+    expect(find.text('Focus Time'), findsOneWidget);
+    expect(find.text('Quick Start'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-tasks-preview')), findsOneWidget);
 
     final homeTab = find.descendant(
       of: find.byKey(const ValueKey<String>('focusora-bottom-navigation')),
