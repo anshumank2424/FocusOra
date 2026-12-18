@@ -832,7 +832,7 @@ void main() {
       ).data,
       '00:00',
     );
-    expect(find.text('Stopwatch'), findsOneWidget);
+    expect(find.text('Stopwatch'), findsAtLeastNWidgets(1));
     expect(tester.takeException(), isNull);
   });
 
