@@ -246,6 +246,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     final selected = await showModalBottomSheet<FocusMode>(
       context: context,
       useSafeArea: true,
+      isScrollControlled: true,
       backgroundColor: FocusOraColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
@@ -280,10 +281,15 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
 
         return SafeArea(
           top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * .85,
+            ),
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Center(
@@ -331,7 +337,9 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                     onTap: () => Navigator.of(sheetContext).pop(option.mode),
                   );
                 }),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         );
@@ -404,6 +412,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     final selected = await showModalBottomSheet<int>(
       context: context,
       useSafeArea: true,
+      isScrollControlled: true,
       backgroundColor: FocusOraColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
@@ -411,10 +420,15 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
       builder: (sheetContext) {
         return SafeArea(
           top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * .85,
+            ),
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Center(
@@ -469,7 +483,9 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                   icon: const Icon(Icons.tune_rounded),
                   label: const Text('Custom duration'),
                 ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         );
@@ -1272,10 +1288,16 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                     ),
                     SizedBox(height: 5 * scale),
                     Expanded(
-                      child: Row(
+                      child: SingleChildScrollView(
+                        physics: const ClampingScrollPhysics(),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Row(
                         children: <Widget>[
                           Expanded(
                             child: Column(
+                              mainAxisSize: MainAxisSize.min,
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: <Widget>[
@@ -1490,7 +1512,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                           ),
                         ],
                       ),
-                    ),
+
                     const FocusSessionNotificationHint(),
                     SizedBox(height: 6 * scale),
                     FocusGlass(
@@ -1538,6 +1560,10 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                             size: 18 * scale,
                           ),
                         ],
+                      ),
+                    ),
+                          ],
+                        ),
                       ),
                     ),
                   ],

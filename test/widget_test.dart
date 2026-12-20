@@ -785,8 +785,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('active-focus-mode-pill')));
     await tester.pumpAndSettle();
     expect(find.text('Choose focus mode'), findsOneWidget);
-    expect(find.text('Pomodoro'), findsOneWidget);
-    expect(find.text('Deep Focus'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('focus-mode-option-pomodoro')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('focus-mode-option-deepFocus')), findsOneWidget);
     expect(find.text('Stopwatch'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('focus-mode-option-pomodoro')));
     await tester.pumpAndSettle();
@@ -1192,6 +1192,42 @@ void main() {
       '00:00',
     );
     expect(find.text('Stopwatch'), findsAtLeastNWidgets(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Focus pickers remain scrollable on compact landscape at 2x text', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(568, 320);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    tester.view.viewPadding = const FakeViewPadding(top: 12, bottom: 12);
+    addTearDown(() {
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+      tester.view.reset();
+    });
+
+    await tester.pumpWidget(
+      const ProviderScope(child: FocusOraApp(initialLocation: '/focus')),
+    );
+    await tester.pumpAndSettle();
+
+    final modePill = find.byKey(const ValueKey<String>('active-focus-mode-pill'));
+    expect(modePill, findsOneWidget);
+    await tester.tap(modePill);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Choose focus mode'), findsOneWidget);
+    final customMode = find.byKey(const ValueKey<String>('focus-mode-option-custom'));
+    await tester.ensureVisible(customMode);
+    await tester.tap(customMode);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Choose duration'), findsOneWidget);
+    final customDuration = find.byKey(const ValueKey<String>('focus-duration-custom'));
+    await tester.ensureVisible(customDuration);
+    await tester.tap(customDuration);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('focus-duration-custom-input')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

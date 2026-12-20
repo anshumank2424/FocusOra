@@ -21,6 +21,7 @@ void main() {
   ];
   const viewports = <_ViewportCase>[
     (name: 'small phone', width: 320, height: 568),
+    (name: 'compact phone', width: 360, height: 740),
     (name: 'normal phone', width: 411, height: 891),
     (name: 'tablet', width: 800, height: 1280),
   ];
