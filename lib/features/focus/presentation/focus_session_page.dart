@@ -274,7 +274,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                   final isSelected = session.mode == option.mode;
                   return ListTile(
                     key: ValueKey<String>(
-                      'focus-mode-option-\${option.mode.name}',
+                      'focus-mode-option-' + option.mode.name + '',
                     ),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 6),
                     leading: Icon(
