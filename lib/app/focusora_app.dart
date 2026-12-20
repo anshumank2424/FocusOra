@@ -152,9 +152,6 @@ class _FocusOraAppState extends ConsumerState<FocusOraApp> {
     return MaterialApp.router(
       title: 'FocusOra',
       debugShowCheckedModeBanner: false,
-      builder: (context, child) => BackdropGroup(
-        child: child ?? const SizedBox.shrink(),
-      ),
       theme: FocusOraTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routerConfig: _router,

@@ -468,13 +468,6 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Your Productivity'), findsOneWidget);
-    expect(
-      find.ancestor(
-        of: find.byKey(const ValueKey<String>('daily-focus-goal-progress')),
-        matching: find.byType(BackdropGroup),
-      ),
-      findsOneWidget,
-    );
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 320));
     await tester.pump();
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -320));
@@ -1228,6 +1221,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey<String>('focus-duration-custom-input')), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
