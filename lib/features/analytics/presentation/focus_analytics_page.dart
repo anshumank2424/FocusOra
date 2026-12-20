@@ -97,9 +97,6 @@ class _FocusAnalyticsPageState extends ConsumerState<FocusAnalyticsPage> {
                 }
 
                 final previous = selected.previousFocusSeconds;
-                final averageSessionSeconds = selected.completedSessions == 0
-                    ? 0
-                    : selected.focusSeconds ~/ selected.completedSessions;
                 final delta = FocusAnalyticsCalculator.percentChange(
                   selected.focusSeconds,
                   previous,
@@ -160,37 +157,24 @@ class _FocusAnalyticsPageState extends ConsumerState<FocusAnalyticsPage> {
                         Expanded(
                           child: _KeyStatCard(
                             key: const ValueKey<String>(
-                              'analytics-stat-completed',
+                              'analytics-stat-sessions',
                             ),
-                            icon: Icons.check_circle_rounded,
-                            iconColor: FocusOraColors.success,
-                            title: 'Completed',
+                            icon: Icons.calendar_month_rounded,
+                            iconColor: const Color(0xFFB58BFF),
+                            title: 'Sessions',
                             value: selected.completedSessions.toString(),
-                            detail: 'sessions',
+                            detail: 'completed',
                           ),
                         ),
-                        const SizedBox(width: 7),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: _KeyStatCard(
-                            key: const ValueKey<String>('analytics-stat-streak'),
-                            icon: Icons.local_fire_department_rounded,
-                            iconColor: const Color(0xFFFF8A50),
-                            title: 'Day Streak',
-                            value: summary.currentStreakDays.toString(),
-                            detail: 'days',
-                          ),
-                        ),
-                        const SizedBox(width: 7),
-                        Expanded(
-                          child: _KeyStatCard(
-                            key: const ValueKey<String>(
-                              'analytics-stat-average-session',
-                            ),
-                            icon: Icons.timer_rounded,
-                            iconColor: const Color(0xFFC79AFF),
-                            title: 'Avg. Session',
-                            value: _formatDuration(averageSessionSeconds),
-                            detail: 'per session',
+                            key: const ValueKey<String>('analytics-stat-xp'),
+                            icon: Icons.star_rounded,
+                            iconColor: const Color(0xFFFFC64B),
+                            title: 'XP',
+                            value: selected.xpEarned.toString(),
+                            detail: 'earned this period',
                           ),
                         ),
                       ],

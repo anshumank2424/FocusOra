@@ -884,15 +884,11 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.byKey(const ValueKey<String>('analytics-stat-completed')),
+      find.byKey(const ValueKey<String>('analytics-stat-sessions')),
       findsOneWidget,
     );
     expect(
-      find.byKey(const ValueKey<String>('analytics-stat-streak')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey<String>('analytics-stat-average-session')),
+      find.byKey(const ValueKey<String>('analytics-stat-xp')),
       findsOneWidget,
     );
 
