@@ -33,10 +33,13 @@ void main() {
     );
 
     expect(find.text('Current target · 6h / day'), findsOneWidget);
-
-    await tester.tap(
-      find.byKey(const ValueKey<String>('settings-edit-daily-goal')),
+    final editGoal = find.byKey(
+      const ValueKey<String>('settings-edit-daily-goal'),
     );
+    await tester.ensureVisible(editGoal);
+    await tester.pumpAndSettle();
+
+    await tester.tap(editGoal);
     await tester.pumpAndSettle();
 
     final slider = tester.widget<Slider>(

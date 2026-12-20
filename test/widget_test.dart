@@ -599,6 +599,11 @@ void main() {
     expect(find.text('Chime'), findsOneWidget);
     expect(find.text('Rain'), findsOneWidget);
     expect(find.text('Lo-Fi Beats'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('NOTIFICATION TOGGLES'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('NOTIFICATION TOGGLES'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('settings-pomodoro-duration-slider')),
