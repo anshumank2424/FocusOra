@@ -694,6 +694,9 @@ void main() {
   testWidgets(
     'Task tiles show only fully completed linked Pomodoros',
     (tester) async {
+      SharedPreferences.setMockInitialValues(
+        <String, Object>{'focusora_pomodoro_minutes_v1': 50},
+      );
       final repository = InMemoryFocusSessionRepository();
       final now = DateTime.now();
       final nowUtc = now.toUtc();
@@ -755,7 +758,7 @@ void main() {
         find.byKey(ValueKey<String>('focus-task-pomodoro-count-$taskId')),
         findsOneWidget,
       );
-      expect(find.text('1/2 Pomodoros · 50m'), findsOneWidget);
+      expect(find.text('1/1 Pomodoro · 50m'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

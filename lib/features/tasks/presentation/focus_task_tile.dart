@@ -8,6 +8,7 @@ class FocusTaskTile extends StatelessWidget {
     super.key,
     required this.task,
     this.completedPomodoros = 0,
+    this.pomodoroDurationMinutes = 25,
     required this.onToggle,
     required this.onEdit,
     required this.onDelete,
@@ -15,12 +16,17 @@ class FocusTaskTile extends StatelessWidget {
 
   final FocusTask task;
   final int completedPomodoros;
+  final int pomodoroDurationMinutes;
   final ValueChanged<bool> onToggle;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
-  int get _pomodoroCount =>
-      ((task.estimatedMinutes + 24) ~/ 25).clamp(1, 24);
+  int get _pomodoroCount {
+    final duration = pomodoroDurationMinutes.clamp(1, 60).toInt();
+    return ((task.estimatedMinutes + duration - 1) ~/ duration)
+        .clamp(1, 120)
+        .toInt();
+  }
 
   String get _detailLabel {
     final pomodoroLabel = _pomodoroCount == 1 ? 'Pomodoro' : 'Pomodoros';
