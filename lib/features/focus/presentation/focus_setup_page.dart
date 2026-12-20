@@ -107,17 +107,34 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
     );
   }
 
-  void _showChimesUnavailable() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Chime playback is not available in this build yet.'),
-      ),
-    );
+  Future<void> _toggleSoundChimes() async {
+    final current = ref.read(focusSessionEndAlertStyleProvider);
+    final next = current.hasSound
+        ? current.hasVibration
+            ? FocusSessionEndAlertStyle.vibrationOnly
+            : FocusSessionEndAlertStyle.silent
+        : current.hasVibration
+            ? FocusSessionEndAlertStyle.soundAndVibration
+            : FocusSessionEndAlertStyle.soundOnly;
+
+    try {
+      await ref.read(focusSessionEndAlertStyleProvider.notifier).select(next);
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not update session chime preference: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save the sound preference.'),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(focusSessionProvider);
+    final endAlertStyle = ref.watch(focusSessionEndAlertStyleProvider);
     final configuredDurations = ref.watch(focusSessionDurationsProvider)
         .maybeWhen(
       data: (value) => value,
@@ -389,9 +406,13 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
                                   ),
                                   Expanded(
                                     child: _FocusSetupShortcut(
+                                      key: const ValueKey<String>(
+                                        'focus-setup-sound-chimes',
+                                      ),
                                       icon: Icons.volume_up_rounded,
                                       label: 'Sound Chimes',
-                                      onTap: _showChimesUnavailable,
+                                      isActive: endAlertStyle.hasSound,
+                                      onTap: _toggleSoundChimes,
                                     ),
                                   ),
                                 ],
@@ -489,14 +510,17 @@ class _FocusModeChoice extends StatelessWidget {
 
 class _FocusSetupShortcut extends StatelessWidget {
   const _FocusSetupShortcut({
+    super.key,
     required this.icon,
     required this.label,
     required this.onTap,
+    this.isActive = true,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool isActive;
 
   @override
   Widget build(BuildContext context) {
@@ -510,7 +534,9 @@ class _FocusSetupShortcut extends StatelessWidget {
           children: <Widget>[
             Icon(
               icon,
-              color: const Color(0xFFE9D5FF),
+              color: isActive
+                  ? const Color(0xFFE9D5FF)
+                  : FocusOraColors.textSecondary,
               size: 19,
             ),
             const SizedBox(height: 6),
@@ -519,8 +545,10 @@ class _FocusSetupShortcut extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: FocusOraColors.textPrimary,
+              style: TextStyle(
+                color: isActive
+                    ? FocusOraColors.textPrimary
+                    : FocusOraColors.textSecondary,
                 fontFamily: 'Inter',
                 fontSize: 9,
                 fontWeight: FontWeight.w600,

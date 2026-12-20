@@ -884,6 +884,36 @@ void main() {
     expect(find.byKey(const ValueKey<String>('focusora-home-dashboard')), findsOneWidget);
   });
 
+  testWidgets(
+    'Focus Setup Sound Chimes toggles the saved session alert sound',
+    (tester) async {
+      final service = NoopFocusSessionNotificationService();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            focusSessionNotificationServiceProvider.overrideWithValue(service),
+          ],
+          child: const FocusOraApp(initialLocation: '/focus-setup'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(service.endAlertStyle, FocusSessionEndAlertStyle.defaultStyle);
+      final soundShortcut = find.byKey(
+        const ValueKey<String>('focus-setup-sound-chimes'),
+      );
+      await tester.ensureVisible(soundShortcut);
+      await tester.tap(soundShortcut);
+      await tester.pumpAndSettle();
+      expect(service.endAlertStyle, FocusSessionEndAlertStyle.vibrationOnly);
+
+      await tester.tap(soundShortcut);
+      await tester.pumpAndSettle();
+      expect(service.endAlertStyle, FocusSessionEndAlertStyle.defaultStyle);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Focus Setup accepts a custom focus duration', (tester) async {
     await tester.pumpWidget(
       const ProviderScope(
