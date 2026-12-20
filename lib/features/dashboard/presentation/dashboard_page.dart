@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focusora_brand_lockup.dart';
 import '../../../core/widgets/focusora_reference_ui.dart';
-import '../../../core/widgets/focusora_bottom_navigation.dart';
 import '../../analytics/application/focus_analytics_provider.dart';
 import '../../analytics/domain/focus_analytics.dart' show FocusAnalyticsSummary;
 import '../../focus/application/focus_session_controller.dart';
