@@ -122,26 +122,6 @@ class DashboardPage extends ConsumerWidget {
     context.go('/focus');
   }
 
-  Future<void> _toggleHomeTimer(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
-    final session = ref.read(focusSessionProvider);
-    final hasActiveSession =
-        session.sessionStartedAtUtc != null && !session.isComplete;
-    if (!hasActiveSession) {
-      context.go('/focus-setup');
-      return;
-    }
-    if (session.isRunning) {
-      await ref.read(focusSessionProvider.notifier).pause();
-      return;
-    }
-    await startFocusSessionWithNotificationPermission(context, ref);
-    if (!context.mounted) return;
-    context.go('/focus');
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final analytics = ref.watch(focusAnalyticsProvider);
@@ -386,7 +366,7 @@ class DashboardPage extends ConsumerWidget {
               key: const ValueKey<String>('quick-start-pomodoro'),
               icon: Icons.timer_outlined,
               title: 'Pomodoro',
-              subtitle: '\${durations.pomodoroMinutes} min',
+              subtitle: '${durations.pomodoroMinutes} min',
               accent: const Color(0xFFF43F5E),
               iconFill: const Color(0x4DF43F5E),
               scale: scale,
@@ -477,9 +457,9 @@ class DashboardPage extends ConsumerWidget {
               Expanded(flex: 5, child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('\${completedMinutes}m', style: TextStyle(color: Colors.white, fontFamily: 'Inter', fontSize: 28 * scale, height: 1, fontWeight: FontWeight.w700)),
+                  Text('${completedMinutes}m', style: TextStyle(color: Colors.white, fontFamily: 'Inter', fontSize: 28 * scale, height: 1, fontWeight: FontWeight.w700)),
                   SizedBox(height: 4 * scale),
-                  Text('of \${_formatFocusTime(goalMinutes * 60)} daily goal', style: TextStyle(color: Colors.white70, fontFamily: 'Inter', fontSize: 10 * scale)),
+                  Text('of ${_formatFocusTime(goalMinutes * 60)} daily goal', style: TextStyle(color: Colors.white70, fontFamily: 'Inter', fontSize: 10 * scale)),
                 ],
               )),
               SizedBox(width: 10 * scale),
@@ -597,7 +577,7 @@ class DashboardPage extends ConsumerWidget {
                         width: 32 * scale,
                         height: 38 * scale,
                         child: Checkbox(
-                          key: ValueKey<String>('home-task-checkbox-\${activeTasks[index].id}'),
+                          key: ValueKey<String>('home-task-checkbox-${activeTasks[index].id}'),
                           value: false,
                           onChanged: (value) {
                             if (value != null) _toggleTask(context, ref, activeTasks[index], value);
@@ -613,7 +593,7 @@ class DashboardPage extends ConsumerWidget {
                       SizedBox(width: 7 * scale),
                       Expanded(
                         child: InkWell(
-                          key: ValueKey<String>('home-task-open-\${activeTasks[index].id}'),
+                          key: ValueKey<String>('home-task-open-${activeTasks[index].id}'),
                           onTap: () => context.go('/tasks'),
                           borderRadius: BorderRadius.circular(8),
                           child: Padding(
@@ -630,7 +610,7 @@ class DashboardPage extends ConsumerWidget {
                         ),
                       ),
                       SizedBox(width: 8 * scale),
-                      Text('\${activeTasks[index].estimatedMinutes}m', style: TextStyle(color: Colors.white70, fontFamily: 'Inter', fontSize: 10 * scale, fontWeight: FontWeight.w700)),
+                      Text('${activeTasks[index].estimatedMinutes}m', style: TextStyle(color: Colors.white70, fontFamily: 'Inter', fontSize: 10 * scale, fontWeight: FontWeight.w700)),
                     ],
                   ),
                 ],
