@@ -109,7 +109,7 @@ class DashboardPage extends ConsumerWidget {
     final hasActiveSession =
         session.sessionStartedAtUtc != null && !session.isComplete;
     if (!hasActiveSession) {
-      context.go('/focus-setup');
+      context.go('/focus');
       return;
     }
     if (!session.isRunning) {
@@ -225,7 +225,7 @@ class DashboardPage extends ConsumerWidget {
                             SizedBox(height: 12 * scale),
                             FocusOraReferencePanel(
 
-                              blurSigma: 18,
+                              blurSigma: 14,
                               radius: 14 * scale,
                               fill: const Color(0x443A1528),
                               child: Text(
@@ -275,7 +275,7 @@ class DashboardPage extends ConsumerWidget {
           key: const ValueKey<String>('home-focus-mode-action'),
           label: 'Focus Mode',
           icon: Icons.filter_alt_rounded,
-          onTap: () => context.go('/focus-setup'),
+          onTap: () => context.go('/focus'),
         ),
         IconButton(
           key: const ValueKey<String>('home-notification-settings'),
@@ -351,7 +351,7 @@ class DashboardPage extends ConsumerWidget {
             ),
             TextButton.icon(
               key: const ValueKey<String>('home-see-all-focus-modes'),
-              onPressed: () => context.go('/focus-setup'),
+              onPressed: () => context.go('/focus'),
               iconAlignment: IconAlignment.end,
               icon: Icon(Icons.arrow_forward_rounded, size: 16 * scale),
               label: Text('See all', style: TextStyle(fontSize: 13 * scale)),
@@ -374,7 +374,7 @@ class DashboardPage extends ConsumerWidget {
               accent: const Color(0xFFF43F5E),
               iconFill: const Color(0x4DF43F5E),
               scale: scale,
-              onTap: () => context.go('/pomodoro?mode=pomodoro'),
+              onTap: () => context.go('/focus?mode=pomodoro'),
             )),
             SizedBox(width: 7 * scale),
             Expanded(child: _HomeQuickModeCard(
@@ -424,7 +424,7 @@ class DashboardPage extends ConsumerWidget {
     required List<int> sparklineValues,
   }) {
     return FocusOraReferencePanel(
-   blurSigma: 18,
+   blurSigma: 14,
       key: const ValueKey<String>('daily-focus-goal-progress'),
       radius: 23 * scale,
       padding: EdgeInsets.fromLTRB(15 * scale, 14 * scale, 15 * scale, 13 * scale),
@@ -499,7 +499,7 @@ class DashboardPage extends ConsumerWidget {
 
   Widget _buildProductivityCard(BuildContext context, double scale, FocusAnalyticsSummary? summary) {
     return FocusOraReferencePanel(
-   blurSigma: 18,
+   blurSigma: 14,
       key: const ValueKey<String>('home-reference-progress'),
       radius: 20 * scale,
       padding: EdgeInsets.fromLTRB(13 * scale, 12 * scale, 13 * scale, 13 * scale),
@@ -559,7 +559,7 @@ class DashboardPage extends ConsumerWidget {
         SizedBox(height: 8 * scale),
         FocusOraReferencePanel(
 
-          blurSigma: 18,
+          blurSigma: 14,
           key: const ValueKey<String>('home-tasks-preview'),
           radius: 22 * scale,
           padding: EdgeInsets.fromLTRB(14 * scale, 12 * scale, 14 * scale, 12 * scale),
@@ -662,7 +662,7 @@ class _HomeHeaderAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FocusOraReferencePanel(
-   blurSigma: 18,
+   blurSigma: 14,
       radius: 999,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       fill: const Color(0xA6120D29),
@@ -727,7 +727,7 @@ class _HomeHero extends StatelessWidget {
               right: 0,
               child: Center(
                 child: FocusOraReferencePanel(
-   blurSigma: 18,
+   blurSigma: 14,
                   radius: 999,
                   padding: EdgeInsets.symmetric(horizontal: 15 * scale, vertical: 7 * scale),
                   fill: const Color(0xB3090618),
@@ -838,7 +838,7 @@ class _HomeQuickModeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FocusOraReferencePanel(
-   blurSigma: 18,
+   blurSigma: 14,
       radius: 18 * scale,
       padding: EdgeInsets.zero,
       fill: const Color(0x12FFFFFF),
@@ -964,7 +964,7 @@ class _FocusOraHomeNavigation extends StatelessWidget {
 
   static const _destinations = <({String label, IconData icon, String route})>[
     (label: 'Home', icon: Icons.home_rounded, route: '/home'),
-    (label: 'Focus', icon: Icons.timer_rounded, route: '/focus-setup'),
+    (label: 'Focus', icon: Icons.timer_rounded, route: '/focus'),
     (label: 'Analytics', icon: Icons.bar_chart_rounded, route: '/analytics'),
     (label: 'Settings', icon: Icons.settings_rounded, route: '/settings'),
   ];
@@ -976,7 +976,7 @@ class _FocusOraHomeNavigation extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 7),
         child: FocusOraReferencePanel(
-   blurSigma: 18,
+   blurSigma: 14,
           key: const ValueKey<String>('focusora-bottom-navigation'),
           radius: 28,
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),

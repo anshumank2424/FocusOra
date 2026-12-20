@@ -9,7 +9,7 @@ import 'package:focusora/features/focus/application/focus_session_notification_s
 import 'package:focusora/core/widgets/focusora_horizon_visual.dart';
 import 'package:focusora/features/tasks/domain/focus_task.dart';
 import 'package:focusora/features/tasks/domain/focus_task_repository.dart';
-import 'package:focusora/features/focus/presentation/focus_clock_components.dart' show CosmicFocusBackdrop;
+import 'package:focusora/features/focus/presentation/focus_clock_components.dart' show CosmicFocusBackdrop, FocusSessionWallpaper;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _PermissionDeniedNotificationService
@@ -59,14 +59,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final focusBackground = find.byWidgetPredicate(
-      (widget) =>
-          widget is Image &&
-          widget.image is AssetImage &&
-          (widget.image as AssetImage).assetName ==
-              'assets/images/bg_focus.webp',
-    );
-    expect(focusBackground, findsOneWidget);
+    expect(find.byType(FocusSessionWallpaper), findsOneWidget);
     expect(find.byType(CosmicFocusBackdrop), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('active-focus-mode-selector')),
@@ -88,7 +81,7 @@ void main() {
       find.byKey(const ValueKey<String>('active-focus-end-session')),
       findsOneWidget,
     );
-    expect(find.text('FOCUSING FOR'), findsOneWidget);
+    expect(find.text('READY TO FOCUS'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('active-focus-mode-pill')),
       findsOneWidget,
@@ -117,6 +110,17 @@ void main() {
       find.byKey(const ValueKey<String>('active-focus-countdown')),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Legacy Focus Setup route opens the shared Focus screen', (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(child: FocusOraApp(initialLocation: '/focus-setup')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('active-focus-countdown')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('active-focus-mode-pill')), findsOneWidget);
+    expect(find.text('READY TO FOCUS'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -275,7 +279,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(
-      find.byKey(const ValueKey<String>('pomodoro-play-pause')),
+      find.byKey(const ValueKey<String>('active-focus-pause-resume')),
     );
     await tester.pumpAndSettle();
 
@@ -378,7 +382,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Home opens the reference Focus Setup flow', (tester) async {
+  testWidgets('Home opens the shared Focus screen', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
     await tester.pumpAndSettle();
 
@@ -420,11 +424,30 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Start Focus'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey<String>('focus-setup-start')),
-      findsOneWidget,
-    );
+    expect(find.text('READY TO FOCUS'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('active-focus-countdown')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('active-focus-pause-resume')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('active-focus-mode-pill')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('active-focus-pause-resume')));
+    await tester.pumpAndSettle();
+    expect(find.text('FOCUSING FOR'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('active-focus-countdown')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('active-focus-mode-pill')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Home Deep Focus Quick Start opens the shared Focus screen', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: FocusOraApp()));
+    await tester.pumpAndSettle();
+    final deepFocus = find.byKey(const ValueKey<String>('quick-start-deep-focus'));
+    await tester.ensureVisible(deepFocus);
+    await tester.tap(deepFocus);
+    await tester.pumpAndSettle();
+    expect(find.text('READY TO FOCUS'), findsOneWidget);
+    expect(find.text('Deep Work'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('active-focus-countdown')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('active-focus-mode-pill')), findsOneWidget);
+    expect(find.byType(FocusSessionWallpaper), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -446,6 +469,17 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Your Productivity'), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.byKey(const ValueKey<String>('daily-focus-goal-progress')),
+        matching: find.byType(BackdropGroup),
+      ),
+      findsOneWidget,
+    );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 320));
+    await tester.pump();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -320));
+    await tester.pump();
 
     expect(tester.takeException(), isNull);
   });
@@ -464,17 +498,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(FocusOraHorizonVisual), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey<String>('focusora-reference-digital-timer')),
-      findsOneWidget,
-    );
+    expect(find.byType(CosmicFocusBackdrop), findsOneWidget);
     expect(
       tester.widget<Semantics>(
-        find.byKey(const ValueKey<String>('pomodoro-countdown')),
+        find.byKey(const ValueKey<String>('active-focus-countdown')),
       ).properties.value,
       '25:00',
     );
+    expect(find.byKey(const ValueKey<String>('active-focus-mode-pill')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('focusora-bottom-navigation')), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -670,7 +701,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Home matches its reference structure and opens Focus Setup',
+  testWidgets('Home matches its reference structure and opens the shared Focus screen',
       (WidgetTester tester) async {
     final taskRepository = InMemoryFocusTaskRepository();
     final taskId = await taskRepository.createTask(
@@ -751,10 +782,19 @@ void main() {
     await tester.ensureVisible(primaryFocusAction);
     await tester.tap(primaryFocusAction);
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey<String>('focus-setup-start')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('active-focus-mode-pill')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('active-focus-mode-pill')));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose focus mode'), findsOneWidget);
     expect(find.text('Pomodoro'), findsOneWidget);
-    expect(find.text('Timer'), findsOneWidget);
+    expect(find.text('Deep Focus'), findsOneWidget);
     expect(find.text('Stopwatch'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('focus-mode-option-pomodoro')));
+    await tester.pumpAndSettle();
+    final options = find.byKey(const ValueKey<String>('active-focus-more-options'));
+    await tester.ensureVisible(options);
+    await tester.tap(options);
+    await tester.pumpAndSettle();
     expect(find.text('Repeat All'), findsOneWidget);
     expect(find.text('Sound Chimes'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -1022,7 +1062,7 @@ void main() {
   });
 
   testWidgets(
-    'Focus Setup Sound Chimes toggles the saved session alert sound',
+    'Shared Focus options preserve Sound Chimes behaviour',
     (tester) async {
       final service = NoopFocusSessionNotificationService();
       await tester.pumpWidget(
@@ -1034,16 +1074,17 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-
+      final moreOptions = find.byKey(const ValueKey<String>('active-focus-more-options'));
+      await tester.ensureVisible(moreOptions);
+      await tester.tap(moreOptions);
+      await tester.pumpAndSettle();
       expect(service.endAlertStyle, FocusSessionEndAlertStyle.defaultStyle);
       final soundShortcut = find.byKey(
-        const ValueKey<String>('focus-setup-sound-chimes'),
+        const ValueKey<String>('active-focus-sound-chimes'),
       );
-      await tester.ensureVisible(soundShortcut);
       await tester.tap(soundShortcut);
       await tester.pumpAndSettle();
       expect(service.endAlertStyle, FocusSessionEndAlertStyle.vibrationOnly);
-
       await tester.tap(soundShortcut);
       await tester.pumpAndSettle();
       expect(service.endAlertStyle, FocusSessionEndAlertStyle.defaultStyle);
@@ -1052,128 +1093,103 @@ void main() {
   );
 
   testWidgets(
-    'Focus Setup Repeat All toggles and persists its cycle preference',
+    'Shared Focus options preserve Repeat All behaviour',
     (tester) async {
       await tester.pumpWidget(
-        const ProviderScope(
-          child: FocusOraApp(initialLocation: '/focus-setup'),
-        ),
+        const ProviderScope(child: FocusOraApp(initialLocation: '/focus-setup')),
       );
       await tester.pumpAndSettle();
-
+      final moreOptions = find.byKey(const ValueKey<String>('active-focus-more-options'));
+      await tester.ensureVisible(moreOptions);
+      await tester.tap(moreOptions);
+      await tester.pumpAndSettle();
       final preferences = await SharedPreferences.getInstance();
       final repeatShortcut = find.byKey(
-        const ValueKey<String>('focus-setup-repeat-all'),
+        const ValueKey<String>('active-focus-repeat-all'),
       );
-      await tester.ensureVisible(repeatShortcut);
       await tester.tap(repeatShortcut);
       await tester.pumpAndSettle();
-      expect(
-        preferences.getBool('focusora_repeat_all_enabled_v1'),
-        isTrue,
-      );
-
+      expect(preferences.getBool('focusora_repeat_all_enabled_v1'), isTrue);
       await preferences.setInt('focusora_repeat_all_pomodoro_count_v1', 3);
       await tester.tap(repeatShortcut);
       await tester.pumpAndSettle();
-      expect(
-        preferences.getBool('focusora_repeat_all_enabled_v1'),
-        isFalse,
-      );
-      expect(
-        preferences.getInt('focusora_repeat_all_pomodoro_count_v1'),
-        0,
-      );
+      expect(preferences.getBool('focusora_repeat_all_enabled_v1'), isFalse);
+      expect(preferences.getInt('focusora_repeat_all_pomodoro_count_v1'), 0);
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('Focus Setup accepts a custom focus duration', (tester) async {
+  testWidgets('Shared Focus accepts a custom focus duration', (tester) async {
     await tester.pumpWidget(
-      const ProviderScope(
-        child: FocusOraApp(initialLocation: '/focus-setup'),
-      ),
+      const ProviderScope(child: FocusOraApp(initialLocation: '/focus')),
     );
     await tester.pumpAndSettle();
-
-    expect(
-      tester.widget<Text>(
-        find.byKey(const ValueKey<String>('focusora-reference-digital-timer')),
-      ).data,
-      '25:00',
-    );
-    await tester.tap(find.text('Timer'));
+    await tester.tap(find.byKey(const ValueKey<String>('active-focus-mode-pill')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('focus-mode-option-custom')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('focus-duration-preset-45')));
     await tester.pumpAndSettle();
     expect(
-      tester.widget<Text>(
-        find.byKey(const ValueKey<String>('focusora-reference-digital-timer')),
-      ).data,
+      tester.widget<Text>(find.byKey(const ValueKey<String>('focusora-reference-digital-timer'))).data,
       '45:00',
     );
-
-    await tester.tap(
-      find.byKey(const ValueKey<String>('focus-setup-custom-timer')),
+    await tester.tap(find.byKey(const ValueKey<String>('active-focus-duration-pill')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('focus-duration-custom')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('focus-duration-custom-input')),
+      '60',
     );
+    await tester.tap(find.byKey(const ValueKey<String>('focus-duration-custom-apply')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '60');
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
-
     expect(
-      tester.widget<Text>(
-        find.byKey(const ValueKey<String>('focusora-reference-digital-timer')),
-      ).data,
+      tester.widget<Text>(find.byKey(const ValueKey<String>('focusora-reference-digital-timer'))).data,
       '60:00',
     );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('cancelling custom duration leaves the selected preset unchanged',
-      (tester) async {
+  testWidgets('cancelling custom duration leaves the selected preset unchanged', (tester) async {
     await tester.pumpWidget(
-      const ProviderScope(
-        child: FocusOraApp(initialLocation: '/focus-setup'),
-      ),
+      const ProviderScope(child: FocusOraApp(initialLocation: '/focus')),
     );
     await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Timer'));
+    await tester.tap(find.byKey(const ValueKey<String>('active-focus-mode-pill')));
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey<String>('focus-setup-custom-timer')),
+    await tester.tap(find.byKey(const ValueKey<String>('focus-mode-option-custom')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('focus-duration-preset-45')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('active-focus-duration-pill')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('focus-duration-custom')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('focus-duration-custom-input')),
+      '60',
     );
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '60');
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-
     expect(
-      tester.widget<Text>(
-        find.byKey(const ValueKey<String>('focusora-reference-digital-timer')),
-      ).data,
+      tester.widget<Text>(find.byKey(const ValueKey<String>('focusora-reference-digital-timer'))).data,
       '45:00',
     );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Focus Setup stopwatch mode uses count-up start action',
-      (tester) async {
+  testWidgets('Focus screen stopwatch mode uses count-up start action', (tester) async {
     await tester.pumpWidget(
-      const ProviderScope(
-        child: FocusOraApp(initialLocation: '/focus-setup'),
-      ),
+      const ProviderScope(child: FocusOraApp(initialLocation: '/focus')),
     );
     await tester.pumpAndSettle();
-
-    await tester.tap(
-      find.byKey(const ValueKey<String>('focus-setup-mode-stopwatch')),
-    );
+    await tester.tap(find.byKey(const ValueKey<String>('active-focus-mode-pill')));
     await tester.pumpAndSettle();
-
+    await tester.tap(find.byKey(const ValueKey<String>('focus-mode-option-stopwatch')));
+    await tester.pumpAndSettle();
     expect(
-      tester.widget<Text>(
-        find.byKey(const ValueKey<String>('focusora-reference-digital-timer')),
-      ).data,
+      tester.widget<Text>(find.byKey(const ValueKey<String>('focusora-reference-digital-timer'))).data,
       '00:00',
     );
     expect(find.text('Stopwatch'), findsAtLeastNWidgets(1));

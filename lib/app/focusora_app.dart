@@ -14,8 +14,6 @@ import '../features/focus/application/focus_session_controller.dart';
 import '../features/focus/application/focus_session_notification_service.dart';
 import '../features/focus/presentation/focus_history_page.dart';
 import '../features/focus/presentation/focus_session_page.dart';
-import '../features/focus/presentation/focus_setup_page.dart';
-import '../features/focus/presentation/pomodoro_timer_page.dart';
 
 FocusMode? _modeFromQuery(String? value) {
   for (final mode in FocusMode.values) {
@@ -62,7 +60,7 @@ class _FocusOraAppState extends ConsumerState<FocusOraApp> {
         GoRoute(
           path: '/pomodoro',
           name: 'pomodoro',
-          builder: (context, state) => PomodoroTimerPage(
+          builder: (context, state) => FocusSessionPage(
             initialMode: _modeFromQuery(state.uri.queryParameters['mode']) ??
                 FocusMode.pomodoro,
           ),
@@ -70,7 +68,7 @@ class _FocusOraAppState extends ConsumerState<FocusOraApp> {
         GoRoute(
           path: '/focus-setup',
           name: 'focus-setup',
-          builder: (context, state) => const FocusSetupPage(),
+          builder: (context, state) => const FocusSessionPage(),
         ),
         GoRoute(
           path: '/focus',
@@ -154,6 +152,9 @@ class _FocusOraAppState extends ConsumerState<FocusOraApp> {
     return MaterialApp.router(
       title: 'FocusOra',
       debugShowCheckedModeBanner: false,
+      builder: (context, child) => BackdropGroup(
+        child: child ?? const SizedBox.shrink(),
+      ),
       theme: FocusOraTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routerConfig: _router,

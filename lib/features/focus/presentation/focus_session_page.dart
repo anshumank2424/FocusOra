@@ -14,6 +14,7 @@ import '../../tasks/domain/focus_task.dart';
 import '../../tasks/domain/focus_task_repository.dart';
 import '../application/focus_session_controller.dart';
 import '../application/focus_session_durations.dart';
+import '../application/focus_session_repeat_all.dart';
 import '../application/focus_session_notification_service.dart';
 import '../domain/focus_session_repository.dart';
 
@@ -30,18 +31,18 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
   @override
   void initState() {
     super.initState();
-    final initialMode = widget.initialMode;
-    if (initialMode != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final current = ref.read(focusSessionProvider);
-        if (!current.isRunning && current.sessionStartedAtUtc == null) {
-          unawaited(
-            ref.read(focusSessionProvider.notifier).selectMode(initialMode),
-          );
-        }
-      });
-    }
+    final initialMode = widget.initialMode ?? FocusMode.pomodoro;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final current = ref.read(focusSessionProvider);
+      final canSelectNewMode = !current.isRunning &&
+          (current.sessionStartedAtUtc == null || current.isComplete);
+      if (canSelectNewMode) {
+        unawaited(
+          ref.read(focusSessionProvider.notifier).selectMode(initialMode),
+        );
+      }
+    });
   }
 
   Future<void> _openSessionAlertSettings() async {
@@ -74,6 +75,42 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
             FocusSessionNotificationIssue.schedulingFailed,
             errorText: error.toString(),
           );
+    }
+  }
+
+  Future<void> _toggleRepeatAll() async {
+    try {
+      final current = await ref.read(focusSessionRepeatAllProvider.future);
+      await saveFocusSessionRepeatAllEnabled(!current);
+      ref.invalidate(focusSessionRepeatAllProvider);
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not save the Repeat All preference: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save the Repeat All preference.')),
+      );
+    }
+  }
+
+  Future<void> _toggleSoundChimes() async {
+    final current = ref.read(focusSessionEndAlertStyleProvider);
+    final next = current.hasSound
+        ? current.hasVibration
+            ? FocusSessionEndAlertStyle.vibrationOnly
+            : FocusSessionEndAlertStyle.silent
+        : current.hasVibration
+            ? FocusSessionEndAlertStyle.soundAndVibration
+            : FocusSessionEndAlertStyle.soundOnly;
+    try {
+      await ref.read(focusSessionEndAlertStyleProvider.notifier).select(next);
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not save the sound preference: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save the sound preference.')),
+      );
     }
   }
 
@@ -527,7 +564,41 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                           _assignTask(id, tasks);
                         },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
+                Consumer(
+                  builder: (context, optionsRef, _) {
+                    final repeatAllEnabled =
+                        optionsRef.watch(focusSessionRepeatAllProvider).maybeWhen(
+                              data: (enabled) => enabled,
+                              orElse: () => false,
+                            );
+                    return SwitchListTile.adaptive(
+                      key: const ValueKey<String>('active-focus-repeat-all'),
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      value: repeatAllEnabled,
+                      title: const Text('Repeat All'),
+                      subtitle: const Text('Cycle through focus and break sessions'),
+                      onChanged: (_) => _toggleRepeatAll(),
+                    );
+                  },
+                ),
+                Consumer(
+                  builder: (context, optionsRef, _) {
+                    final alertStyle =
+                        optionsRef.watch(focusSessionEndAlertStyleProvider);
+                    return SwitchListTile.adaptive(
+                      key: const ValueKey<String>('active-focus-sound-chimes'),
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      value: alertStyle.hasSound,
+                      title: const Text('Sound Chimes'),
+                      subtitle: const Text('Play a sound when a session ends'),
+                      onChanged: (_) => _toggleSoundChimes(),
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
                 ListTile(
                   key: const ValueKey<String>('active-focus-add-note'),
                   contentPadding: EdgeInsets.zero,
@@ -605,19 +676,11 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
-        Positioned.fill(
-          child: Image.asset(
-            'assets/images/bg_focus.webp',
-            fit: BoxFit.cover,
-            alignment: Alignment.topCenter,
-            filterQuality: FilterQuality.high,
-            gaplessPlayback: true,
-          ),
-        ),
+        const Positioned.fill(child: FocusSessionWallpaper()),
         Positioned.fill(
           child: CosmicFocusBackdrop(
             progress: progress,
-            horizonFactor: 0.40,
+            horizonFactor: 0.475,
           ),
         ),
         Positioned.fill(
@@ -870,7 +933,11 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
           right: 0,
           child: Center(
             child: Text(
-              'FOCUSING FOR',
+              session.isComplete
+                  ? 'SESSION COMPLETE'
+                  : hasSession
+                      ? 'FOCUSING FOR'
+                      : 'READY TO FOCUS',
               textScaler: TextScaler.noScaling,
               style: const TextStyle(
                 color: Color(0xCCDDC5FF),
@@ -1101,19 +1168,11 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
-        Positioned.fill(
-          child: Image.asset(
-            'assets/images/bg_focus.webp',
-            fit: BoxFit.cover,
-            alignment: Alignment.topCenter,
-            filterQuality: FilterQuality.high,
-            gaplessPlayback: true,
-          ),
-        ),
+        const Positioned.fill(child: FocusSessionWallpaper()),
         Positioned.fill(
           child: CosmicFocusBackdrop(
             progress: progress,
-            horizonFactor: .53,
+            horizonFactor: .475,
           ),
         ),
         SafeArea(
@@ -1400,15 +1459,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
-        Positioned.fill(
-          child: Image.asset(
-            'assets/images/bg_focus.webp',
-            fit: BoxFit.cover,
-            alignment: Alignment.topCenter,
-            filterQuality: FilterQuality.high,
-            gaplessPlayback: true,
-          ),
-        ),
+        const Positioned.fill(child: FocusSessionWallpaper()),
         const Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -1429,7 +1480,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
         Positioned.fill(
           child: CosmicFocusBackdrop(
             progress: progress,
-            horizonFactor: 0.41,
+            horizonFactor: 0.475,
             progressColors: const <Color>[
               Color(0xFFE77ACD),
               Color(0xFFFFC5EA),

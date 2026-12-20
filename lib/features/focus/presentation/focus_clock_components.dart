@@ -5,8 +5,200 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/focusora_colors.dart';
 
-/// The image itself is supplied by FocusSessionPage. This painter is limited
-/// to the timer progress arc and two restrained orbit rings.
+/// Minimal mountain-and-lake wallpaper shared by the ready and active Focus states.
+/// It is resolution-independent and intentionally contains no stars, sun, text,
+/// or decorative glow effects.
+class FocusSessionWallpaper extends StatelessWidget {
+  const FocusSessionWallpaper({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const RepaintBoundary(
+      child: CustomPaint(
+        painter: _FocusSessionWallpaperPainter(),
+        child: SizedBox.expand(),
+      ),
+    );
+  }
+}
+
+class _FocusSessionWallpaperPainter extends CustomPainter {
+  const _FocusSessionWallpaperPainter();
+
+  Path _ridge(Size size, double horizonY, List<Offset> points) {
+    final path = Path()..moveTo(0, horizonY);
+    for (final point in points) {
+      path.lineTo(point.dx * size.width, point.dy * size.height);
+    }
+    return path
+      ..lineTo(size.width, horizonY)
+      ..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+
+    final bounds = Offset.zero & size;
+    final horizonY = size.height * .475;
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: <double>[0, .27, .40, .49, 1],
+          colors: <Color>[
+            Color(0xFF070916),
+            Color(0xFF0F0B25),
+            Color(0xFF291746),
+            Color(0xFF19132E),
+            Color(0xFF080A18),
+          ],
+        ).createShader(bounds),
+    );
+
+    final hazeBounds = Rect.fromCenter(
+      center: Offset(size.width * .5, horizonY * .88),
+      width: size.width * 1.25,
+      height: size.height * .28,
+    );
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = RadialGradient(
+          radius: .68,
+          colors: <Color>[
+            const Color(0x292F1E4B),
+            const Color(0x00100B24),
+          ],
+        ).createShader(hazeBounds),
+    );
+
+    canvas.drawPath(
+      _ridge(size, horizonY, const <Offset>[
+        Offset(0, .432),
+        Offset(.12, .405),
+        Offset(.22, .421),
+        Offset(.35, .383),
+        Offset(.50, .419),
+        Offset(.64, .392),
+        Offset(.81, .421),
+        Offset(1, .405),
+      ]),
+      Paint()..color = const Color(0xFF35264D),
+    );
+    canvas.drawPath(
+      _ridge(size, horizonY, const <Offset>[
+        Offset(0, .453),
+        Offset(.12, .430),
+        Offset(.23, .447),
+        Offset(.37, .416),
+        Offset(.51, .451),
+        Offset(.68, .423),
+        Offset(.84, .452),
+        Offset(1, .434),
+      ]),
+      Paint()..color = const Color(0xFF211D3E),
+    );
+    canvas.drawPath(
+      _ridge(size, horizonY, const <Offset>[
+        Offset(0, .470),
+        Offset(.10, .446),
+        Offset(.23, .464),
+        Offset(.37, .437),
+        Offset(.51, .466),
+        Offset(.68, .443),
+        Offset(.86, .469),
+        Offset(1, .450),
+      ]),
+      Paint()..color = const Color(0xFF11172F),
+    );
+
+    final waterBounds = Rect.fromLTWH(
+      0,
+      horizonY,
+      size.width,
+      size.height - horizonY,
+    );
+    canvas.drawRect(
+      waterBounds,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            Color(0xFF211832),
+            Color(0xFF151126),
+            Color(0xFF080A18),
+          ],
+        ).createShader(waterBounds),
+    );
+
+    final reflectionBounds = Rect.fromLTWH(
+      size.width * .29,
+      horizonY,
+      size.width * .42,
+      size.height - horizonY,
+    );
+    canvas.drawRect(
+      reflectionBounds,
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment.topCenter,
+          radius: .92,
+          colors: <Color>[
+            Color(0x267A5BA4),
+            Color(0x007A5BA4),
+          ],
+        ).createShader(reflectionBounds),
+    );
+
+    final ripplePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    for (var index = 0; index < 9; index++) {
+      final y = horizonY + size.height * (.022 + index * .022);
+      final halfWidth = size.width * (.10 + index * .026);
+      ripplePaint.color =
+          const Color(0xFFD8C9EA).withAlpha((18 - index).clamp(4, 18).toInt());
+      canvas.drawLine(
+        Offset(size.width * .5 - halfWidth, y),
+        Offset(size.width * .5 + halfWidth, y),
+        ripplePaint,
+      );
+    }
+
+    canvas.drawLine(
+      Offset(0, horizonY),
+      Offset(size.width, horizonY),
+      Paint()
+        ..color = const Color(0x338E79B5)
+        ..strokeWidth = 1,
+    );
+
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: <double>[.56, .78, 1],
+          colors: <Color>[
+            Colors.transparent,
+            Color(0x22060914),
+            Color(0x66060914),
+          ],
+        ).createShader(bounds),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _FocusSessionWallpaperPainter oldDelegate) => false;
+}
+
+/// The wallpaper is drawn once at device resolution. The timer overlay is
+/// intentionally limited to a single restrained progress arc.
 class CosmicFocusBackdrop extends StatelessWidget {
   const CosmicFocusBackdrop({
     super.key,
@@ -63,40 +255,13 @@ class _CosmicFocusPainter extends CustomPainter {
     final metrics = arc.computeMetrics().toList(growable: false);
     if (metrics.isEmpty) return;
 
-    // Two restrained elliptical orbits sit behind the primary arc.
-    canvas.save();
-    canvas.translate(width * 0.5, horizonY - radius * 0.22);
-    canvas.rotate(-math.pi / 10);
-    final orbitPaint = Paint()
-      ..color = Colors.white.withAlpha(38)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset.zero,
-        width: width * 0.88,
-        height: radius * 0.70,
-      ),
-      orbitPaint,
-    );
-    canvas.rotate(math.pi / 5);
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset.zero,
-        width: width * 0.88,
-        height: radius * 0.70,
-      ),
-      orbitPaint,
-    );
-    canvas.restore();
-
     // Faint full track.
     canvas.drawPath(
       arc,
       Paint()
-        ..color = Colors.white.withAlpha(51)
+        ..color = Colors.white.withAlpha(38)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
+        ..strokeWidth = 2.2
         ..strokeCap = StrokeCap.round,
     );
 
@@ -111,50 +276,14 @@ class _CosmicFocusPainter extends CustomPainter {
       canvas.drawPath(
         progressPath,
         Paint()
-          ..color = progressColors.last.withAlpha(145)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 14
-          ..strokeCap = StrokeCap.round
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
-      );
-      canvas.drawPath(
-        progressPath,
-        Paint()
           ..shader = SweepGradient(
             startAngle: math.pi,
             endAngle: math.pi * 2,
             colors: progressColors,
           ).createShader(arcBounds)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 5
+          ..strokeWidth = 3
           ..strokeCap = StrokeCap.round,
-      );
-    }
-
-    // A glowing head remains visible at the current progress position.
-    final headTangent = metric.getTangentForOffset(
-      metric.length * progress,
-    );
-    if (headTangent != null) {
-      final head = headTangent.position;
-      canvas.drawCircle(
-        head,
-        9,
-        Paint()
-          ..color = progressColors.last.withAlpha(135)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
-      );
-      canvas.drawCircle(
-        head,
-        4,
-        Paint()
-          ..shader = RadialGradient(
-            colors: <Color>[
-              Colors.white,
-              progressColors.last,
-              progressColors.first,
-            ],
-          ).createShader(Rect.fromCircle(center: head, radius: 4)),
       );
     }
 
@@ -191,7 +320,7 @@ class FocusGlass extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
         child: Container(
           padding: padding,
           decoration: BoxDecoration(
