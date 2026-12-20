@@ -8,6 +8,7 @@ import '../domain/focus_session_models.dart';
 import '../domain/focus_session_repository.dart';
 import 'focus_session_state.dart';
 import 'focus_session_durations.dart';
+import 'focus_session_repeat_all.dart';
 
 export 'focus_session_state.dart';
 
@@ -535,13 +536,17 @@ class FocusSessionController extends Notifier<FocusSessionState> {
           !completed.mode.isCountdown ||
           expectedSnapshot?.countdownEndsAtUtc?.toUtc().millisecondsSinceEpoch ==
               completionTime.millisecondsSinceEpoch;
+      var completedSessionSaved = false;
       if (sameActiveSession && sameCountdownDeadline) {
-        await repository.completeActiveSessionIfCurrent(
+        completedSessionSaved = await repository.completeActiveSessionIfCurrent(
           record,
           expectedSnapshot,
         );
       }
       ref.invalidate(recentFocusSessionsProvider);
+      if (completedSessionSaved && !endedEarly) {
+        await _advanceRepeatAllCycle(completed);
+      }
       if (state.isComplete) {
         state = state.copyWith(clearPersistenceError: true);
       }
@@ -555,6 +560,41 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       }
     } finally {
       _completionWriteInProgress = false;
+    }
+  }
+
+  Future<void> _advanceRepeatAllCycle(
+    FocusSessionState completed,
+  ) async {
+    try {
+      final nextMode = await nextFocusSessionRepeatMode(completed.mode);
+      if (nextMode == null ||
+          !state.isComplete ||
+          state.mode != completed.mode ||
+          state.sessionStartedAtUtc != completed.sessionStartedAtUtc) {
+        return;
+      }
+
+      final durations = await ref.read(focusSessionDurationsProvider.future);
+      if (!state.isComplete ||
+          state.mode != completed.mode ||
+          state.sessionStartedAtUtc != completed.sessionStartedAtUtc) {
+        return;
+      }
+
+      final nextDurationSeconds = durations.minutesFor(nextMode) * 60;
+      _cancelTicker();
+      _clearTimeAnchors();
+      state = FocusSessionState.forMode(nextMode).copyWith(
+        durationSeconds: nextDurationSeconds,
+        remainingSeconds: nextDurationSeconds,
+      );
+      // The prior row was committed and its active snapshot cleared atomically.
+      // Start immediately so the next mode gets a fresh timestamped snapshot.
+      await start();
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not advance the Repeat All cycle: $error');
+      debugPrintStack(stackTrace: stackTrace);
     }
   }
 

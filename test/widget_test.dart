@@ -914,6 +914,43 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Focus Setup Repeat All toggles and persists its cycle preference',
+    (tester) async {
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: FocusOraApp(initialLocation: '/focus-setup'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final preferences = await SharedPreferences.getInstance();
+      final repeatShortcut = find.byKey(
+        const ValueKey<String>('focus-setup-repeat-all'),
+      );
+      await tester.ensureVisible(repeatShortcut);
+      await tester.tap(repeatShortcut);
+      await tester.pumpAndSettle();
+      expect(
+        preferences.getBool('focusora_repeat_all_enabled_v1'),
+        isTrue,
+      );
+
+      await preferences.setInt('focusora_repeat_all_pomodoro_count_v1', 3);
+      await tester.tap(repeatShortcut);
+      await tester.pumpAndSettle();
+      expect(
+        preferences.getBool('focusora_repeat_all_enabled_v1'),
+        isFalse,
+      );
+      expect(
+        preferences.getInt('focusora_repeat_all_pomodoro_count_v1'),
+        0,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Focus Setup accepts a custom focus duration', (tester) async {
     await tester.pumpWidget(
       const ProviderScope(

@@ -9,6 +9,7 @@ import '../../../core/widgets/focusora_reference_ui.dart';
 import 'focus_clock_components.dart' show CosmicFocusBackdrop;
 import '../application/focus_session_controller.dart';
 import '../application/focus_session_durations.dart';
+import '../application/focus_session_repeat_all.dart';
 import '../application/focus_session_notification_service.dart';
 
 class FocusSetupPage extends ConsumerStatefulWidget {
@@ -99,12 +100,21 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
         FocusMode.longBreak => 'Long Break',
       };
 
-  void _showRepeatUnavailable() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Automatic repeat is not available in this build yet.'),
-      ),
-    );
+  Future<void> _toggleRepeatAll() async {
+    try {
+      final current = await ref.read(focusSessionRepeatAllProvider.future);
+      await saveFocusSessionRepeatAllEnabled(!current);
+      ref.invalidate(focusSessionRepeatAllProvider);
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not save the Repeat All preference: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save the Repeat All preference.'),
+        ),
+      );
+    }
   }
 
   Future<void> _toggleSoundChimes() async {
@@ -135,6 +145,10 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
   Widget build(BuildContext context) {
     final session = ref.watch(focusSessionProvider);
     final endAlertStyle = ref.watch(focusSessionEndAlertStyleProvider);
+    final repeatAllEnabled = ref.watch(focusSessionRepeatAllProvider).maybeWhen(
+          data: (enabled) => enabled,
+          orElse: () => false,
+        );
     final configuredDurations = ref.watch(focusSessionDurationsProvider)
         .maybeWhen(
       data: (value) => value,
@@ -382,9 +396,13 @@ class _FocusSetupPageState extends ConsumerState<FocusSetupPage> {
                                 children: <Widget>[
                                   Expanded(
                                     child: _FocusSetupShortcut(
+                                      key: const ValueKey<String>(
+                                        'focus-setup-repeat-all',
+                                      ),
                                       icon: Icons.repeat_rounded,
                                       label: 'Repeat All',
-                                      onTap: _showRepeatUnavailable,
+                                      isActive: repeatAllEnabled,
+                                      onTap: _toggleRepeatAll,
                                     ),
                                   ),
                                   Container(

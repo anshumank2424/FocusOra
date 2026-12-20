@@ -528,6 +528,56 @@ void main() {
       expect(liveState.elapsedSeconds, 900);
     });
 
+    test(
+      'Repeat All persists a completed Pomodoro before starting the next modes',
+      () async {
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          'focusora_repeat_all_enabled_v1': true,
+          'focusora_pomodoro_minutes_v1': 5,
+          'focusora_short_break_minutes_v1': 1,
+          'focusora_long_break_minutes_v1': 15,
+        });
+        var now = DateTime.utc(2026, 12, 20, 10);
+        final repository = InMemoryFocusSessionRepository();
+        final container = ProviderContainer(
+          overrides: [
+            focusClockProvider.overrideWith((ref) => () => now),
+            focusSessionRepositoryProvider.overrideWithValue(repository),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final controller = container.read(focusSessionProvider.notifier);
+        await controller.selectMode(FocusMode.pomodoro);
+        await controller.start();
+
+        now = now.add(const Duration(minutes: 5, seconds: 1));
+        await Future<void>.delayed(const Duration(milliseconds: 1250));
+
+        final shortBreak = container.read(focusSessionProvider);
+        expect(shortBreak.mode, FocusMode.shortBreak);
+        expect(shortBreak.isRunning, isTrue);
+        expect(shortBreak.remainingSeconds, 60);
+        final firstHistory = await repository.getRecentSessions();
+        expect(firstHistory, hasLength(1));
+        expect(firstHistory.single.mode, FocusMode.pomodoro);
+        expect(firstHistory.single.completedAtUtc,
+            DateTime.utc(2026, 12, 20, 10).add(const Duration(minutes: 5)));
+
+        now = now.add(const Duration(minutes: 1, seconds: 1));
+        await Future<void>.delayed(const Duration(milliseconds: 1250));
+
+        final nextPomodoro = container.read(focusSessionProvider);
+        expect(nextPomodoro.mode, FocusMode.pomodoro);
+        expect(nextPomodoro.isRunning, isTrue);
+        expect(nextPomodoro.remainingSeconds, 5 * 60);
+        final secondHistory = await repository.getRecentSessions();
+        expect(secondHistory, hasLength(2));
+        expect(secondHistory.map((record) => record.mode),
+            contains(FocusMode.shortBreak));
+      },
+    );
+
     test('resetting an unfinished session does not create history', () async {
       final repository = InMemoryFocusSessionRepository();
       final container = ProviderContainer(
