@@ -12,7 +12,7 @@ void main() {
   const screens = <_ScreenCase>[
     (name: 'onboarding', route: '/onboarding', expectedText: 'Get Started'),
     (name: 'dashboard', route: '/home', expectedText: 'Ready to focus?'),
-    (name: 'focus setup', route: '/focus-setup', expectedText: 'Start Focus'),
+    (name: 'focus setup', route: '/focus-setup', expectedText: 'READY TO FOCUS'),
     (name: 'tasks', route: '/tasks', expectedText: 'Tasks'),
     (name: 'focus session', route: '/focus', expectedText: 'Take your time'),
     (name: 'analytics', route: '/analytics', expectedText: 'Your progress, at a glance.'),
@@ -134,9 +134,9 @@ void main() {
       find.byKey(const ValueKey<String>('dashboard-primary-focus-action')),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey<String>('focus-setup-start')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('active-focus-pause-resume')), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey<String>('focus-setup-back')));
+    await tester.tap(find.byKey(const ValueKey<String>('active-focus-back')));
     await tester.pumpAndSettle();
 
     expect(

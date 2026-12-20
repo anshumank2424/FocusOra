@@ -758,9 +758,15 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
             children: <Widget>[
               FocusHeaderIconButton(
                 key: const ValueKey<String>('active-focus-back'),
-                icon: Icons.menu_rounded,
-                tooltip: 'Focus session options',
-                onPressed: () => _openMoreOptions(session, tasks, menuTasks),
+                icon: hasSession ? Icons.menu_rounded : Icons.arrow_back_rounded,
+                tooltip: hasSession ? 'Focus session options' : 'Back to Home',
+                onPressed: () {
+                  if (hasSession) {
+                    _openMoreOptions(session, tasks, menuTasks);
+                  } else {
+                    context.go('/home');
+                  }
+                },
               ),
               const Spacer(),
               InkWell(
@@ -1164,6 +1170,21 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                 : 'Start';
     final primaryIcon =
         session.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded;
+    final modeLabel = switch (session.mode) {
+      FocusMode.pomodoro => 'Pomodoro',
+      FocusMode.deepFocus => 'Deep Work',
+      FocusMode.custom => 'Custom Focus',
+      FocusMode.stopwatch => 'Stopwatch',
+      FocusMode.shortBreak => 'Short Break',
+      FocusMode.longBreak => 'Long Break',
+    };
+    final durationLabel =
+        session.mode.isCountdown ? '${session.durationSeconds ~/ 60} min' : 'No limit';
+    final stateLabel = session.isComplete
+        ? 'SESSION COMPLETE'
+        : hasSession
+            ? 'FOCUSING FOR'
+            : 'READY TO FOCUS';
 
     return Stack(
       fit: StackFit.expand,
@@ -1258,6 +1279,90 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: <Widget>[
+                                Row(
+                                  children: <Widget>[
+                                    Expanded(
+                                      child: FocusGlassPill(
+                                        key: const ValueKey<String>('active-focus-mode-pill'),
+                                        onTap: () => _openModePicker(session),
+                                        radius: 16 * scale,
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 9 * scale,
+                                          vertical: 5 * scale,
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: <Widget>[
+                                            Icon(
+                                              Icons.tune_rounded,
+                                              size: 12 * scale,
+                                              color: const Color(0xFFD7B8FF),
+                                            ),
+                                            SizedBox(width: 5 * scale),
+                                            Flexible(
+                                              child: Text(
+                                                modeLabel,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  color: FocusOraColors.textPrimary,
+                                                  fontFamily: 'Inter',
+                                                  fontSize: 10 * scale,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(width: 7 * scale),
+                                    Expanded(
+                                      child: FocusGlassPill(
+                                        key: const ValueKey<String>('active-focus-duration-pill'),
+                                        onTap: () => _openDurationPicker(session),
+                                        radius: 16 * scale,
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 9 * scale,
+                                          vertical: 5 * scale,
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: <Widget>[
+                                            Icon(
+                                              Icons.timer_outlined,
+                                              size: 12 * scale,
+                                              color: const Color(0xFFD7B8FF),
+                                            ),
+                                            SizedBox(width: 5 * scale),
+                                            Text(
+                                              durationLabel,
+                                              maxLines: 1,
+                                              style: TextStyle(
+                                                color: FocusOraColors.textPrimary,
+                                                fontFamily: 'Inter',
+                                                fontSize: 10 * scale,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                SizedBox(height: 7 * scale),
+                                Text(
+                                  stateLabel,
+                                  style: TextStyle(
+                                    color: const Color(0xFFD7B8FF),
+                                    fontFamily: 'Inter',
+                                    fontSize: 9 * scale,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: .8,
+                                  ),
+                                ),
+                                SizedBox(height: 5 * scale),
                                 Semantics(
                                   key: const ValueKey<String>(
                                     'active-focus-countdown',
