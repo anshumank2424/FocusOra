@@ -5,6 +5,7 @@ import '../../../core/theme/focusora_colors.dart';
 import '../../../core/widgets/focusora_bottom_navigation.dart';
 import '../domain/focus_task.dart';
 import '../domain/focus_task_repository.dart';
+import '../../focus/domain/focus_session_repository.dart';
 import 'focus_task_editor_dialog.dart';
 import 'focus_task_tile.dart';
 
@@ -152,6 +153,7 @@ class _FocusTasksPageState extends ConsumerState<FocusTasksPage> {
   Widget _taskPanel({
     required Key key,
     required List<FocusTask> tasks,
+    required Map<int, int> completedPomodorosByTask,
     required bool completed,
     required String emptyMessage,
     required int maxItems,
@@ -196,6 +198,8 @@ class _FocusTasksPageState extends ConsumerState<FocusTasksPage> {
                       'tasks-task-${shownTasks[index].id}',
                     ),
                     task: shownTasks[index],
+                    completedPomodoros:
+                        completedPomodorosByTask[shownTasks[index].id] ?? 0,
                     onToggle: (value) =>
                         _toggleTask(shownTasks[index], value),
                     onEdit: () => _openEditor(task: shownTasks[index]),
@@ -210,6 +214,12 @@ class _FocusTasksPageState extends ConsumerState<FocusTasksPage> {
   @override
   Widget build(BuildContext context) {
     final tasksAsync = ref.watch(todayFocusTasksProvider);
+    final completedPomodorosAsync =
+        ref.watch(completedPomodoroCountsByTaskProvider);
+    final completedPomodorosByTask = completedPomodorosAsync.maybeWhen(
+      data: (counts) => counts,
+      orElse: () => const <int, int>{},
+    );
     final tasks = tasksAsync.maybeWhen(
       data: (items) => items,
       orElse: () => <FocusTask>[],
@@ -388,6 +398,7 @@ class _FocusTasksPageState extends ConsumerState<FocusTasksPage> {
                         _taskPanel(
                           key: const ValueKey<String>('tasks-active-section'),
                           tasks: activeTasks,
+                          completedPomodorosByTask: completedPomodorosByTask,
                           completed: false,
                           emptyMessage: 'No active tasks in this category.',
                           maxItems: 99,
@@ -426,6 +437,7 @@ class _FocusTasksPageState extends ConsumerState<FocusTasksPage> {
                             'tasks-completed-section',
                           ),
                           tasks: completedTasks,
+                          completedPomodorosByTask: completedPomodorosByTask,
                           completed: true,
                           emptyMessage: 'Completed tasks will appear here.',
                           maxItems: 3,

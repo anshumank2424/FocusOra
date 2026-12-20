@@ -691,6 +691,75 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'Task tiles show only fully completed linked Pomodoros',
+    (tester) async {
+      final repository = InMemoryFocusSessionRepository();
+      final now = DateTime.now();
+      final nowUtc = now.toUtc();
+      final taskId = await repository.createTask(
+        FocusTask(
+          title: 'Revise Thermodynamics',
+          category: 'Study',
+          estimatedMinutes: 50,
+          dayKey: FocusTask.dayKeyFor(now),
+          isCompleted: false,
+          createdAtUtc: nowUtc,
+          updatedAtUtc: nowUtc,
+        ),
+      );
+
+      await repository.completeSession(
+        FocusSessionRecord(
+          mode: FocusMode.pomodoro,
+          startedAtUtc: nowUtc.subtract(const Duration(minutes: 25)),
+          completedAtUtc: nowUtc,
+          durationSeconds: 25 * 60,
+          targetDurationSeconds: 25 * 60,
+          taskId: taskId,
+        ),
+      );
+      await repository.completeSession(
+        FocusSessionRecord(
+          mode: FocusMode.pomodoro,
+          startedAtUtc: nowUtc.subtract(const Duration(minutes: 10)),
+          completedAtUtc: nowUtc,
+          durationSeconds: 10 * 60,
+          targetDurationSeconds: 25 * 60,
+          taskId: taskId,
+        ),
+      );
+      await repository.completeSession(
+        FocusSessionRecord(
+          mode: FocusMode.shortBreak,
+          startedAtUtc: nowUtc.subtract(const Duration(minutes: 5)),
+          completedAtUtc: nowUtc,
+          durationSeconds: 5 * 60,
+          targetDurationSeconds: 5 * 60,
+          taskId: taskId,
+        ),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            focusTaskRepositoryProvider.overrideWithValue(repository),
+            focusSessionRepositoryProvider.overrideWithValue(repository),
+          ],
+          child: const FocusOraApp(initialLocation: '/tasks'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(ValueKey<String>('focus-task-pomodoro-count-$taskId')),
+        findsOneWidget,
+      );
+      expect(find.text('1/2 Pomodoros · 50m'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Tasks screen searches, completes and creates tasks', (tester) async {
     final repository = InMemoryFocusTaskRepository();
     final dayKey = FocusTask.dayKeyFor(DateTime.now());

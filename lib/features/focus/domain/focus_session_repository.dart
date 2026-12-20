@@ -209,3 +209,25 @@ final recentFocusSessionsProvider =
   return ref.watch(focusSessionRepositoryProvider).getRecentSessions();
 });
 
+/// Counts fully completed Pomodoro sessions linked to each task.
+/// Breaks, other focus modes, unassigned sessions, and early finishes are excluded.
+final completedPomodoroCountsByTaskProvider =
+    FutureProvider.autoDispose<Map<int, int>>((ref) async {
+  // The timer invalidates recent sessions when a session is recorded.
+  ref.watch(recentFocusSessionsProvider);
+  final records = await ref
+      .watch(focusSessionRepositoryProvider)
+      .getAllCompletedSessions();
+  final counts = <int, int>{};
+  for (final record in records) {
+    final taskId = record.taskId;
+    if (taskId == null ||
+        record.mode != FocusMode.pomodoro ||
+        record.durationSeconds < record.targetDurationSeconds) {
+      continue;
+    }
+    counts.update(taskId, (count) => count + 1, ifAbsent: () => 1);
+  }
+  return Map<int, int>.unmodifiable(counts);
+});
+
