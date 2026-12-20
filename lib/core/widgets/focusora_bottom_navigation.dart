@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../theme/focusora_colors.dart';
+import 'focusora_reference_ui.dart' show FocusOraReferencePanel;
 
 class FocusOraBottomNavigation extends StatelessWidget {
   const FocusOraBottomNavigation({
@@ -21,17 +22,15 @@ class FocusOraBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: FocusOraColors.background,
-        border: Border(
-          top: BorderSide(color: Colors.white.withAlpha(14), width: 1),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 5, 4, 3),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+        child: FocusOraReferencePanel(
+          radius: 28,
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+          fill: const Color(0xED100B24),
+          borderColor: const Color(0x35C5A2FF),
           child: MediaQuery(
             data: MediaQuery.of(context).copyWith(
               textScaler: TextScaler.noScaling,
@@ -39,14 +38,12 @@ class FocusOraBottomNavigation extends StatelessWidget {
             child: NavigationBar(
               key: const ValueKey<String>('focusora-bottom-navigation'),
               selectedIndex: currentIndex,
-              height: 72,
+              height: 68,
               elevation: 0,
               shadowColor: Colors.transparent,
-              backgroundColor: FocusOraColors.background,
-              indicatorColor: FocusOraColors.primary.withAlpha(54),
-              indicatorShape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(13),
-              ),
+              backgroundColor: Colors.transparent,
+              indicatorColor: FocusOraColors.primary.withAlpha(72),
+              indicatorShape: const StadiumBorder(),
               labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
               animationDuration: const Duration(milliseconds: 220),
               onDestinationSelected: (index) => context.go(_destinations[index]),
