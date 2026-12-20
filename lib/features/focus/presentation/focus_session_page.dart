@@ -796,7 +796,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                   color: Colors.white.withAlpha(30),
                 ),
                 FocusBottomAction(
-                  key: const ValueKey<String>('active-focus-more-options-action'),
+                  key: const ValueKey<String>('active-focus-more-options'),
                   icon: Icons.auto_awesome_rounded,
                   label: 'More Options',
                   enabled: true,
