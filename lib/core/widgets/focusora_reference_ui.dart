@@ -56,6 +56,7 @@ class FocusOraReferencePanel extends StatelessWidget {
     this.radius = 18,
     this.fill = const Color(0xD9140D29),
     this.borderColor = const Color(0x28C5A2FF),
+    this.blurSigma = 14,
   });
 
   final Widget child;
@@ -63,13 +64,14 @@ class FocusOraReferencePanel extends StatelessWidget {
   final double radius;
   final Color fill;
   final Color borderColor;
+  final double blurSigma;
 
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
         child: Container(
           padding: padding,
           decoration: BoxDecoration(

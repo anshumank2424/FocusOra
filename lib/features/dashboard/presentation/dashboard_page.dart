@@ -224,6 +224,8 @@ class DashboardPage extends ConsumerWidget {
                           if (storageWarning != null) ...<Widget>[
                             SizedBox(height: 12 * scale),
                             FocusOraReferencePanel(
+
+                              blurSigma: 18,
                               radius: 14 * scale,
                               fill: const Color(0x443A1528),
                               child: Text(
@@ -422,6 +424,7 @@ class DashboardPage extends ConsumerWidget {
     required List<int> sparklineValues,
   }) {
     return FocusOraReferencePanel(
+   blurSigma: 18,
       key: const ValueKey<String>('daily-focus-goal-progress'),
       radius: 23 * scale,
       padding: EdgeInsets.fromLTRB(15 * scale, 14 * scale, 15 * scale, 13 * scale),
@@ -488,6 +491,7 @@ class DashboardPage extends ConsumerWidget {
 
   Widget _buildProductivityCard(BuildContext context, double scale, FocusAnalyticsSummary? summary) {
     return FocusOraReferencePanel(
+   blurSigma: 18,
       key: const ValueKey<String>('home-reference-progress'),
       radius: 20 * scale,
       padding: EdgeInsets.fromLTRB(13 * scale, 12 * scale, 13 * scale, 13 * scale),
@@ -545,6 +549,8 @@ class DashboardPage extends ConsumerWidget {
         ),
         SizedBox(height: 8 * scale),
         FocusOraReferencePanel(
+
+          blurSigma: 18,
           key: const ValueKey<String>('home-tasks-preview'),
           radius: 22 * scale,
           padding: EdgeInsets.fromLTRB(14 * scale, 12 * scale, 14 * scale, 12 * scale),
@@ -646,6 +652,7 @@ class _HomeHeaderAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FocusOraReferencePanel(
+   blurSigma: 18,
       radius: 999,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       fill: const Color(0xA6120D29),
@@ -710,6 +717,7 @@ class _HomeHero extends StatelessWidget {
               right: 0,
               child: Center(
                 child: FocusOraReferencePanel(
+   blurSigma: 18,
                   radius: 999,
                   padding: EdgeInsets.symmetric(horizontal: 15 * scale, vertical: 7 * scale),
                   fill: const Color(0xB3090618),
@@ -820,6 +828,7 @@ class _HomeQuickModeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FocusOraReferencePanel(
+   blurSigma: 18,
       radius: 18 * scale,
       padding: EdgeInsets.zero,
       fill: const Color(0xD9120D29),
@@ -956,6 +965,7 @@ class _FocusOraHomeNavigation extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 7),
         child: FocusOraReferencePanel(
+   blurSigma: 18,
           key: const ValueKey<String>('focusora-bottom-navigation'),
           radius: 28,
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),

@@ -27,6 +27,7 @@ class FocusOraBottomNavigation extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
         child: FocusOraReferencePanel(
+          blurSigma: 18,
           radius: 28,
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
           fill: const Color(0xED100B24),
