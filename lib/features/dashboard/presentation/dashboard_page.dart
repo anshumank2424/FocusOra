@@ -191,7 +191,7 @@ class DashboardPage extends ConsumerWidget {
       body: Stack(
         fit: StackFit.expand,
         children: <Widget>[
-          const Positioned.fill(
+          Positioned.fill(
             child: Image.asset(
               'assets/images/bg_home.webp',
               fit: BoxFit.cover,
