@@ -310,7 +310,7 @@ void main() {
 
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getBool('focusora_onboarding_complete_v1'), isTrue);
-    expect(find.text("Let's Focus"), findsOneWidget);
+    expect(find.text('Ready to focus?'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -375,7 +375,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey<String>('focusora-home-dashboard')), findsOneWidget);
-    expect(find.text("Let's Focus"), findsOneWidget);
+    expect(find.text('Ready to focus?'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Your Productivity'),
       180,
@@ -626,7 +626,7 @@ void main() {
 
     expect(find.text('FocusOra'), findsOneWidget);
     expect(find.text('Focus. Achieve. Grow.'), findsOneWidget);
-    expect(find.text("Let's Focus"), findsOneWidget);
+    expect(find.text('Ready to focus?'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('dashboard-home-timer')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('daily-focus-goal-progress')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-reference-progress')), findsOneWidget);
@@ -674,7 +674,7 @@ void main() {
     );
     await tester.tap(homeTab);
     await tester.pumpAndSettle();
-    expect(find.text("Let's Focus"), findsOneWidget);
+    expect(find.text('Ready to focus?'), findsOneWidget);
 
     await tester.tap(
       find.byKey(const ValueKey<String>('dashboard-primary-focus-action')),
@@ -870,7 +870,7 @@ void main() {
 
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
-    expect(find.text("Let's Focus"), findsOneWidget);
+    expect(find.text('Ready to focus?'), findsOneWidget);
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
