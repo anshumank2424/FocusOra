@@ -57,6 +57,7 @@ class FocusOraReferencePanel extends StatelessWidget {
     this.fill = const Color(0xD9140D29),
     this.borderColor = const Color(0x28C5A2FF),
     this.blurSigma = 14,
+    this.gradient,
   });
 
   final Widget child;
@@ -65,6 +66,7 @@ class FocusOraReferencePanel extends StatelessWidget {
   final Color fill;
   final Color borderColor;
   final double blurSigma;
+  final Gradient? gradient;
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +77,8 @@ class FocusOraReferencePanel extends StatelessWidget {
         child: Container(
           padding: padding,
           decoration: BoxDecoration(
-            color: fill,
+            color: gradient == null ? fill : null,
+            gradient: gradient,
             borderRadius: BorderRadius.circular(radius),
             border: Border.all(color: borderColor, width: 1),
           ),

@@ -428,7 +428,15 @@ class DashboardPage extends ConsumerWidget {
       key: const ValueKey<String>('daily-focus-goal-progress'),
       radius: 23 * scale,
       padding: EdgeInsets.fromLTRB(15 * scale, 14 * scale, 15 * scale, 13 * scale),
-      fill: const Color(0xD9140D29),
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: <Color>[
+          Color(0xF01B1238),
+          Color(0xE80F0A22),
+        ],
+      ),
+      borderColor: const Color(0x1FFFFFFF),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -495,7 +503,8 @@ class DashboardPage extends ConsumerWidget {
       key: const ValueKey<String>('home-reference-progress'),
       radius: 20 * scale,
       padding: EdgeInsets.fromLTRB(13 * scale, 12 * scale, 13 * scale, 13 * scale),
-      fill: const Color(0xD4100B23),
+      fill: const Color(0x12FFFFFF),
+           borderColor: const Color(0x1FFFFFFF),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -554,7 +563,8 @@ class DashboardPage extends ConsumerWidget {
           key: const ValueKey<String>('home-tasks-preview'),
           radius: 22 * scale,
           padding: EdgeInsets.fromLTRB(14 * scale, 12 * scale, 14 * scale, 12 * scale),
-          fill: const Color(0xD4100B23),
+          fill: const Color(0x12FFFFFF),
+           borderColor: const Color(0x1FFFFFFF),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -831,7 +841,8 @@ class _HomeQuickModeCard extends StatelessWidget {
    blurSigma: 18,
       radius: 18 * scale,
       padding: EdgeInsets.zero,
-      fill: const Color(0xD9120D29),
+      fill: const Color(0x12FFFFFF),
+       borderColor: const Color(0x1FFFFFFF),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(18 * scale),
