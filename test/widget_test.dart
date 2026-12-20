@@ -6,7 +6,6 @@ import 'package:focusora/features/focus/application/focus_session_controller.dar
 import 'package:focusora/features/focus/domain/focus_session_models.dart';
 import 'package:focusora/features/focus/domain/focus_session_repository.dart';
 import 'package:focusora/features/focus/application/focus_session_notification_service.dart';
-import 'package:focusora/core/widgets/focusora_horizon_visual.dart';
 import 'package:focusora/features/tasks/domain/focus_task.dart';
 import 'package:focusora/features/tasks/domain/focus_task_repository.dart';
 import 'package:focusora/features/focus/presentation/focus_clock_components.dart' show CosmicFocusBackdrop, FocusSessionWallpaper;
