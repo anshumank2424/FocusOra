@@ -121,6 +121,10 @@ void main() {
   });
 
   testWidgets('Focus mode and duration pills open real pickers', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(411, 891);
+    addTearDown(tester.view.reset);
+
     await tester.pumpWidget(
       const ProviderScope(
         child: FocusOraApp(initialLocation: '/focus'),
