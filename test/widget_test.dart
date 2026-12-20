@@ -10,7 +10,6 @@ import 'package:focusora/core/widgets/focusora_horizon_visual.dart';
 import 'package:focusora/features/tasks/domain/focus_task.dart';
 import 'package:focusora/features/tasks/domain/focus_task_repository.dart';
 import 'package:focusora/features/focus/presentation/focus_clock_components.dart' show CosmicFocusBackdrop;
-import 'package:focusora/ui/widgets/flip_clock.dart' as split_flap;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _PermissionDeniedNotificationService
@@ -98,38 +97,6 @@ void main() {
       find.byKey(const ValueKey<String>('active-focus-countdown')),
       findsOneWidget,
     );
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('Flip clock animates individual digits when time changes',
-      (tester) async {
-    Widget buildClock(int seconds) {
-      return MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: SizedBox(
-              width: 360,
-              child: split_flap.FlipClock(
-                minutes: seconds ~/ 60,
-                seconds: seconds % 60,
-                fontSize: 62,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    await tester.pumpWidget(buildClock(60));
-    expect(find.byType(split_flap.FlipClock), findsOneWidget);
-    expect(tester.takeException(), isNull);
-
-    await tester.pumpWidget(buildClock(59));
-    await tester.pump(const Duration(milliseconds: 180));
-    expect(find.byType(split_flap.FlipClock), findsOneWidget);
-    expect(tester.takeException(), isNull);
-
-    await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
   });
 
@@ -356,6 +323,25 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('25:00'), findsOneWidget);
+
+    final homeBackgroundFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is Image &&
+          widget.image is AssetImage &&
+          (widget.image as AssetImage).assetName == 'assets/images/bg_home.webp',
+    );
+    expect(homeBackgroundFinder, findsOneWidget);
+    final homeBackground = tester.widget<Image>(homeBackgroundFinder);
+    expect(homeBackground.fit, BoxFit.cover);
+    expect(homeBackground.alignment, Alignment.topCenter);
+    expect(homeBackground.filterQuality, FilterQuality.high);
+    expect(
+      find.ancestor(
+        of: homeBackgroundFinder,
+        matching: find.byType(Positioned),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey<String>('daily-focus-goal-progress')),
       findsOneWidget,

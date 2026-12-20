@@ -191,9 +191,14 @@ class DashboardPage extends ConsumerWidget {
       body: Stack(
         fit: StackFit.expand,
         children: <Widget>[
-          const FocusOraReferenceBackdrop(
-            asset: 'assets/images/art_home.webp',
-            bottomShade: true,
+          const Positioned.fill(
+            child: Image.asset(
+              'assets/images/bg_home.webp',
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              filterQuality: FilterQuality.high,
+              gaplessPlayback: true,
+            ),
           ),
           const Positioned.fill(
             child: DecoratedBox(
