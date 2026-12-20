@@ -400,11 +400,28 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     final primaryIcon = session.isRunning
         ? Icons.pause_rounded
         : Icons.play_arrow_rounded;
+    final modeLabel = switch (session.mode) {
+      FocusMode.pomodoro => 'Pomodoro',
+      FocusMode.deepFocus => 'Deep Work',
+      FocusMode.custom => 'Custom Focus',
+      FocusMode.stopwatch => 'Stopwatch',
+      FocusMode.shortBreak => 'Short Break',
+      FocusMode.longBreak => 'Long Break',
+    };
+    final durationMinutes = session.durationSeconds ~/ 60;
+    final durationLabel =
+        session.mode.isCountdown ? '$durationMinutes min' : 'No limit';
+    final statusLabel = session.isComplete
+        ? 'Session complete'
+        : session.isRunning
+            ? 'Breathe'
+            : 'Take your time';
 
     return Stack(
       fit: StackFit.expand,
       clipBehavior: Clip.none,
       children: <Widget>[
+        // Header: navigation, brand and analytics shortcut.
         Positioned(
           top: 8,
           left: 16,
@@ -414,224 +431,149 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
             children: <Widget>[
               FocusHeaderIconButton(
                 key: const ValueKey<String>('active-focus-back'),
-                icon: Icons.arrow_back_rounded,
-                tooltip: 'Back to Home',
-                onPressed: () => context.go('/home'),
+                icon: Icons.menu_rounded,
+                tooltip: 'Focus session options',
+                onPressed: () => _openMoreOptions(session, tasks, menuTasks),
               ),
               const Spacer(),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Image.asset(
-                    'assets/branding/focusora-mark.webp',
-                    width: 25,
-                    height: 25,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
-                  ),
-                  const SizedBox(width: 7),
-                  const Text(
-                    'FocusOra',
-                    style: TextStyle(
-                      color: FocusOraColors.textPrimary,
-                      fontFamily: 'Inter',
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -.3,
-                    ),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              FocusHeaderIconButton(
-                key: const ValueKey<String>('active-focus-more-options'),
-                icon: Icons.more_vert_rounded,
-                tooltip: 'More session options',
-                onPressed: () => _openMoreOptions(
-                  session,
-                  tasks,
-                  menuTasks,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Positioned(
-          top: 360,
-          left: 0,
-          right: 0,
-          height: 88,
-          child: Semantics(
-            key: const ValueKey<String>('active-focus-countdown'),
-            label: 'Focus timer',
-            value: _formatTime(displayedSeconds),
-            child: ExcludeSemantics(
-              child: Center(
-                child: FocusOraDigitalTimer(
-                  value: _formatTime(displayedSeconds),
-                  fontSize: 68,
-                  label: 'Focus timer',
-                ),
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          top: 453,
-          left: 0,
-          right: 0,
-          height: 32,
-          child: Center(
-            child: FocusGlassPill(
-              key: const ValueKey<String>('active-focus-breathe'),
-              radius: 18,
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  const Icon(
-                    Icons.spa_outlined,
-                    color: Color(0xFFE9D5FF),
-                    size: 13,
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    session.isComplete
-                        ? 'Session complete'
-                        : session.isRunning
-                            ? 'Breathe'
-                            : 'Take your time',
-                    style: const TextStyle(
-                      color: Color(0xFFE9D5FF),
-                      fontFamily: 'Inter',
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          top: 515,
-          left: 35,
-          right: 35,
-          height: 66,
-          child: FocusGlass(
-            radius: 19,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            fill: const Color(0xB916102A),
-            child: Row(
-              children: <Widget>[
-                const Icon(
-                  Icons.auto_awesome_rounded,
-                  color: Color(0xFFE9D5FF),
-                  size: 19,
-                ),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text(
-                    "Take a deep breath. You're doing great! 💜",
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    style: TextStyle(
-                      color: Color(0xFFF0E8FF),
-                      fontFamily: 'Inter',
-                      fontSize: 11.5,
-                      height: 1.3,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        Positioned(
-          top: 624,
-          left: 58,
-          right: 58,
-          height: 110,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              KeyedSubtree(
-                key: const ValueKey<String>('active-focus-pause'),
-                child: FocusControlButton(
-                  key: const ValueKey<String>('active-focus-pause-resume'),
-                  icon: primaryIcon,
-                  label: primaryLabel,
-                  primary: true,
-                  enabled: true,
-                  onPressed: () => _togglePlayback(session),
-                ),
-              ),
-              FocusControlButton(
-                key: const ValueKey<String>('active-focus-end-session'),
-                icon: Icons.stop_rounded,
-                label: 'Stop',
-                enabled: hasSession && !session.isComplete,
-                onPressed: () => _endSession(session),
-              ),
-            ],
-          ),
-        ),
-        Positioned(
-          top: 741,
-          left: 20,
-          right: 20,
-          height: 64,
-          child: FocusGlass(
-            radius: 19,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            fill: const Color(0xB916102A),
-            child: Row(
-              children: <Widget>[
-                const Icon(
-                  Icons.autorenew_rounded,
-                  color: Color(0xFFD7B8FF),
-                  size: 20,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              InkWell(
+                key: const ValueKey<String>('active-focus-brand'),
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => _openMoreOptions(session, tasks, menuTasks),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      const Text(
-                        'Next:',
-                        style: TextStyle(
-                          color: FocusOraColors.textSecondary,
-                          fontFamily: 'Inter',
-                          fontSize: 10,
-                        ),
+                      Image.asset(
+                        'assets/branding/focusora-mark.webp',
+                        width: 25,
+                        height: 25,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
                       ),
-                      SizedBox(height: 2),
-                      Text(
-                        'Short Break · $shortBreakMinutes min',
+                      const SizedBox(width: 7),
+                      const Text(
+                        'FocusOra',
                         style: TextStyle(
                           color: FocusOraColors.textPrimary,
                           fontFamily: 'Inter',
-                          fontSize: 12,
+                          fontSize: 17,
                           fontWeight: FontWeight.w700,
+                          letterSpacing: -.3,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 18,
+                        color: Color(0xFFD7B8FF),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const Spacer(),
+              FocusHeaderIconButton(
+                key: const ValueKey<String>('active-focus-analytics'),
+                icon: Icons.bar_chart_rounded,
+                tooltip: 'Open analytics',
+                onPressed: () => context.go('/analytics'),
+              ),
+            ],
+          ),
+        ),
+
+        // Mode and duration shortcuts stay glassy and readable over the sky.
+        Positioned(
+          top: 65,
+          left: 20,
+          right: 20,
+          height: 40,
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: FocusGlassPill(
+                  key: const ValueKey<String>('active-focus-mode-pill'),
+                  onTap: () => _openMoreOptions(session, tasks, menuTasks),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  radius: 20,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFE9D5FF),
+                          shape: BoxShape.circle,
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(color: Color(0xAA9D5BFF), blurRadius: 8),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Flexible(
+                        child: Text(
+                          modeLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: FocusOraColors.textPrimary,
+                            fontFamily: 'Inter',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 15,
+                        color: Color(0xFFD7B8FF),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: FocusGlassPill(
+                  key: const ValueKey<String>('active-focus-duration-pill'),
+                  onTap: () => _openMoreOptions(session, tasks, menuTasks),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  radius: 20,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      const Icon(
+                        Icons.timer_outlined,
+                        size: 14,
+                        color: Color(0xFFD7B8FF),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        durationLabel,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          color: FocusOraColors.textPrimary,
+                          fontFamily: 'Inter',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(
-                  Icons.coffee_rounded,
-                  color: Color(0xFFD7B8FF),
-                  size: 19,
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
+
+        // Permission and storage notices remain available without dominating
+        // the reference composition.
         Positioned(
-          top: 112,
+          top: 113,
           left: 15,
           right: 15,
           child: Column(
@@ -653,6 +595,215 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                 ),
               ],
             ],
+          ),
+        ),
+
+        // The horizon arc is painted by CosmicFocusBackdrop in the parent
+        // layout. This section begins just below the lake horizon.
+        Positioned(
+          top: 365,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Text(
+              'FOCUSING FOR',
+              textScaler: TextScaler.noScaling,
+              style: const TextStyle(
+                color: Color(0xCCDDC5FF),
+                fontFamily: 'Inter',
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 3,
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 385,
+          left: 0,
+          right: 0,
+          height: 34,
+          child: Center(
+            child: FocusGlassPill(
+              key: const ValueKey<String>('active-focus-breathe'),
+              radius: 18,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              child: Text(
+                statusLabel,
+                textScaler: TextScaler.noScaling,
+                style: const TextStyle(
+                  color: Color(0xFFE9D5FF),
+                  fontFamily: 'Inter',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 420,
+          left: 8,
+          right: 8,
+          height: 78,
+          child: Semantics(
+            key: const ValueKey<String>('active-focus-countdown'),
+            label: session.mode == FocusMode.stopwatch
+                ? 'Stopwatch'
+                : 'Focus timer',
+            value: _formatTime(displayedSeconds),
+            child: ExcludeSemantics(
+              child: Center(
+                child: FocusOraDigitalTimer(
+                  value: _formatTime(displayedSeconds),
+                  fontSize: 66,
+                  label: 'Focus timer',
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        // Quote card from the approved Focus screen layout.
+        Positioned(
+          top: 510,
+          left: 24,
+          right: 24,
+          height: 78,
+          child: FocusGlass(
+            radius: 28,
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+            fill: const Color(0xB916102A),
+            child: Row(
+              children: <Widget>[
+                const Text(
+                  '“',
+                  textScaler: TextScaler.noScaling,
+                  style: TextStyle(
+                    color: Color(0xFFC99BFF),
+                    fontFamily: 'Inter',
+                    fontSize: 38,
+                    height: 1,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Discipline is choosing between what you want now and what you want most.',
+                    textAlign: TextAlign.center,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Color(0xFFF0E8FF),
+                      fontFamily: 'Inter',
+                      fontSize: 12,
+                      height: 1.3,
+                      fontWeight: FontWeight.w500,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // Wide glass capsule with a central orb and two secondary controls.
+        Positioned(
+          top: 610,
+          left: 20,
+          right: 20,
+          height: 116,
+          child: FocusGlass(
+            radius: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+            fill: const Color(0xC5120D29),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                KeyedSubtree(
+                  key: const ValueKey<String>('active-focus-end-session'),
+                  child: FocusControlButton(
+                    icon: Icons.stop_rounded,
+                    label: 'Stop',
+                    enabled: hasSession && !session.isComplete,
+                    onPressed: () => _endSession(session),
+                  ),
+                ),
+                KeyedSubtree(
+                  key: const ValueKey<String>('active-focus-pause'),
+                  child: FocusControlButton(
+                    key: const ValueKey<String>('active-focus-pause-resume'),
+                    icon: primaryIcon,
+                    label: primaryLabel,
+                    primary: true,
+                    enabled: true,
+                    onPressed: () => _togglePlayback(session),
+                  ),
+                ),
+                FocusControlButton(
+                  key: const ValueKey<String>('active-focus-pause-secondary'),
+                  icon: Icons.pause_rounded,
+                  label: 'Pause',
+                  enabled: session.isRunning,
+                  onPressed: session.isRunning
+                      ? () => unawaited(ref.read(focusSessionProvider.notifier).pause())
+                      : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // Three-part bottom action strip. Soundscape routes to its settings
+        // surface; playback remains explicitly unavailable until implemented.
+        Positioned(
+          top: 744,
+          left: 20,
+          right: 20,
+          height: 66,
+          child: FocusGlass(
+            radius: 28,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            fill: const Color(0xC5120D29),
+            child: Row(
+              children: <Widget>[
+                FocusBottomAction(
+                  key: const ValueKey<String>('active-focus-skip-break'),
+                  icon: Icons.timer_outlined,
+                  label: 'Skip Break',
+                  enabled: false,
+                  onTap: null,
+                ),
+                Container(
+                  width: 1,
+                  height: 34,
+                  color: Colors.white.withAlpha(30),
+                ),
+                FocusBottomAction(
+                  key: const ValueKey<String>('active-focus-soundscape'),
+                  icon: Icons.graphic_eq_rounded,
+                  label: 'Soundscape',
+                  enabled: true,
+                  showChevron: true,
+                  onTap: () => context.go('/settings'),
+                ),
+                Container(
+                  width: 1,
+                  height: 34,
+                  color: Colors.white.withAlpha(30),
+                ),
+                FocusBottomAction(
+                  key: const ValueKey<String>('active-focus-more-options-action'),
+                  icon: Icons.auto_awesome_rounded,
+                  label: 'More Options',
+                  enabled: true,
+                  onTap: () => _openMoreOptions(session, tasks, menuTasks),
+                ),
+              ],
+            ),
           ),
         ),
       ],
