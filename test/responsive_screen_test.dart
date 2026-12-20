@@ -11,7 +11,7 @@ typedef _ViewportCase = ({String name, double width, double height});
 void main() {
   const screens = <_ScreenCase>[
     (name: 'onboarding', route: '/onboarding', expectedText: 'Get Started'),
-    (name: 'dashboard', route: '/home', expectedText: "Let's Focus"),
+    (name: 'dashboard', route: '/home', expectedText: 'Ready to focus?'),
     (name: 'focus setup', route: '/focus-setup', expectedText: 'Start Focus'),
     (name: 'tasks', route: '/tasks', expectedText: 'Tasks'),
     (name: 'focus session', route: '/focus', expectedText: 'Take your time'),
@@ -143,7 +143,7 @@ void main() {
       find.byKey(const ValueKey<String>('focusora-home-dashboard')),
       findsOneWidget,
     );
-    expect(find.text("Let's Focus"), findsOneWidget);
+    expect(find.text('Ready to focus?'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

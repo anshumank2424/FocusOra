@@ -676,9 +676,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ready to focus?'), findsOneWidget);
 
-    await tester.tap(
-      find.byKey(const ValueKey<String>('dashboard-primary-focus-action')),
+    final primaryFocusAction = find.byKey(
+      const ValueKey<String>('dashboard-primary-focus-action'),
     );
+    await tester.ensureVisible(primaryFocusAction);
+    await tester.tap(primaryFocusAction);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>('focus-setup-start')), findsOneWidget);
     expect(find.text('Pomodoro'), findsOneWidget);

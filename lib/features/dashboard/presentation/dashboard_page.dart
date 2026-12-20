@@ -253,15 +253,20 @@ class DashboardPage extends ConsumerWidget {
     return Row(
       children: <Widget>[
         Expanded(
-          child: FocusOraBrandLockup(
-            key: const ValueKey<String>('focusora-brand-lockup'),
-            iconSize: 40 * scale,
-            fontSize: 22 * scale,
-            taglineFontSize: 12 * scale,
-            spacing: 9 * scale,
-            showDivider: false,
-            tagline: 'Focus. Achieve. Grow.',
-            fontWeight: FontWeight.w700,
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.noScaling,
+            ),
+            child: FocusOraBrandLockup(
+              key: const ValueKey<String>('focusora-brand-lockup'),
+              iconSize: 40 * scale,
+              fontSize: 22 * scale,
+              taglineFontSize: 12 * scale,
+              spacing: 9 * scale,
+              showDivider: false,
+              tagline: 'Focus. Achieve. Grow.',
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         SizedBox(width: 6 * scale),
@@ -655,7 +660,16 @@ class _HomeHeaderAction extends StatelessWidget {
             children: <Widget>[
               Icon(icon, color: const Color(0xFFA78BFA), size: 16),
               const SizedBox(width: 5),
-              Text(label, style: const TextStyle(color: Colors.white, fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w600)),
+              Text(
+                label,
+                textScaler: TextScaler.noScaling,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontFamily: 'Inter',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ],
           ),
         ),
@@ -832,7 +846,17 @@ class _HomeQuickModeCard extends StatelessWidget {
                   width: double.infinity,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(title, maxLines: 1, style: TextStyle(color: Colors.white, fontFamily: 'Inter', fontSize: 11 * scale, fontWeight: FontWeight.w600)),
+                    child: Text(
+                      title,
+                      textScaler: TextScaler.noScaling,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontFamily: 'Inter',
+                        fontSize: 11 * scale,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
                 SizedBox(height: 3 * scale),
@@ -840,7 +864,16 @@ class _HomeQuickModeCard extends StatelessWidget {
                   width: double.infinity,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(subtitle, maxLines: 1, style: TextStyle(color: Colors.white70, fontFamily: 'Inter', fontSize: 9 * scale)),
+                    child: Text(
+                      subtitle,
+                      textScaler: TextScaler.noScaling,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontFamily: 'Inter',
+                        fontSize: 9 * scale,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -860,27 +893,43 @@ class _HomeTagline extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: <Widget>[
-        Expanded(child: Container(height: 1, color: Colors.white.withAlpha(35))),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 8 * scale),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(Icons.auto_awesome_rounded, color: const Color(0xFFC99BFF), size: 13 * scale),
-              SizedBox(width: 5 * scale),
-              Flexible(
-                child: Text(
-                  'Stay focused. Build habits. Achieve more.',
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.visible,
-                  style: TextStyle(color: Colors.white70, fontFamily: 'Inter', fontSize: 8 * scale, fontWeight: FontWeight.w500),
-                ),
+        Expanded(
+          child: Container(height: 1, color: Colors.white.withAlpha(35)),
+        ),
+        Flexible(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8 * scale),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(
+                    Icons.auto_awesome_rounded,
+                    color: const Color(0xFFC99BFF),
+                    size: 13 * scale,
+                  ),
+                  SizedBox(width: 5 * scale),
+                  Text(
+                    'Stay focused. Build habits. Achieve more.',
+                    textScaler: TextScaler.noScaling,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontFamily: 'Inter',
+                      fontSize: 8 * scale,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
-        Expanded(child: Container(height: 1, color: Colors.white.withAlpha(35))),
+        Expanded(
+          child: Container(height: 1, color: Colors.white.withAlpha(35)),
+        ),
       ],
     );
   }
