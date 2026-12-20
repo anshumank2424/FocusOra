@@ -120,6 +120,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Focus mode and duration pills open real pickers', (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: FocusOraApp(initialLocation: '/focus'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('active-focus-mode-pill')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Choose focus mode'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('focus-mode-option-deepFocus')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Deep Work'), findsOneWidget);
+    expect(find.text('50 min'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('active-focus-duration-pill')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Choose duration'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('focus-duration-preset-45')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Custom Focus'), findsOneWidget);
+    expect(find.text('45 min'), findsOneWidget);
+    expect(
+      tester.widget<Semantics>(
+        find.byKey(const ValueKey<String>('active-focus-countdown')),
+      ).properties.value,
+      '45:00',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Break mode shows reference controls and break guidance',
       (WidgetTester tester) async {
     await tester.pumpWidget(

@@ -183,6 +183,270 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     await startFocusSessionWithNotificationPermission(context, ref);
   }
 
+  bool _canChangeSessionConfiguration(FocusSessionState session) {
+    return session.sessionStartedAtUtc == null || session.isComplete;
+  }
+
+  void _showConfigurationLockedMessage() {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Finish the current session before changing its mode or duration.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
+  Future<void> _openModePicker(FocusSessionState session) async {
+    if (!_canChangeSessionConfiguration(session)) {
+      _showConfigurationLockedMessage();
+      return;
+    }
+
+    final selected = await showModalBottomSheet<FocusMode>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: FocusOraColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetContext) {
+        final options = <({FocusMode mode, String title, String subtitle, IconData icon})>[
+          (
+            mode: FocusMode.pomodoro,
+            title: 'Pomodoro',
+            subtitle: 'Focused work with regular breaks',
+            icon: Icons.timer_rounded,
+          ),
+          (
+            mode: FocusMode.deepFocus,
+            title: 'Deep Focus',
+            subtitle: 'A longer uninterrupted session',
+            icon: Icons.water_drop_rounded,
+          ),
+          (
+            mode: FocusMode.custom,
+            title: 'Custom Timer',
+            subtitle: 'Choose your own duration',
+            icon: Icons.tune_rounded,
+          ),
+          (
+            mode: FocusMode.stopwatch,
+            title: 'Stopwatch',
+            subtitle: 'Track time without a countdown',
+            icon: Icons.av_timer_rounded,
+          ),
+        ];
+
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withAlpha(75),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  'Choose focus mode',
+                  style: TextStyle(
+                    color: FocusOraColors.textPrimary,
+                    fontFamily: 'Inter',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ...options.map((option) {
+                  final isSelected = session.mode == option.mode;
+                  return ListTile(
+                    key: ValueKey<String>(
+                      'focus-mode-option-\${option.mode.name}',
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                    leading: Icon(
+                      option.icon,
+                      color: isSelected
+                          ? FocusOraColors.secondary
+                          : FocusOraColors.textSecondary,
+                    ),
+                    title: Text(option.title),
+                    subtitle: Text(option.subtitle),
+                    trailing: isSelected
+                        ? const Icon(
+                            Icons.check_circle_rounded,
+                            color: FocusOraColors.secondary,
+                          )
+                        : const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(sheetContext).pop(option.mode),
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (!mounted || selected == null) return;
+    if (selected == FocusMode.custom) {
+      await _openDurationPicker(ref.read(focusSessionProvider));
+      return;
+    }
+    await ref.read(focusSessionProvider.notifier).selectMode(selected);
+  }
+
+  Future<int?> _showCustomDurationDialog(int initialMinutes) async {
+    final controller = TextEditingController(
+      text: initialMinutes.clamp(1, 180).toString(),
+    );
+    try {
+      return await showDialog<int>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Custom duration'),
+          content: TextField(
+            key: const ValueKey<String>('focus-duration-custom-input'),
+            controller: controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Minutes',
+              helperText: 'Choose between 1 and 180 minutes.',
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              key: const ValueKey<String>('focus-duration-custom-apply'),
+              onPressed: () {
+                final minutes = int.tryParse(controller.text.trim());
+                if (minutes == null || minutes < 1 || minutes > 180) {
+                  ScaffoldMessenger.of(dialogContext).showSnackBar(
+                    const SnackBar(
+                      content: Text('Enter a duration between 1 and 180.'),
+                    ),
+                  );
+                  return;
+                }
+                Navigator.of(dialogContext).pop(minutes);
+              },
+              child: const Text('Apply'),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      controller.dispose();
+    }
+  }
+
+  Future<void> _openDurationPicker(FocusSessionState session) async {
+    if (!_canChangeSessionConfiguration(session)) {
+      _showConfigurationLockedMessage();
+      return;
+    }
+
+    const presets = <int>[15, 20, 25, 30, 45, 50, 60, 90];
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: FocusOraColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withAlpha(75),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  'Choose duration',
+                  style: TextStyle(
+                    color: FocusOraColors.textPrimary,
+                    fontFamily: 'Inter',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 9,
+                  runSpacing: 9,
+                  children: presets.map((minutes) {
+                    final isSelected = session.durationSeconds ~/ 60 == minutes;
+                    return ChoiceChip(
+                      key: ValueKey<String>(
+                        'focus-duration-preset-$minutes',
+                      ),
+                      label: Text('$minutes min'),
+                      selected: isSelected,
+                      onSelected: (_) => Navigator.of(sheetContext).pop(minutes),
+                      selectedColor: FocusOraColors.primary,
+                      backgroundColor: FocusOraColors.surfaceRaised,
+                      labelStyle: TextStyle(
+                        color: isSelected
+                            ? Colors.white
+                            : FocusOraColors.textSecondary,
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w700,
+                      ),
+                    );
+                  }).toList(growable: false),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  key: const ValueKey<String>('focus-duration-custom'),
+                  onPressed: () => Navigator.of(sheetContext).pop(-1),
+                  icon: const Icon(Icons.tune_rounded),
+                  label: const Text('Custom duration'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (!mounted || selected == null) return;
+    final minutes = selected == -1
+        ? await _showCustomDurationDialog(session.durationSeconds ~/ 60)
+        : selected;
+    if (!mounted || minutes == null) return;
+    await ref.read(focusSessionProvider.notifier).setCustomDuration(minutes);
+  }
+
   Future<void> _openMoreOptions(
     FocusSessionState session,
     List<FocusTask> tasks,
@@ -495,7 +759,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
               Expanded(
                 child: FocusGlassPill(
                   key: const ValueKey<String>('active-focus-mode-pill'),
-                  onTap: () => _openMoreOptions(session, tasks, menuTasks),
+                  onTap: () => _openModePicker(session),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   radius: 20,
                   child: Row(
@@ -540,7 +804,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
               Expanded(
                 child: FocusGlassPill(
                   key: const ValueKey<String>('active-focus-duration-pill'),
-                  onTap: () => _openMoreOptions(session, tasks, menuTasks),
+                  onTap: () => _openDurationPicker(session),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   radius: 20,
                   child: Row(
