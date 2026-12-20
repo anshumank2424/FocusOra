@@ -728,6 +728,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                   child: FocusControlButton(
                     icon: Icons.stop_rounded,
                     label: 'Stop',
+                    scale: .94,
                     enabled: hasSession && !session.isComplete,
                     onPressed: () => _endSession(session),
                   ),
@@ -739,6 +740,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                     icon: primaryIcon,
                     label: primaryLabel,
                     primary: true,
+                    scale: .94,
                     enabled: true,
                     onPressed: () => _togglePlayback(session),
                   ),
@@ -747,6 +749,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                   key: const ValueKey<String>('active-focus-pause-secondary'),
                   icon: Icons.pause_rounded,
                   label: 'Pause',
+                  scale: .94,
                   enabled: session.isRunning,
                   onPressed: session.isRunning
                       ? () => unawaited(ref.read(focusSessionProvider.notifier).pause())

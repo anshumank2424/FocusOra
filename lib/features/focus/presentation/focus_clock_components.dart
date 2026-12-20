@@ -369,7 +369,7 @@ class FocusBottomAction extends StatelessWidget {
     this.enabled = true,
     this.scale = 1,
     this.showChevron = false,
-    this.bottomPadding = 8.5,
+    this.bottomPadding = 4,
   });
 
   final IconData icon;
@@ -388,7 +388,7 @@ class FocusBottomAction extends StatelessWidget {
         borderRadius: BorderRadius.circular(16 * scale),
         child: Padding(
           padding: EdgeInsets.only(
-            top: 8.5 * scale,
+            top: 4 * scale,
             bottom: bottomPadding * scale,
             left: 3 * scale,
             right: 3 * scale,
@@ -401,9 +401,9 @@ class FocusBottomAction extends StatelessWidget {
                 color: enabled
                     ? const Color(0xFFE9D5FF)
                     : Colors.white.withAlpha(72),
-                size: 21 * scale,
+                size: 18 * scale,
               ),
-              SizedBox(height: 5 * scale),
+              SizedBox(height: 3 * scale),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
@@ -419,7 +419,7 @@ class FocusBottomAction extends StatelessWidget {
                             ? Colors.white.withAlpha(205)
                             : Colors.white.withAlpha(75),
                         fontFamily: 'Inter',
-                        fontSize: 9.5 * scale,
+                        fontSize: 9 * scale,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -428,7 +428,7 @@ class FocusBottomAction extends StatelessWidget {
                     SizedBox(width: 2 * scale),
                     Icon(
                       Icons.keyboard_arrow_down_rounded,
-                      size: 13 * scale,
+                      size: 12 * scale,
                       color: Colors.white.withAlpha(190),
                     ),
                   ],

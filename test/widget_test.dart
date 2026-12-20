@@ -88,7 +88,27 @@ void main() {
       find.byKey(const ValueKey<String>('active-focus-end-session')),
       findsOneWidget,
     );
-    expect(find.text('Short Break · 5 min'), findsOneWidget);
+    expect(find.text('FOCUSING FOR'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('active-focus-mode-pill')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('active-focus-duration-pill')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('active-focus-skip-break')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('active-focus-soundscape')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('active-focus-more-options')),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey<String>('focusora-reference-digital-timer')),
       findsOneWidget,
