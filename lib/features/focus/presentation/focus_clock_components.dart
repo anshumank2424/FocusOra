@@ -265,7 +265,7 @@ class _CosmicFocusPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
 
-    // Progress segment: blurred glow first, then the crisp gradient stroke.
+    // Progress segment: one crisp gradient stroke.
     final metric = metrics.first;
     final progressPath = metric.extractPath(
       0,
@@ -319,7 +319,7 @@ class FocusGlass extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: BackdropFilter(
+      child: BackdropFilter.grouped(
         filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
         child: Container(
           padding: padding,
