@@ -245,7 +245,7 @@ class DashboardPage extends ConsumerWidget {
           ),
         ],
       ),
-      bottomNavigationBar: const FocusOraBottomNavigation(currentIndex: 0),
+      bottomNavigationBar: const _FocusOraHomeNavigation(currentIndex: 0),
     );
   }
 
@@ -931,6 +931,124 @@ class _HomeTagline extends StatelessWidget {
           child: Container(height: 1, color: Colors.white.withAlpha(35)),
         ),
       ],
+    );
+  }
+}
+
+
+/// Home uses the floating four-destination pill from the approved Home design.
+/// Other routes retain the shared five-destination navigation bar.
+class _FocusOraHomeNavigation extends StatelessWidget {
+  const _FocusOraHomeNavigation({required this.currentIndex});
+
+  final int currentIndex;
+
+  static const _destinations = <({String label, IconData icon, String route})>[
+    (label: 'Home', icon: Icons.home_rounded, route: '/home'),
+    (label: 'Focus', icon: Icons.timer_rounded, route: '/focus-setup'),
+    (label: 'Analytics', icon: Icons.bar_chart_rounded, route: '/analytics'),
+    (label: 'Settings', icon: Icons.settings_rounded, route: '/settings'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 7),
+        child: FocusOraReferencePanel(
+          key: const ValueKey<String>('focusora-bottom-navigation'),
+          radius: 28,
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+          fill: const Color(0xED100B24),
+          borderColor: const Color(0x35C5A2FF),
+          child: Row(
+            children: List<Widget>.generate(_destinations.length, (index) {
+              final destination = _destinations[index];
+              final selected = index == currentIndex;
+              return Expanded(
+                child: _HomeNavigationItem(
+                  label: destination.label,
+                  icon: destination.icon,
+                  selected: selected,
+                  onTap: () => context.go(destination.route),
+                ),
+              );
+            }),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeNavigationItem extends StatelessWidget {
+  const _HomeNavigationItem({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = const Color(0xFFC7A2FF);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                icon,
+                size: 21,
+                color: selected ? accent : Colors.white.withAlpha(165),
+                shadows: selected
+                    ? const <Shadow>[
+                        Shadow(color: Color(0xAA9D5BFF), blurRadius: 12),
+                      ]
+                    : null,
+              ),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  color: selected ? accent : Colors.white.withAlpha(180),
+                  fontFamily: 'Inter',
+                  fontSize: 10,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 4),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: selected ? 20 : 0,
+                height: 3,
+                decoration: BoxDecoration(
+                  color: selected ? accent : Colors.transparent,
+                  borderRadius: BorderRadius.circular(3),
+                  boxShadow: selected
+                      ? const <BoxShadow>[
+                          BoxShadow(color: Color(0x887C3AED), blurRadius: 8),
+                        ]
+                      : null,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
