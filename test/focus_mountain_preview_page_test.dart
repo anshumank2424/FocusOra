@@ -137,7 +137,7 @@ void main() {
       find.byKey(const ValueKey<String>('focus-preview-focus-label')),
     );
     expect(focusLabel.style?.fontFamily, 'monospace');
-    final infoText = tester.widget<RichText>(
+    final infoRichTexts = tester.widgetList<RichText>(
       find.descendant(
         of: find.byKey(
           const ValueKey<String>('focus-preview-info-TODAY FOCUSED'),
@@ -145,6 +145,8 @@ void main() {
         matching: find.byType(RichText),
       ),
     );
+    expect(infoRichTexts, isNotEmpty);
+    final infoText = infoRichTexts.first;
     final infoRoot = infoText.text as TextSpan;
     final infoSpans =
         infoRoot.children?.whereType<TextSpan>().toList() ?? <TextSpan>[];
