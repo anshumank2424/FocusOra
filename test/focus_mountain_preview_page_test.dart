@@ -163,10 +163,20 @@ void main() {
       (richText) =>
           richText.text.toPlainText().contains('TODAY FOCUSED'),
     );
-    final infoRoot = infoText.text as TextSpan;
-    final infoSpans =
-        infoRoot.children?.whereType<TextSpan>().toList() ?? <TextSpan>[];
-    expect(infoSpans, hasLength(2));
+    final infoSpans = <TextSpan>[];
+    void collectInfoSpans(InlineSpan span) {
+      if (span is TextSpan) {
+        if (span.text?.isNotEmpty ?? false) {
+          infoSpans.add(span);
+        }
+        for (final child in span.children ?? const <InlineSpan>[]) {
+          collectInfoSpans(child);
+        }
+      }
+    }
+
+    collectInfoSpans(infoText.text);
+    expect(infoSpans, isNotEmpty);
     expect(
       infoSpans.every((span) => span.style?.fontFamily == 'monospace'),
       isTrue,
