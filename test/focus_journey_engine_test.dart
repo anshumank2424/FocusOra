@@ -358,6 +358,7 @@ void main() {
       expect(breakRunning.phase, FocusJourneyPhase.breakRunning);
       expect(breakRunning.totalFocusedSeconds, 25 * 60);
       expect(breakRunning.progressAt(at25), .25);
+      expect(breakRunning.timerSecondsAt(at25), 0);
       expect(breakRunning.breakStatuses.single, FocusJourneyBarState.active);
 
       final resumed = FocusJourneyEngine.resumeStopwatch(
@@ -367,6 +368,10 @@ void main() {
       expect(resumed.phase, FocusJourneyPhase.focusRunning);
       expect(resumed.completedBreaks, 1);
       expect(resumed.totalBreakSeconds, 3 * 60);
+      expect(
+        resumed.timerSecondsAt(at25.add(const Duration(minutes: 3))),
+        25 * 60,
+      );
       expect(resumed.breakStatuses.single, FocusJourneyBarState.completed);
     });
 

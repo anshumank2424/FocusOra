@@ -16,7 +16,9 @@ final initialFocusJourneySnapshotJsonProvider =
 final focusJourneyRepositoryProvider =
     Provider<FocusJourneyRepository>((ref) {
   final repository = ref.watch(focusSessionRepositoryProvider);
-  if (repository is FocusJourneyRepository) return repository;
+  if (repository is FocusJourneyRepository) {
+    return repository as FocusJourneyRepository;
+  }
   throw StateError(
     'The configured FocusOra repository does not support journey snapshots.',
   );
@@ -56,7 +58,11 @@ class FocusJourneyController extends Notifier<FocusJourneyState> {
   }
 
   Future<void> configure(FocusJourneyConfig config) async {
-    if (state.isRunning) return;
+    if (state.isRunning ||
+        (state.sessionStartedAtUtc != null &&
+            state.phase != FocusJourneyPhase.ended)) {
+      return;
+    }
     _cancelTicker();
     state = FocusJourneyState.initial(config);
     await _persist();

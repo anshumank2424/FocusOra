@@ -89,6 +89,39 @@ void main() {
     expect(repeated.progressAt(now), 0);
   });
 
+
+  test('configuration cannot replace a paused journey with saved progress', () async {
+    var now = startedAt;
+    final repository = InMemoryFocusSessionRepository();
+    final container = ProviderContainer(
+      overrides: [
+        focusJourneyClockProvider.overrideWith((ref) => () => now),
+        focusSessionRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final controller = container.read(focusJourneyProvider.notifier);
+    await controller.configure(
+      FocusJourneyConfig.custom(
+        focusMinutes: 10,
+        breakMinutes: 2,
+        rounds: 2,
+      ),
+    );
+    await controller.start();
+    now = now.add(const Duration(minutes: 2));
+    await controller.pause();
+    final paused = container.read(focusJourneyProvider);
+
+    await controller.configure(FocusJourneyConfig.deepFocus());
+
+    final after = container.read(focusJourneyProvider);
+    expect(after.phase, FocusJourneyPhase.focusPaused);
+    expect(after.config.mode, FocusJourneyMode.custom);
+    expect(after.phaseElapsedSeconds, paused.phaseElapsedSeconds);
+  });
+
   test('timer calculations use saved timestamps rather than ticker counts', () {
     final state = FocusJourneyState.initial(
       FocusJourneyConfig.deepFocus(),

@@ -319,7 +319,9 @@ class FocusJourneyState {
       case FocusJourneyPhase.focusReady:
         return config.focusSeconds;
       case FocusJourneyPhase.focusRunning:
-        if (config.isStopwatch) return phaseElapsedAt(now);
+        if (config.isStopwatch) {
+          return climbFocusedSeconds + phaseElapsedAt(now);
+        }
         return math.max(
           0,
           phaseDeadlineAtUtc?.difference(now.toUtc()).inSeconds ??
@@ -327,7 +329,7 @@ class FocusJourneyState {
         ).toInt();
       case FocusJourneyPhase.focusPaused:
         return config.isStopwatch
-            ? phaseElapsedAt(now)
+            ? climbFocusedSeconds + phaseElapsedSeconds
             : math.max(0, config.focusSeconds - phaseElapsedSeconds).toInt();
       case FocusJourneyPhase.breakReady:
         return currentBreakDurationSeconds;
@@ -379,7 +381,7 @@ class FocusJourneyState {
     }
     return List<String>.generate(
       count,
-      (index) => 'Camp ' + (index + 1).toString(),
+      (index) => 'Camp ${index + 1}',
       growable: false,
     );
   }
