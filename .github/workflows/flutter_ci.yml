@@ -40,6 +40,11 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
+      - name: Install SQLite libraries for FFI migration tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libsqlite3-0 libsqlite3-dev
+
       - name: Run widget tests
         run: flutter test
 

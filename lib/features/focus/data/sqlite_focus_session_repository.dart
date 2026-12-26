@@ -14,9 +14,11 @@ class SqliteFocusSessionRepository
 
   final Database _database;
 
-  static Future<SqliteFocusSessionRepository> open() async {
-    final databaseDirectory = await getDatabasesPath();
-    final databasePath = p.join(databaseDirectory, 'focusora.db');
+  static Future<SqliteFocusSessionRepository> open({
+    String? databasePathOverride,
+  }) async {
+    final databasePath = databasePathOverride ??
+        p.join(await getDatabasesPath(), 'focusora.db');
 
     final database = await openDatabase(
       databasePath,

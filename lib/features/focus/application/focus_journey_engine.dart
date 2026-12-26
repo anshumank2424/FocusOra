@@ -2,8 +2,9 @@ import '../domain/focus_journey_models.dart';
 
 /// Pure, timestamp-driven rules for the FocusOra Valley-to-Summit journey.
 ///
-/// Refreshing an expired phase only changes it into a ready state. It never
-/// starts the next focus block or break.
+/// Timed focus blocks and breaks require explicit Start actions. Stopwatch
+/// climbs are continuous: every 100 focus minutes rolls into the next climb
+/// at the Valley without stopping the stopwatch.
 class FocusJourneyEngine {
   static const int stopwatchSummitSeconds = 100 * 60;
   static const int stopwatchCheckpointSeconds = 25 * 60;
@@ -84,21 +85,47 @@ class FocusJourneyEngine {
   ) {
     final utcNow = now.toUtc();
 
+    // A persisted stopwatch snapshot from the earlier Summit-ready behavior
+    // must also resume at the Valley without requiring a Repeat tap.
+    if (state.config.isStopwatch &&
+        state.phase == FocusJourneyPhase.summitReady) {
+      return state.copyWith(
+        phase: FocusJourneyPhase.focusRunning,
+        climbFocusedSeconds: 0,
+        completedFocusBlocks: 0,
+        focusRound: 1,
+        skippedBreaks: 0,
+        breakStatuses: const <FocusJourneyBarState>[],
+        climbNumber: state.climbNumber + 1,
+        phaseElapsedSeconds: 0,
+        phaseStartedAtUtc: utcNow,
+        clearPhaseDeadlineAtUtc: true,
+        isSummitBreak: false,
+      );
+    }
+
     if (state.phase == FocusJourneyPhase.focusRunning) {
       if (state.config.isStopwatch) {
         final elapsed = state.phaseElapsedAt(utcNow);
-        final remaining =
-            stopwatchSummitSeconds - state.climbFocusedSeconds;
-        if (elapsed < remaining) return state;
+        final totalClimbSeconds = state.climbFocusedSeconds + elapsed;
+        if (totalClimbSeconds < stopwatchSummitSeconds) return state;
+
+        final completedClimbs =
+            totalClimbSeconds ~/ stopwatchSummitSeconds;
+        final secondsIntoNextClimb =
+            totalClimbSeconds % stopwatchSummitSeconds;
 
         return state.copyWith(
-          phase: FocusJourneyPhase.summitReady,
-          totalFocusedSeconds: state.totalFocusedSeconds + remaining,
-          climbFocusedSeconds: state.climbFocusedSeconds + remaining,
-          completedFocusBlocks: 4,
-          focusRound: 4,
+          phase: FocusJourneyPhase.focusRunning,
+          totalFocusedSeconds: state.totalFocusedSeconds + elapsed,
+          climbFocusedSeconds: secondsIntoNextClimb,
+          completedFocusBlocks: 0,
+          focusRound: 1,
+          skippedBreaks: 0,
+          breakStatuses: const <FocusJourneyBarState>[],
+          climbNumber: state.climbNumber + completedClimbs,
           phaseElapsedSeconds: 0,
-          clearPhaseStartedAtUtc: true,
+          phaseStartedAtUtc: utcNow,
           clearPhaseDeadlineAtUtc: true,
           isSummitBreak: false,
         );
