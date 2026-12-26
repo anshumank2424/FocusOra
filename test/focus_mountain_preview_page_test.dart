@@ -4,6 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:focusora/features/focus/presentation/focus_mountain_preview_page.dart';
 
+const _nativePreviewSystemUi = MethodChannel(
+  'com.anshumank.focusora/focus_preview_system_ui',
+);
+
 void main() {
   Future<void> pumpPreviewAt(
     WidgetTester tester, {
@@ -28,79 +32,152 @@ void main() {
     expect(tester.takeException(), isNull);
   }
 
-  testWidgets('landscape preview has no overflow at 640x360', (tester) async {
+  void addViewportCleanup(WidgetTester tester) {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+  }
 
-    await pumpPreviewAt(tester, logicalSize: const Size(640, 360));
-  });
+  Future<void> expectNoClippingAndPeakAlignment(
+    WidgetTester tester,
+    Size size,
+  ) async {
+    await pumpPreviewAt(tester, logicalSize: size);
 
-  testWidgets('landscape preview has no overflow at 20:9', (tester) async {
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await pumpPreviewAt(tester, logicalSize: const Size(1000, 450));
-  });
-
-  testWidgets('1280x800 tablet preview shows full horizontal logo lockup',
-      (tester) async {
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await pumpPreviewAt(tester, logicalSize: const Size(1280, 800));
-
-    final lockup = tester.getSize(
-      find.byKey(const ValueKey<String>('focus-preview-logo-lockup')),
-    );
-    final symbol = tester.getSize(
-      find.byKey(const ValueKey<String>('focus-preview-logo-symbol')),
-    );
-    final wordmark = tester.getSize(
-      find.byKey(const ValueKey<String>('focus-preview-logo-wordmark')),
-    );
-    final tagline = tester.getSize(
-      find.byKey(const ValueKey<String>('focus-preview-logo-tagline')),
-    );
-
-    expect(lockup.width, greaterThan(340));
-    expect(symbol.width, greaterThan(65));
-    expect(symbol.height, greaterThan(52));
-    expect(wordmark.width, greaterThan(260));
-    expect(wordmark.height, greaterThan(55));
-    expect(tagline.width, greaterThan(250));
-    expect(tagline.height, greaterThan(24));
-    expect(
-      tester.getSize(find.byKey(
-        const ValueKey<String>('focus-preview-progress-focus-0'),
-      )).width,
-      greaterThan(
-        tester.getSize(find.byKey(
-          const ValueKey<String>('focus-preview-progress-break-0'),
-        )).width * 4,
+    final backgroundRect = tester.getRect(
+      find.byKey(
+        const ValueKey<String>('focus-preview-mountain-background'),
       ),
     );
-    expect(
-      find.byKey(const ValueKey<String>('focus-preview-summit-peak-dot')),
-      findsOneWidget,
+    final fitted = applyBoxFit(
+      BoxFit.cover,
+      const Size(1678, 933),
+      backgroundRect.size,
     );
-    expect(
-      find.byKey(const ValueKey<String>('focus-preview-summit-label')),
-      findsOneWidget,
+    final sourceRect = Alignment.center.inscribe(
+      fitted.source,
+      Offset.zero & const Size(1678, 933),
     );
+    final destinationRect = Alignment.center.inscribe(
+      fitted.destination,
+      Offset.zero & backgroundRect.size,
+    );
+    const sourcePeak = Offset(1678 * .813, 933 * .140);
+    final expectedPeak = backgroundRect.topLeft +
+        Offset(
+          destinationRect.left +
+              (sourcePeak.dx - sourceRect.left) *
+                  destinationRect.width /
+                  sourceRect.width,
+          destinationRect.top +
+              (sourcePeak.dy - sourceRect.top) *
+                  destinationRect.height /
+                  sourceRect.height,
+        );
+    final actualPeak = tester.getCenter(
+      find.byKey(
+        const ValueKey<String>('focus-preview-summit-peak-dot'),
+      ),
+    );
+    expect(actualPeak.dx, closeTo(expectedPeak.dx, .5));
+    expect(actualPeak.dy, closeTo(expectedPeak.dy, .5));
+
+    final viewportRect = Offset.zero & size;
+    final dotRect = tester.getRect(
+      find.byKey(
+        const ValueKey<String>('focus-preview-summit-peak-dot'),
+      ),
+    );
+    final summitLabelRect = tester.getRect(
+      find.byKey(
+        const ValueKey<String>('focus-preview-summit-label'),
+      ),
+    );
+    expect(viewportRect.contains(dotRect.topLeft), isTrue);
+    expect(viewportRect.contains(dotRect.bottomRight), isTrue);
+    expect(viewportRect.contains(summitLabelRect.topLeft), isTrue);
+    expect(viewportRect.contains(summitLabelRect.bottomRight), isTrue);
+    expect(dotRect.overlaps(summitLabelRect), isFalse);
+
+    final lockupRect = tester.getRect(
+      find.byKey(const ValueKey<String>('focus-preview-logo-lockup')),
+    );
+    final timerRect = tester.getRect(
+      find.byKey(const ValueKey<String>('focus-preview-static-timer')),
+    );
+    expect(lockupRect.width, greaterThan(timerRect.width * .75));
+    expect(lockupRect.width, lessThan(timerRect.width * 1.15));
+
+    for (final key in const <String>[
+      'focus-preview-logo-symbol',
+      'focus-preview-logo-wordmark',
+      'focus-preview-logo-tagline',
+    ]) {
+      final partRect = tester.getRect(find.byKey(ValueKey<String>(key)));
+      expect(lockupRect.contains(partRect.topLeft), isTrue, reason: key);
+      expect(lockupRect.contains(partRect.bottomRight), isTrue, reason: key);
+    }
+
+    final focusRect = tester.getRect(
+      find.byKey(const ValueKey<String>('focus-preview-focus-label')),
+    );
+    final progressRect = tester.getRect(
+      find.byKey(const ValueKey<String>('focus-preview-progress-bar')),
+    );
+    final infoRect = tester.getRect(find.byType(Text).at(6));
+    expect(lockupRect.left, closeTo(focusRect.left, .5));
+    expect(lockupRect.left, closeTo(timerRect.left, .5));
+    expect(lockupRect.left, closeTo(progressRect.left, .5));
+    expect(lockupRect.left, closeTo(infoRect.left, 1.0));
+
+    final endButtonRect = tester.getRect(
+      find.byKey(
+        const ValueKey<String>('focus-preview-end-session'),
+      ),
+    );
+    final quoteRect = tester.getRect(
+      find.byKey(const ValueKey<String>('focus-preview-quote')),
+    );
+    expect(quoteRect.left, greaterThan(endButtonRect.right));
+    expect(quoteRect.center.dy, closeTo(endButtonRect.center.dy, 5));
+
     expect(tester.takeException(), isNull);
-  });
+  }
+
+  for (final size in const <Size>[
+    Size(640, 360),
+    Size(800, 360),
+    Size(1280, 720),
+    Size(1280, 800),
+  ]) {
+    testWidgets(
+      'landscape preview has no clipping at ${size.width.toInt()}x${size.height.toInt()}',
+      (tester) async {
+        addViewportCleanup(tester);
+        await expectNoClippingAndPeakAlignment(tester, size);
+      },
+    );
+  }
 
   testWidgets('preview hides system bars and restores them on exit',
       (tester) async {
-    final calls = <MethodCall>[];
+    final platformCalls = <MethodCall>[];
+    final nativeCalls = <MethodCall>[];
+
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      calls.add(call);
+      platformCalls.add(call);
+      return null;
+    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_nativePreviewSystemUi, (call) async {
+      nativeCalls.add(call);
       return null;
     });
     addTearDown(() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, null);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_nativePreviewSystemUi, null);
     });
 
     await tester.pumpWidget(
@@ -123,10 +200,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      calls.any(
+      platformCalls.any(
         (call) =>
             call.method == 'SystemChrome.setEnabledSystemUIMode' &&
             call.arguments == SystemUiMode.immersiveSticky.toString(),
+      ),
+      isTrue,
+    );
+    expect(
+      nativeCalls.any(
+        (call) => call.method == 'enterImmersiveSticky',
       ),
       isTrue,
     );
@@ -137,7 +220,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      calls.any(
+      platformCalls.any(
         (call) =>
             call.method == 'SystemChrome.setEnabledSystemUIOverlays' &&
             call.arguments is List &&
@@ -147,7 +230,11 @@ void main() {
       isTrue,
     );
     expect(
-      calls.where(
+      nativeCalls.any((call) => call.method == 'restoreSystemUi'),
+      isTrue,
+    );
+    expect(
+      platformCalls.where(
         (call) => call.method == 'SystemChrome.setPreferredOrientations',
       ).length,
       greaterThanOrEqualTo(2),

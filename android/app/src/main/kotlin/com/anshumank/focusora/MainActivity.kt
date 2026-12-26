@@ -7,13 +7,43 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.provider.Settings
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var isFocusPreviewImmersive = false
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            FOCUS_PREVIEW_SYSTEM_UI_CHANNEL,
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "enterImmersiveSticky" -> {
+                    isFocusPreviewImmersive = true
+                    window.decorView.post {
+                        applyFocusPreviewImmersiveSystemUi()
+                        result.success(null)
+                    }
+                }
+
+                "restoreSystemUi" -> {
+                    isFocusPreviewImmersive = false
+                    window.decorView.post {
+                        restoreFocusPreviewSystemUi()
+                        result.success(null)
+                    }
+                }
+
+                else -> result.notImplemented()
+            }
+        }
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -82,6 +112,55 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && isFocusPreviewImmersive) {
+            window.decorView.post {
+                if (isFocusPreviewImmersive) {
+                    applyFocusPreviewImmersiveSystemUi()
+                }
+            }
+        }
+    }
+
+    private fun applyFocusPreviewImmersiveSystemUi() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.insetsController?.let { controller ->
+                controller.systemBarsBehavior =
+                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(
+                    WindowInsets.Type.statusBars() or
+                        WindowInsets.Type.navigationBars(),
+                )
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = (
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                    View.SYSTEM_UI_FLAG_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                )
+        }
+    }
+
+    private fun restoreFocusPreviewSystemUi() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.insetsController?.let { controller ->
+                controller.show(
+                    WindowInsets.Type.statusBars() or
+                        WindowInsets.Type.navigationBars(),
+                )
+                controller.systemBarsBehavior =
+                    WindowInsetsController.BEHAVIOR_DEFAULT
+            }
+        }
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+    }
+
     private fun parseBigTimerRequest(arguments: Any?): BigTimerDecorationRequest? {
         val values = arguments as? Map<*, *> ?: return null
         val notificationId = (values["notificationId"] as? Number)?.toInt() ?: return null
@@ -138,6 +217,8 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val NOTIFICATION_SETTINGS_CHANNEL =
             "com.anshumank.focusora/notification_settings"
+        const val FOCUS_PREVIEW_SYSTEM_UI_CHANNEL =
+            "com.anshumank.focusora/focus_preview_system_ui"
         const val BIG_TIMER_CHANNEL =
             "com.anshumank.focusora/big_timer_notification"
         const val MAX_DECORATION_RETRIES = 4
