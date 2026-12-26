@@ -131,7 +131,9 @@ void main() {
       isTrue,
     );
 
-    await tester.pageBack();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('focus-preview-close-button')),
+    );
     await tester.pumpAndSettle();
 
     expect(
