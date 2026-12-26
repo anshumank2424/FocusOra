@@ -145,8 +145,9 @@ void main() {
       expect(nextFocusReady.phase, FocusJourneyPhase.focusReady);
       expect(nextFocusReady.isRunning, isFalse);
       expect(nextFocusReady.completedBreaks, 1);
+      expect(nextFocusReady.breakStatuses, hasLength(3));
       expect(
-        nextFocusReady.breakStatuses.single,
+        nextFocusReady.breakStatuses.first,
         FocusJourneyBarState.completed,
       );
     });
