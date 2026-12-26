@@ -113,12 +113,7 @@ class _FocusOraAppState extends ConsumerState<FocusOraApp> {
             await controller.start();
             break;
           case focusSessionStopActionId:
-            final session = ref.read(focusSessionProvider);
-            if (session.mode == FocusMode.stopwatch) {
-              await controller.finishStopwatch();
-            } else {
-              await controller.finishEarly();
-            }
+            await controller.endSession();
             break;
           case focusSessionStartBreakActionId:
             await controller.selectMode(FocusMode.shortBreak);

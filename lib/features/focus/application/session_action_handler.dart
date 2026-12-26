@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'focus_session_state.dart';
+import 'focus_session_end_policy.dart';
 import '../domain/focus_session_models.dart';
 import '../domain/focus_session_repository.dart';
 
@@ -189,24 +190,29 @@ class SessionActionHandler {
         return _finishNaturalCompletion(snapshot, current, now);
       }
 
-      if (current.elapsedSeconds <= 0) {
-        if (current.mode.isCountdown) {
-          final cleared = await _clearActiveSnapshotIfCurrent(snapshot);
-          if (!cleared) {
-            return _repairForStaleAction(
-              snapshot.sessionStartedAtUtc,
-              await _readActiveSnapshot(),
-              restoreCompletedNotification: false,
-            );
-          }
-          await _cancelNotifications();
-          return FocusSessionState.forMode(current.mode).copyWith(
-            durationSeconds: current.durationSeconds,
-            remainingSeconds: current.durationSeconds,
+      final disposition = focusSessionEndDisposition(
+        mode: current.mode,
+        elapsedSeconds: current.elapsedSeconds,
+      );
+      if (disposition ==
+          FocusSessionEndDisposition.discardEmptyCountdown) {
+        final cleared = await _clearActiveSnapshotIfCurrent(snapshot);
+        if (!cleared) {
+          return _repairForStaleAction(
+            snapshot.sessionStartedAtUtc,
+            await _readActiveSnapshot(),
+            restoreCompletedNotification: false,
           );
         }
-        // Preserve the previous stopwatch behaviour: a zero-second stop does
-        // not create history or discard the active stopwatch.
+        await _cancelNotifications();
+        return FocusSessionState.forMode(current.mode).copyWith(
+          durationSeconds: current.durationSeconds,
+          remainingSeconds: current.durationSeconds,
+        );
+      }
+      if (disposition ==
+          FocusSessionEndDisposition.keepEmptyStopwatch) {
+        // A zero-second stopwatch remains active, matching foreground End.
         await _refreshNotifications(current, scheduleEndAlert: false);
         return current;
       }

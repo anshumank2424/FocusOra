@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../tasks/domain/focus_task.dart';
 import '../../tasks/domain/focus_task_repository.dart';
 import 'focus_session_models.dart';
+import 'focus_journey_repository.dart';
 
 abstract interface class FocusSessionRepository {
   Future<FocusSessionSnapshot?> getActiveSnapshot();
@@ -42,12 +43,27 @@ abstract interface class FocusSessionRepository {
 }
 
 class InMemoryFocusSessionRepository
-    implements FocusSessionRepository, FocusTaskRepository {
+    implements FocusSessionRepository, FocusTaskRepository, FocusJourneyRepository {
   FocusSessionSnapshot? _activeSnapshot;
+  String? _activeJourneySnapshotJson;
   final List<FocusSessionRecord> _records = <FocusSessionRecord>[];
   final List<FocusTask> _tasks = <FocusTask>[];
   int _nextId = 1;
   int _nextTaskId = 1;
+
+  @override
+  Future<String?> getActiveJourneySnapshotJson() async =>
+      _activeJourneySnapshotJson;
+
+  @override
+  Future<void> saveActiveJourneySnapshotJson(String snapshotJson) async {
+    _activeJourneySnapshotJson = snapshotJson;
+  }
+
+  @override
+  Future<void> clearActiveJourneySnapshot() async {
+    _activeJourneySnapshotJson = null;
+  }
 
   @override
   Future<FocusSessionSnapshot?> getActiveSnapshot() async => _activeSnapshot;

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/focus_session_models.dart';
 import '../domain/focus_session_repository.dart';
 import 'focus_session_state.dart';
+import 'focus_session_end_policy.dart';
 import 'focus_session_durations.dart';
 import 'focus_session_repeat_all.dart';
 
@@ -244,57 +245,54 @@ class FocusSessionController extends Notifier<FocusSessionState> {
   }
 
   /// Ends a countdown early and records only the elapsed focus time.
-  Future<void> finishEarly() async {
-    if (!state.mode.isCountdown ||
-        state.isComplete ||
-        state.sessionStartedAtUtc == null) {
-      return;
-    }
+  /// Shared foreground End Session behavior. Notification Stop calls this
+  /// same policy through SessionActionHandler in the background isolate.
+  Future<void> endSession() async {
+    if (state.isComplete || state.sessionStartedAtUtc == null) return;
 
     if (state.isRunning) {
       _tick();
-      if (!state.isRunning || state.isComplete) return;
-    }
-    if (state.elapsedSeconds <= 0) {
-      await reset();
-      return;
+      if (state.isComplete) return;
     }
 
-    _cancelTicker();
-    _runStartedAtUtc = null;
-    _countdownEndsAtUtc = null;
-    final completed = state.copyWith(
-      remainingSeconds: 0,
-      isRunning: false,
-      isComplete: true,
-      clearRunStartedAtUtc: true,
-      clearCountdownEndsAtUtc: true,
+    final disposition = focusSessionEndDisposition(
+      mode: state.mode,
+      elapsedSeconds: state.elapsedSeconds,
     );
-    state = completed;
-    await _persistCompletedSession(completed, endedEarly: true);
+    switch (disposition) {
+      case FocusSessionEndDisposition.discardEmptyCountdown:
+        await reset();
+        return;
+      case FocusSessionEndDisposition.keepEmptyStopwatch:
+        return;
+      case FocusSessionEndDisposition.savePartial:
+        _cancelTicker();
+        _runStartedAtUtc = null;
+        _countdownEndsAtUtc = null;
+        final completed = state.copyWith(
+          remainingSeconds: 0,
+          isRunning: false,
+          isComplete: true,
+          clearRunStartedAtUtc: true,
+          clearCountdownEndsAtUtc: true,
+        );
+        state = completed;
+        await _persistCompletedSession(
+          completed,
+          endedEarly: completed.mode.isCountdown,
+        );
+        return;
+    }
+  }
+
+  Future<void> finishEarly() async {
+    if (!state.mode.isCountdown) return;
+    await endSession();
   }
 
   Future<void> finishStopwatch() async {
-    if (state.mode != FocusMode.stopwatch ||
-        state.isComplete ||
-        state.sessionStartedAtUtc == null) {
-      return;
-    }
-
-    if (state.isRunning) {
-      _tick();
-    }
-    if (state.elapsedSeconds <= 0) return;
-
-    _cancelTicker();
-    _runStartedAtUtc = null;
-    state = state.copyWith(
-      isRunning: false,
-      isComplete: true,
-      clearRunStartedAtUtc: true,
-      clearCountdownEndsAtUtc: true,
-    );
-    await _persistCompletedSession(state);
+    if (state.mode != FocusMode.stopwatch) return;
+    await endSession();
   }
 
   /// Checks whether a notification-isolate action changed the persisted

@@ -5,9 +5,11 @@ import '../../tasks/domain/focus_task.dart';
 import '../../tasks/domain/focus_task_repository.dart';
 import '../domain/focus_session_models.dart';
 import '../domain/focus_session_repository.dart';
+import '../domain/focus_journey_repository.dart';
+import 'focus_journey_schema.dart';
 
 class SqliteFocusSessionRepository
-    implements FocusSessionRepository, FocusTaskRepository {
+    implements FocusSessionRepository, FocusTaskRepository, FocusJourneyRepository {
   SqliteFocusSessionRepository._(this._database);
 
   final Database _database;
@@ -18,7 +20,7 @@ class SqliteFocusSessionRepository
 
     final database = await openDatabase(
       databasePath,
-      version: 3,
+      version: 4,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE completed_focus_sessions (
@@ -59,6 +61,7 @@ class SqliteFocusSessionRepository
         ''');
 
         await _createTasksTable(db);
+        await db.execute(focusJourneyV4CreateTableSql);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -66,6 +69,9 @@ class SqliteFocusSessionRepository
         }
         if (oldVersion < 3) {
           await _addSessionMetadataColumns(db);
+        }
+        if (oldVersion < 4) {
+          await migrateFocusJourneyV3ToV4(db);
         }
       },
     );
@@ -118,6 +124,41 @@ class SqliteFocusSessionRepository
       CREATE INDEX focus_tasks_day_key
       ON focus_tasks(day_key, is_completed, planned_at_ms, created_at_ms)
     ''');
+  }
+
+  @override
+  Future<String?> getActiveJourneySnapshotJson() async {
+    final rows = await _database.query(
+      'focus_journey_state',
+      columns: <String>['snapshot_json'],
+      where: 'id = ?',
+      whereArgs: <Object>[1],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return rows.single['snapshot_json'] as String;
+  }
+
+  @override
+  Future<void> saveActiveJourneySnapshotJson(String snapshotJson) async {
+    await _database.insert(
+      'focus_journey_state',
+      <String, Object?>{
+        'id': 1,
+        'snapshot_json': snapshotJson,
+        'updated_at_ms': DateTime.now().toUtc().millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  @override
+  Future<void> clearActiveJourneySnapshot() async {
+    await _database.delete(
+      'focus_journey_state',
+      where: 'id = ?',
+      whereArgs: <Object>[1],
+    );
   }
 
   @override

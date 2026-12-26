@@ -43,6 +43,9 @@ jobs:
       - name: Run widget tests
         run: flutter test
 
+      - name: Verify additive SQLite v3 to v4 migration
+        run: python3 tool/test_focus_journey_v4_migration.py
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 

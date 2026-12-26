@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/focusora_app.dart';
 import 'features/focus/application/focus_session_controller.dart';
+import 'features/focus/application/focus_journey_controller.dart';
 import 'features/focus/application/focus_session_notification_service.dart';
 import 'features/focus/data/flutter_local_focus_session_notification_service.dart';
 import 'features/focus/data/sqlite_focus_session_repository.dart';
@@ -28,6 +29,7 @@ Future<void> main() async {
   FocusSessionRepository repository = memoryRepository;
   FocusTaskRepository taskRepository = memoryRepository;
   FocusSessionSnapshot? activeSnapshot;
+  String? activeJourneySnapshotJson;
   String? storageWarning;
   SqliteFocusSessionRepository? sqliteRepository;
 
@@ -36,6 +38,8 @@ Future<void> main() async {
     repository = sqliteRepository;
     taskRepository = sqliteRepository;
     activeSnapshot = await repository.getActiveSnapshot();
+    activeJourneySnapshotJson =
+        await sqliteRepository.getActiveJourneySnapshotJson();
   } catch (error, stackTrace) {
     debugPrint('FocusOra local database could not be opened: $error');
     debugPrintStack(stackTrace: stackTrace);
@@ -47,6 +51,7 @@ Future<void> main() async {
     repository = memoryRepository;
     taskRepository = memoryRepository;
     activeSnapshot = null;
+    activeJourneySnapshotJson = null;
     storageWarning =
         'Local storage is unavailable. Session history and task plans will only remain until the app closes.';
   }
@@ -65,6 +70,9 @@ Future<void> main() async {
         focusSessionRepositoryProvider.overrideWithValue(repository),
         focusTaskRepositoryProvider.overrideWithValue(taskRepository),
         initialFocusSessionSnapshotProvider.overrideWithValue(activeSnapshot),
+        initialFocusJourneySnapshotJsonProvider.overrideWithValue(
+          activeJourneySnapshotJson,
+        ),
         storageWarningProvider.overrideWithValue(storageWarning),
         focusSessionNotificationServiceProvider.overrideWithValue(notificationService),
       ],
