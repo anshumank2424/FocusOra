@@ -126,7 +126,7 @@ void main() {
       calls.any(
         (call) =>
             call.method == 'SystemChrome.setEnabledSystemUIMode' &&
-            call.arguments['mode'] == 'immersiveSticky',
+            call.arguments == SystemUiMode.immersiveSticky.toString(),
       ),
       isTrue,
     );
@@ -137,8 +137,10 @@ void main() {
     expect(
       calls.any(
         (call) =>
-            call.method == 'SystemChrome.setEnabledSystemUIMode' &&
-            call.arguments['mode'] == 'manual',
+            call.method == 'SystemChrome.setEnabledSystemUIOverlays' &&
+            call.arguments is List &&
+            (call.arguments as List).contains(SystemUiOverlay.top.toString()) &&
+            (call.arguments as List).contains(SystemUiOverlay.bottom.toString()),
       ),
       isTrue,
     );
