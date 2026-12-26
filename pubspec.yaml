@@ -24,10 +24,12 @@ flutter:
   uses-material-design: true
   assets:
     - assets/branding/focusora-mark.webp
+    - assets/branding/focusora-logo.png
     - assets/images/focusora-welcome-study-art.webp
     - assets/images/bg_home.webp
     - assets/images/bg_home_hero.webp
     - assets/images/art_home.webp
+    - assets/images/focus_mountain.png
   fonts:
     - family: Inter
       fonts:
