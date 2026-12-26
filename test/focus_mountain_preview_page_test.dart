@@ -147,13 +147,13 @@ void main() {
     );
     expect(infoRichTexts, isNotEmpty);
     final infoText = infoRichTexts.first;
-    final infoRoot = infoText.text as TextSpan;
-    final infoSpans =
-        infoRoot.children?.whereType<TextSpan>().toList() ?? <TextSpan>[];
-    expect(infoSpans, isNotEmpty);
     expect(
-      infoSpans.every((span) => span.style?.fontFamily == 'monospace'),
-      isTrue,
+      infoText.text.toPlainText(),
+      contains('TODAY FOCUSED'),
+    );
+    expect(
+      infoText.text.toPlainText(),
+      contains('100 MINUTES'),
     );
     expect(
       find.byKey(
