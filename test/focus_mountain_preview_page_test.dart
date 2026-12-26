@@ -145,11 +145,9 @@ void main() {
         matching: find.byType(RichText),
       ),
     );
-    expect(infoRichTexts, isNotEmpty);
-    final infoText = infoRichTexts.first;
-    expect(
-      infoText.text.toPlainText(),
-      contains('TODAY FOCUSED'),
+    final infoText = infoRichTexts.firstWhere(
+      (richText) =>
+          richText.text.toPlainText().contains('TODAY FOCUSED'),
     );
     expect(
       infoText.text.toPlainText(),
