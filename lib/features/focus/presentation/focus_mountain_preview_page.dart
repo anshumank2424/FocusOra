@@ -716,6 +716,7 @@ class _FocusDetailLine extends StatelessWidget {
     );
 
     return Row(
+      key: ValueKey<String>('focus-preview-info-$label'),
       children: <Widget>[
         Icon(
           icon,

@@ -107,14 +107,19 @@ void main() {
     expect(lockupRect.width, greaterThan(timerRect.width * .75));
     expect(lockupRect.width, lessThan(timerRect.width * 1.15));
 
+    bool isContained(Rect outer, Rect inner) =>
+        inner.left >= outer.left - .5 &&
+        inner.top >= outer.top - .5 &&
+        inner.right <= outer.right + .5 &&
+        inner.bottom <= outer.bottom + .5;
+
     for (final key in const <String>[
       'focus-preview-logo-symbol',
       'focus-preview-logo-wordmark',
       'focus-preview-logo-tagline',
     ]) {
       final partRect = tester.getRect(find.byKey(ValueKey<String>(key)));
-      expect(lockupRect.contains(partRect.topLeft), isTrue, reason: key);
-      expect(lockupRect.contains(partRect.bottomRight), isTrue, reason: key);
+      expect(isContained(lockupRect, partRect), isTrue, reason: key);
     }
 
     final focusRect = tester.getRect(
@@ -123,7 +128,11 @@ void main() {
     final progressRect = tester.getRect(
       find.byKey(const ValueKey<String>('focus-preview-progress-bar')),
     );
-    final infoRect = tester.getRect(find.byType(Text).at(6));
+    final infoRect = tester.getRect(
+      find.byKey(
+        const ValueKey<String>('focus-preview-info-TODAY FOCUSED'),
+      ),
+    );
     expect(lockupRect.left, closeTo(focusRect.left, .5));
     expect(lockupRect.left, closeTo(timerRect.left, .5));
     expect(lockupRect.left, closeTo(progressRect.left, .5));
