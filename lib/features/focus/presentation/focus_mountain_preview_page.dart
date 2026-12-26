@@ -237,8 +237,9 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage> {
                         )
                         .clamp(70.0, 142.0)
                         .toDouble();
-                    final logoWidth =
-                        (viewportSize.height * .46).clamp(150.0, 370.0);
+                    final logoWidth = (viewportSize.height * .46)
+                        .clamp(150.0, 370.0)
+                        .toDouble();
 
                     return Padding(
                       padding: EdgeInsets.fromLTRB(
