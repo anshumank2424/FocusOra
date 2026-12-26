@@ -361,6 +361,20 @@ void main() {
       contains('WHISPERING RIDGE'),
     );
 
+    const roundCheckpoint = .5;
+    tester.widget<Slider>(
+      find.byKey(const ValueKey<String>('focus-preview-progress-slider')),
+    ).onChanged!(roundCheckpoint);
+    await tester.pump(const Duration(milliseconds: 100));
+    final pulsePainter = tester.widget<CustomPaint>(
+      find.byKey(const ValueKey<String>('focus-preview-route-painter')),
+    ).painter! as FocusMountainRoutePainter;
+    expect(pulsePainter.pulseCheckpoint, closeTo(roundCheckpoint, 1e-6));
+    expect(pulsePainter.checkpoints, contains(pulsePainter.pulseCheckpoint));
+    expect(pulsePainter.pulseValue, greaterThan(0));
+    expect(pulsePainter.pulseValue, lessThan(1));
+    await tester.pumpAndSettle();
+
     final geometry = FocusMountainRouteGeometry(const Size(640, 360));
     final ridgeProgress = geometry.progressAtWaypoint(
       FocusMountainRoute.whisperingRidgePointIndex,
@@ -368,13 +382,6 @@ void main() {
     tester.widget<Slider>(
       find.byKey(const ValueKey<String>('focus-preview-progress-slider')),
     ).onChanged!(ridgeProgress);
-    await tester.pump(const Duration(milliseconds: 100));
-    final pulsePainter = tester.widget<CustomPaint>(
-      find.byKey(const ValueKey<String>('focus-preview-route-painter')),
-    ).painter! as FocusMountainRoutePainter;
-    expect(pulsePainter.pulseCheckpoint, closeTo(ridgeProgress, 1e-6));
-    expect(pulsePainter.pulseValue, greaterThan(0));
-    expect(pulsePainter.pulseValue, lessThan(1));
     await tester.pumpAndSettle();
 
     expect(

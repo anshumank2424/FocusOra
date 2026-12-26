@@ -225,7 +225,7 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
           );
           final controlsWidth =
               math.min(260.0, math.max(205.0, safeWidth * .32)).toDouble();
-          const controlsHeight = 150.0;
+          const controlsHeight = 166.0;
           final controlsPanelRect = Rect.fromLTWH(
             safePadding.left + safeWidth - sideInset - controlsWidth,
             safePadding.top +
