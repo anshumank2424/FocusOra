@@ -4,8 +4,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/theme/focusora_colors.dart';
-
 /// A static, landscape-only design preview. The existing FocusSessionPage
 /// remains the production route until the later UI integration step.
 class FocusMountainPreviewPage extends StatefulWidget {
@@ -114,8 +112,8 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage> {
               builder: (context, constraints) {
                 final width = constraints.maxWidth;
                 final height = constraints.maxHeight;
-                final sideInset = math.max(18.0, width * .05);
-                final contentWidth = width - sideInset * 2;
+                final sideInset = math.max(18.0, width * .05).toDouble();
+                final contentWidth = (width - sideInset * 2).toDouble();
                 final leftWidth = contentWidth * .54;
                 final timerFontSize = math
                     .min(94.0, math.min(height * .23, leftWidth * .30))
@@ -125,7 +123,7 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage> {
                 return Padding(
                   padding: EdgeInsets.fromLTRB(
                     sideInset,
-                    math.max(7.0, height * .025),
+                    math.max(7.0, height * .025).toDouble(),
                     sideInset,
                     math.max(7.0, height * .025),
                   ),
