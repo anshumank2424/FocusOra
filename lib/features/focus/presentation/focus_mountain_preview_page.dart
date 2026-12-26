@@ -282,28 +282,34 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage> {
                                   ),
                                 ),
                                 const SizedBox(height: 1),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    '42:18',
-                                    key: const ValueKey<String>(
-                                      'focus-preview-static-timer',
-                                    ),
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      color: const Color(0xFFF9F5E9),
-                                      fontFamily: 'Inter',
-                                      fontSize: timerFontSize,
-                                      fontWeight: FontWeight.w400,
-                                      height: .98,
-                                      letterSpacing: -3.2,
-                                      shadows: const <Shadow>[
-                                        Shadow(
-                                          color: Color(0x99E7D7AE),
-                                          blurRadius: 19,
-                                        ),
-                                      ],
+                                SizedBox(
+                                  key: const ValueKey<String>(
+                                    'focus-preview-timer-layout',
+                                  ),
+                                  width: timerFontSize * 2.35,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      '42:18',
+                                      key: const ValueKey<String>(
+                                        'focus-preview-static-timer',
+                                      ),
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        color: const Color(0xFFF9F5E9),
+                                        fontFamily: 'Inter',
+                                        fontSize: timerFontSize,
+                                        fontWeight: FontWeight.w400,
+                                        height: .98,
+                                        letterSpacing: -3.2,
+                                        shadows: const <Shadow>[
+                                          Shadow(
+                                            color: Color(0x99E7D7AE),
+                                            blurRadius: 19,
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),

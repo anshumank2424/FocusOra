@@ -102,7 +102,7 @@ void main() {
       find.byKey(const ValueKey<String>('focus-preview-logo-lockup')),
     );
     final timerRect = tester.getRect(
-      find.byKey(const ValueKey<String>('focus-preview-static-timer')),
+      find.byKey(const ValueKey<String>('focus-preview-timer-layout')),
     );
     expect(lockupRect.width, greaterThan(timerRect.width * .75));
     expect(lockupRect.width, lessThan(timerRect.width * 1.15));
