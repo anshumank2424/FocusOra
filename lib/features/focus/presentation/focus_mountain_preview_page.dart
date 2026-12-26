@@ -254,10 +254,15 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage> {
                             left: 0,
                             top: 0,
                             width: leftWidth,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.topLeft,
+                              child: SizedBox(
+                                width: leftWidth,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
                                 _FocusOraHorizontalLockup(
                                   overallWidth: logoWidth,
                                 ),
@@ -329,7 +334,9 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage> {
                                   value: 'THE SUMMIT',
                                   fontSize: detailFontSize,
                                 ),
-                              ],
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                           Positioned(
