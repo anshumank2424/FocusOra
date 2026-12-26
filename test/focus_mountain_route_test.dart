@@ -4,14 +4,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:focusora/features/focus/presentation/focus_mountain_route.dart';
 
 void main() {
-  test('route uses exactly 28 normalized source-image points', () {
+  test('route matches all 28 approved normalized source-image points exactly',
+      () {
+    const expectedPoints = <Offset>[
+      Offset(.223, .501),
+      Offset(.245, .543),
+      Offset(.252, .581),
+      Offset(.233, .619),
+      Offset(.194, .651),
+      Offset(.163, .689),
+      Offset(.126, .741),
+      Offset(.146, .793),
+      Offset(.182, .856),
+      Offset(.210, .898),
+      Offset(.272, .901),
+      Offset(.326, .920),
+      Offset(.365, .905),
+      Offset(.419, .873),
+      Offset(.466, .818),
+      Offset(.505, .748),
+      Offset(.561, .672),
+      Offset(.588, .619),
+      Offset(.614, .576),
+      Offset(.644, .532),
+      Offset(.664, .473),
+      Offset(.710, .431),
+      Offset(.760, .385),
+      Offset(.767, .348),
+      Offset(.817, .324),
+      Offset(.802, .278),
+      Offset(.806, .209),
+      Offset(.813, .140),
+    ];
     expect(focusMountainImagePoints, hasLength(28));
-    expect(focusMountainImagePoints.first.dx, closeTo(.2236, .0001));
-    expect(focusMountainImagePoints.first.dy, closeTo(.5006, .0001));
-    expect(
-      focusMountainImagePoints.last,
-      focusMountainSummitImagePoint,
-    );
+    expect(focusMountainImagePoints, equals(expectedPoints));
+    expect(focusMountainSummitImagePoint, expectedPoints.last);
     for (final point in focusMountainImagePoints) {
       expect(point.dx, inInclusiveRange(0, 1));
       expect(point.dy, inInclusiveRange(0, 1));

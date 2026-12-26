@@ -163,6 +163,14 @@ void main() {
       (richText) =>
           richText.text.toPlainText().contains('TODAY FOCUSED'),
     );
+    final infoRoot = infoText.text as TextSpan;
+    final infoSpans =
+        infoRoot.children?.whereType<TextSpan>().toList() ?? <TextSpan>[];
+    expect(infoSpans, hasLength(2));
+    expect(
+      infoSpans.every((span) => span.style?.fontFamily == 'monospace'),
+      isTrue,
+    );
     expect(
       infoText.text.toPlainText(),
       contains('100 MINUTES'),
