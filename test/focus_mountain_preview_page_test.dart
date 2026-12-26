@@ -97,6 +97,8 @@ void main() {
     expect(viewportRect.contains(summitLabelRect.topLeft), isTrue);
     expect(viewportRect.contains(summitLabelRect.bottomRight), isTrue);
     expect(dotRect.overlaps(summitLabelRect), isFalse);
+    expect(summitLabelRect.width, closeTo(96, .5));
+    expect(summitLabelRect.height, closeTo(40, .5));
 
     final lockupRect = tester.getRect(
       find.byKey(const ValueKey<String>('focus-preview-logo-lockup')),
@@ -104,8 +106,66 @@ void main() {
     final timerRect = tester.getRect(
       find.byKey(const ValueKey<String>('focus-preview-timer-layout')),
     );
-    expect(lockupRect.width, greaterThan(timerRect.width * .75));
-    expect(lockupRect.width, lessThan(timerRect.width * 1.15));
+    expect(lockupRect.width, greaterThanOrEqualTo(size.width * .06));
+    expect(lockupRect.width, lessThanOrEqualTo(size.width * .17));
+    expect(timerRect.width, closeTo(size.width * .23, .5));
+    final progressRect = tester.getRect(
+      find.byKey(const ValueKey<String>('focus-preview-progress-bar')),
+    );
+    expect(progressRect.width, closeTo(size.width * .30, .5));
+    expect(
+      find.text(
+        'Neither the future nor the past weighs upon you, but always the present.',
+      ),
+      findsOneWidget,
+    );
+    for (final key in const <String>[
+      'focus-preview-progress-focus-0',
+      'focus-preview-progress-focus-1',
+      'focus-preview-progress-focus-2',
+      'focus-preview-progress-break-0',
+      'focus-preview-progress-break-1',
+    ]) {
+      expect(find.byKey(ValueKey<String>(key)), findsOneWidget);
+    }
+    final quote = tester.widget<Text>(
+      find.byKey(const ValueKey<String>('focus-preview-quote')),
+    );
+    expect(quote.style?.fontFamily, 'serif');
+    expect(quote.style?.fontStyle, FontStyle.italic);
+    final focusLabel = tester.widget<Text>(
+      find.byKey(const ValueKey<String>('focus-preview-focus-label')),
+    );
+    expect(focusLabel.style?.fontFamily, 'monospace');
+    final infoText = tester.widget<RichText>(
+      find.descendant(
+        of: find.byKey(
+          const ValueKey<String>('focus-preview-info-TODAY FOCUSED'),
+        ),
+        matching: find.byType(RichText),
+      ),
+    );
+    final infoSpans =
+        infoText.text.children?.whereType<TextSpan>().toList() ?? <TextSpan>[];
+    expect(infoSpans, isNotEmpty);
+    expect(
+      infoSpans.every((span) => span.style?.fontFamily == 'monospace'),
+      isTrue,
+    );
+    expect(
+      find.byKey(
+        const ValueKey<String>('focus-preview-summit-connector'),
+      ),
+      findsOneWidget,
+    );
+    final connectorRect = tester.getRect(
+      find.byKey(
+        const ValueKey<String>('focus-preview-summit-connector'),
+      ),
+    );
+    expect(connectorRect.left, closeTo(dotRect.right, .5));
+    expect(connectorRect.right, closeTo(summitLabelRect.left, .5));
+    expect(dotRect.right, lessThan(summitLabelRect.left));
 
     bool isContained(Rect outer, Rect inner) =>
         inner.left >= outer.left - .5 &&

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -150,23 +151,17 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage> {
                     sourceRect.height,
           );
           const dotSize = 10.0;
-          const summitLabelWidth = 138.0;
-          const summitLabelHeight = 72.0;
-          const summitLabelGap = 12.0;
-          final canPlaceSummitLabelRight = peakInDestination.dx +
+          const summitLabelWidth = 96.0;
+          const summitLabelHeight = 40.0;
+          const summitLabelGap = 7.0;
+          final summitLabelLeft = (peakInDestination.dx +
                   dotSize / 2 +
-                  summitLabelGap +
-                  summitLabelWidth <=
-              viewportSize.width - 8;
-          final summitLabelLeft = canPlaceSummitLabelRight
-              ? peakInDestination.dx + dotSize / 2 + summitLabelGap
-              : peakInDestination.dx -
-                  dotSize / 2 -
-                  summitLabelGap -
-                  summitLabelWidth;
+                  summitLabelGap)
+              .clamp(6.0, viewportSize.width - summitLabelWidth - 6)
+              .toDouble();
           final summitLabelTop = (peakInDestination.dy -
                   summitLabelHeight / 2)
-              .clamp(7.0, viewportSize.height - summitLabelHeight - 7)
+              .clamp(6.0, viewportSize.height - summitLabelHeight - 6)
               .toDouble();
 
           return Stack(
@@ -230,16 +225,14 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage> {
                     final isTabletLayout = width >= 900;
                     final detailFontSize = isTabletLayout ? 16.0 : 13.0;
                     final controlFontSize = isTabletLayout ? 16.0 : 14.0;
-                    final timerFontSize = math
-                        .min(
-                          142.0,
-                          math.min(height * .205, leftWidth * .27),
-                        )
-                        .clamp(70.0, 142.0)
+                    final logoRatio = (.17 -
+                            ((viewportSize.width - 640) / 640) * .055)
+                        .clamp(.115, .17)
                         .toDouble();
-                    final logoWidth = (viewportSize.height * .46)
-                        .clamp(150.0, 370.0)
-                        .toDouble();
+                    final logoWidth = viewportSize.width * logoRatio;
+                    final timerWidth = viewportSize.width * .23;
+                    final timerFontSize =
+                        (timerWidth * .44).clamp(50.0, 118.0).toDouble();
 
                     return Padding(
                       padding: EdgeInsets.fromLTRB(
@@ -274,11 +267,11 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage> {
                                   ),
                                   style: TextStyle(
                                     color: const Color(0xFFE4C990),
-                                    fontFamily: 'Inter',
-                                    fontSize: isTabletLayout ? 17 : 14,
+                                    fontFamily: 'monospace',
+                                    fontSize: isTabletLayout ? 16 : 13,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing:
-                                        isTabletLayout ? 5.5 : 4.8,
+                                        isTabletLayout ? 4.6 : 3.4,
                                   ),
                                 ),
                                 const SizedBox(height: 1),
@@ -286,7 +279,7 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage> {
                                   key: const ValueKey<String>(
                                     'focus-preview-timer-layout',
                                   ),
-                                  width: timerFontSize * 2.35,
+                                  width: timerWidth,
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     alignment: Alignment.centerLeft,
@@ -315,7 +308,7 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage> {
                                 ),
                                 SizedBox(height: isTabletLayout ? 11 : 7),
                                 _FocusProgressSegments(
-                                  width: leftWidth * .94,
+                                  width: viewportSize.width * .30,
                                 ),
                                 SizedBox(
                                   height: isTabletLayout ? 17 : 11,
@@ -375,7 +368,20 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage> {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: <Widget>[
-                                OutlinedButton.icon(
+                                Container(
+                                  decoration: const BoxDecoration(
+                                    borderRadius: BorderRadius.all(
+                                      Radius.circular(32),
+                                    ),
+                                    boxShadow: <BoxShadow>[
+                                      BoxShadow(
+                                        color: Color(0x55DCCBA6),
+                                        blurRadius: 14,
+                                        spreadRadius: 0,
+                                      ),
+                                    ],
+                                  ),
+                                  child: OutlinedButton.icon(
                                   key: const ValueKey<String>(
                                     'focus-preview-pause',
                                   ),
@@ -409,11 +415,25 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage> {
                                     ),
                                     shape: const StadiumBorder(),
                                   ),
+                                  ),
                                 ),
                                 SizedBox(
                                   width: isTabletLayout ? 13 : 9,
                                 ),
-                                OutlinedButton.icon(
+                                Container(
+                                  decoration: const BoxDecoration(
+                                    borderRadius: BorderRadius.all(
+                                      Radius.circular(32),
+                                    ),
+                                    boxShadow: <BoxShadow>[
+                                      BoxShadow(
+                                        color: Color(0x55B67D8A),
+                                        blurRadius: 14,
+                                        spreadRadius: 0,
+                                      ),
+                                    ],
+                                  ),
+                                  child: OutlinedButton.icon(
                                   key: const ValueKey<String>(
                                     'focus-preview-end-session',
                                   ),
@@ -448,23 +468,24 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage> {
                                     ),
                                     shape: const StadiumBorder(),
                                   ),
+                                  ),
                                 ),
                                 SizedBox(
                                   width: isTabletLayout ? 22 : 14,
                                 ),
                                 Expanded(
                                   child: Text(
-                                    'Stay with the climb. One moment at a time.',
+                                    'Neither the future nor the past weighs upon you, but always the present.',
                                     key: const ValueKey<String>(
                                       'focus-preview-quote',
                                     ),
-                                    textAlign: TextAlign.center,
+                                    textAlign: TextAlign.left,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       color: const Color(0xFFF0DFC0),
                                       fontFamily: 'serif',
-                                      fontSize: isTabletLayout ? 16 : 13,
+                                      fontSize: isTabletLayout ? 16 : 12,
                                       fontStyle: FontStyle.italic,
                                       height: 1.3,
                                       shadows: const <Shadow>[
@@ -491,9 +512,28 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage> {
                 child: const _SummitPeakDot(),
               ),
               Positioned(
-                left: summitLabelLeft
-                    .clamp(7.0, viewportSize.width - summitLabelWidth - 7)
+                left: peakInDestination.dx + dotSize / 2,
+                top: peakInDestination.dy - .65,
+                width: (summitLabelLeft -
+                        (peakInDestination.dx + dotSize / 2))
+                    .clamp(0.0, summitLabelGap)
                     .toDouble(),
+                height: 1.3,
+                child: const DecoratedBox(
+                  key: ValueKey<String>('focus-preview-summit-connector'),
+                  decoration: BoxDecoration(
+                    color: Color(0xD5E8D5B0),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: Color(0x66E8D5B0),
+                        blurRadius: 4,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: summitLabelLeft,
                 top: summitLabelTop,
                 width: summitLabelWidth,
                 height: summitLabelHeight,
@@ -722,10 +762,10 @@ class _FocusDetailLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final textStyle = TextStyle(
       color: const Color(0xFFE3E4E8),
-      fontFamily: 'Inter',
+      fontFamily: 'monospace',
       fontSize: fontSize,
       fontWeight: FontWeight.w500,
-      letterSpacing: .35,
+      letterSpacing: 1.0,
       height: 1.2,
     );
 
@@ -797,42 +837,56 @@ class _SummitLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      key: const ValueKey<String>('focus-preview-summit-label'),
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-      decoration: BoxDecoration(
-        color: const Color(0x66192234),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0x6697A4B5)),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(color: Color(0x55000000), blurRadius: 12),
-        ],
-      ),
-      child: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(
-            'THE SUMMIT',
-            style: TextStyle(
-              color: Color(0xFFF3EADB),
-              fontFamily: 'Inter',
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              letterSpacing: 1.0,
-            ),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(7),
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+        child: Container(
+          key: const ValueKey<String>('focus-preview-summit-label'),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+          decoration: BoxDecoration(
+            color: const Color(0x88414B5C),
+            borderRadius: BorderRadius.circular(7),
+            border: Border.all(color: const Color(0x8899A8BD)),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                color: Color(0x55000000),
+                blurRadius: 9,
+              ),
+            ],
           ),
-          SizedBox(height: 3),
-          Text(
-            '3400 M',
-            style: TextStyle(
-              color: Color(0xFFD7D4D0),
-              fontFamily: 'Inter',
-              fontSize: 10,
-              letterSpacing: 1.0,
-            ),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                'THE SUMMIT',
+                maxLines: 1,
+                style: TextStyle(
+                  color: Color(0xFFF3EADB),
+                  fontFamily: 'monospace',
+                  fontSize: 9,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: .45,
+                  height: 1.05,
+                ),
+              ),
+              SizedBox(height: 2),
+              Text(
+                '3400 M',
+                maxLines: 1,
+                style: TextStyle(
+                  color: Color(0xFFE0DFDA),
+                  fontFamily: 'monospace',
+                  fontSize: 8,
+                  letterSpacing: .65,
+                  height: 1.05,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
