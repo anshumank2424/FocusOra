@@ -50,7 +50,7 @@ class FocusJourneyEngine {
           : FocusJourneyPhase.focusRunning,
       phaseElapsedSeconds: baseElapsed,
       phaseStartedAtUtc: now.toUtc(),
-      clearPhaseDeadlineAtUtc: true,
+      clearPhaseDeadlineAtUtc: isUnboundedStopwatch,
       phaseDeadlineAtUtc: isUnboundedStopwatch
           ? null
           : now.toUtc().add(Duration(seconds: remaining)),
