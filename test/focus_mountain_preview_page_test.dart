@@ -145,8 +145,9 @@ void main() {
         matching: find.byType(RichText),
       ),
     );
+    final infoRoot = infoText.text as TextSpan;
     final infoSpans =
-        infoText.text.children?.whereType<TextSpan>().toList() ?? <TextSpan>[];
+        infoRoot.children?.whereType<TextSpan>().toList() ?? <TextSpan>[];
     expect(infoSpans, isNotEmpty);
     expect(
       infoSpans.every((span) => span.style?.fontFamily == 'monospace'),
@@ -184,9 +185,6 @@ void main() {
 
     final focusRect = tester.getRect(
       find.byKey(const ValueKey<String>('focus-preview-focus-label')),
-    );
-    final progressRect = tester.getRect(
-      find.byKey(const ValueKey<String>('focus-preview-progress-bar')),
     );
     final infoRect = tester.getRect(
       find.byKey(
