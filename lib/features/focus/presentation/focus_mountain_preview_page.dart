@@ -151,7 +151,7 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage> {
           );
           const dotSize = 10.0;
           const summitLabelWidth = 138.0;
-          const summitLabelHeight = 54.0;
+          const summitLabelHeight = 72.0;
           const summitLabelGap = 12.0;
           final canPlaceSummitLabelRight = peakInDestination.dx +
                   dotSize / 2 +
