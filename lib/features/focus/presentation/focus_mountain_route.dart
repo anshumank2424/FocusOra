@@ -739,7 +739,6 @@ class FocusMountainPreviewControls extends StatelessWidget {
                 value: debugPoints,
                 onChanged: onDebugPointsChanged,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                visualDensity: VisualDensity.compact,
               ),
             ],
           ),
