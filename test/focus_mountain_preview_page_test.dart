@@ -365,6 +365,7 @@ void main() {
     tester.widget<Slider>(
       find.byKey(const ValueKey<String>('focus-preview-progress-slider')),
     ).onChanged!(roundCheckpoint);
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     final pulsePainter = tester.widget<CustomPaint>(
       find.byKey(const ValueKey<String>('focus-preview-route-painter')),
