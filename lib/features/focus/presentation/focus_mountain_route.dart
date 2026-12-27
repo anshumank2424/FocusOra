@@ -5,25 +5,30 @@ import 'package:flutter/material.dart';
 
 const Size focusMountainImageSize = Size(1678, 933);
 const Offset focusMountainSummitImagePoint = Offset(.813, .140);
+const double focusMountainRouteStrokeWidth = 2.5;
+const double focusMountainCheckpointRadius = 4.0;
+const double focusMountainMovingDotRadius = 5.0;
+const Duration focusMountainMovingDotHalfCycle = Duration(seconds: 1);
 
-/// Normalized source-image anchors traced from the approved route reference.
+/// Normalized source-image anchors, ordered from the Valley to the Summit.
+/// The shared (.561, .672) handoff appears only once to avoid a zero-length
+/// segment between adjacent anchors.
 const List<Offset> focusMountainImagePoints = <Offset>[
-  Offset(.223, .501),
-  Offset(.245, .543),
-  Offset(.252, .581),
-  Offset(.233, .619),
-  Offset(.194, .651),
-  Offset(.163, .689),
-  Offset(.126, .741),
-  Offset(.146, .793),
-  Offset(.182, .856),
-  Offset(.210, .898),
-  Offset(.272, .901),
-  Offset(.326, .920),
-  Offset(.365, .905),
-  Offset(.419, .873),
-  Offset(.466, .818),
-  Offset(.505, .748),
+  Offset(.235, .560),
+  Offset(.255, .590),
+  Offset(.236, .625),
+  Offset(.196, .652),
+  Offset(.163, .688),
+  Offset(.135, .728),
+  Offset(.150, .770),
+  Offset(.185, .805),
+  Offset(.235, .825),
+  Offset(.300, .822),
+  Offset(.355, .832),
+  Offset(.405, .815),
+  Offset(.445, .785),
+  Offset(.470, .765),
+  Offset(.505, .735),
   Offset(.561, .672),
   Offset(.588, .619),
   Offset(.614, .576),
@@ -164,15 +169,47 @@ class FocusMountainRouteGeometry {
   }
 }
 
+class FocusMountainCheckpoint {
+  const FocusMountainCheckpoint({
+    required this.name,
+    required this.progress,
+  });
+
+  final String name;
+  final double progress;
+}
+
+class FocusMountainCheckpointLabelPlacement {
+  const FocusMountainCheckpointLabelPlacement({
+    required this.checkpointIndex,
+    required this.checkpoint,
+    required this.rect,
+  });
+
+  final int checkpointIndex;
+  final FocusMountainCheckpoint checkpoint;
+  final Rect rect;
+}
+
 class FocusMountainRoute {
   static const int valleyPointIndex = 0;
-  static const int whisperingRidgePointIndex = 22;
-  static const int upperRidgePointIndex = 25;
-  static const int summitPointIndex = 27;
+  static const int whisperingRidgePointIndex = 21;
+  static const int upperRidgePointIndex = 24;
+  static const int summitPointIndex = 26;
+
+  static const List<String> _checkpointNames = <String>[
+    'Pine Trail',
+    'Whispering Ridge',
+    'Snowline',
+    'Eagle Rock',
+    'Cloud Pass',
+    'River Bend',
+    'Last Camp',
+  ];
 
   static List<double> roundCheckpointProgresses(int rounds) {
-    if (rounds < 1 || rounds > 4) {
-      throw ArgumentError.value(rounds, 'rounds', 'Must be between 1 and 4.');
+    if (rounds < 1 || rounds > 8) {
+      throw ArgumentError.value(rounds, 'rounds', 'Must be between 1 and 8.');
     }
     if (rounds == 1) return const <double>[.25, .5, .75];
     return List<double>.generate(
@@ -182,23 +219,177 @@ class FocusMountainRoute {
     );
   }
 
-  static List<double> checkpointProgresses(
-    int rounds,
-    FocusMountainRouteGeometry geometry,
-  ) {
-    final values = <double>[
-      ...roundCheckpointProgresses(rounds),
-      geometry.progressAtWaypoint(whisperingRidgePointIndex),
-      geometry.progressAtWaypoint(upperRidgePointIndex),
-    ]..sort();
-    final distinct = <double>[];
-    for (final value in values) {
-      if (distinct.isEmpty || (value - distinct.last).abs() > .018) {
-        distinct.add(value);
-      }
+  static List<String> checkpointNamesForRounds(int rounds) {
+    if (rounds < 1 || rounds > 8) {
+      throw ArgumentError.value(rounds, 'rounds', 'Must be between 1 and 8.');
     }
-    return List<double>.unmodifiable(distinct);
+    if (rounds == 1) {
+      return const <String>['Pine Trail', 'Whispering Ridge', 'Snowline'];
+    }
+    if (rounds == 2) return const <String>['Whispering Ridge'];
+    return List<String>.unmodifiable(_checkpointNames.take(rounds - 1));
   }
+
+  static List<FocusMountainCheckpoint> checkpointsForRounds(int rounds) {
+    final progressValues = roundCheckpointProgresses(rounds);
+    final names = checkpointNamesForRounds(rounds);
+    return List<FocusMountainCheckpoint>.generate(
+      progressValues.length,
+      (index) => FocusMountainCheckpoint(
+        name: names[index],
+        progress: progressValues[index],
+      ),
+      growable: false,
+    );
+  }
+
+  static String currentCheckpointName({
+    required int rounds,
+    required double progress,
+  }) {
+    final checkpoints = checkpointsForRounds(rounds);
+    final completedIndex = checkpoints.lastIndexWhere(
+      (checkpoint) => progress >= checkpoint.progress,
+    );
+    return completedIndex < 0
+        ? 'THE VALLEY'
+        : checkpoints[completedIndex].name.toUpperCase();
+  }
+
+  static String nextCheckpointName({
+    required int rounds,
+    required double progress,
+  }) {
+    final checkpoints = checkpointsForRounds(rounds);
+    final nextIndex = checkpoints.indexWhere(
+      (checkpoint) => progress < checkpoint.progress,
+    );
+    return nextIndex < 0
+        ? 'THE SUMMIT'
+        : checkpoints[nextIndex].name.toUpperCase();
+  }
+
+  static List<FocusMountainCheckpointLabelPlacement> layoutCheckpointLabels({
+    required List<FocusMountainCheckpoint> checkpoints,
+    required double progress,
+    required FocusMountainRouteGeometry geometry,
+    required Size viewportSize,
+    required List<Rect> blockedRects,
+    required List<Rect> reservedRects,
+  }) {
+    List<FocusMountainCheckpointLabelPlacement>? attempt(
+      List<int> indices,
+    ) {
+      final placed = <FocusMountainCheckpointLabelPlacement>[];
+      final occupied = <Rect>[...reservedRects];
+      for (final index in indices) {
+        final checkpoint = checkpoints[index];
+        final width = (checkpoint.name.length * 5.15 + 12)
+            .clamp(48.0, 104.0)
+            .toDouble();
+        final size = Size(width, 16);
+        final anchor = geometry.pointAtProgress(checkpoint.progress);
+        final rect = tryPlaceLabel(
+          anchor: anchor,
+          labelSize: size,
+          viewportSize: viewportSize,
+          blockedRects: blockedRects,
+          occupiedRects: occupied,
+          offsets: <Offset>[
+            Offset(12, -size.height / 2),
+            Offset(-size.width - 12, -size.height / 2),
+            Offset(24, -size.height / 2),
+            Offset(-size.width - 24, -size.height / 2),
+            Offset(40, -size.height / 2),
+            Offset(-size.width - 40, -size.height / 2),
+            Offset(64, -size.height / 2),
+            Offset(-size.width - 64, -size.height / 2),
+            Offset(12, -size.height - 12),
+            Offset(-size.width - 12, -size.height - 12),
+            Offset(12, 12),
+            Offset(-size.width - 12, 12),
+            Offset(-size.width / 2, -size.height - 12),
+            Offset(-size.width / 2, 12),
+          ],
+        );
+        if (rect == null) return null;
+        occupied.add(rect);
+        placed.add(
+          FocusMountainCheckpointLabelPlacement(
+            checkpointIndex: index,
+            checkpoint: checkpoint,
+            rect: rect,
+          ),
+        );
+      }
+      return placed;
+    }
+
+    final allIndices = List<int>.generate(
+      checkpoints.length,
+      (index) => index,
+      growable: false,
+    );
+    final all = attempt(allIndices);
+    if (all != null) return List.unmodifiable(all);
+
+    final completedIndex = checkpoints.lastIndexWhere(
+      (checkpoint) => progress >= checkpoint.progress,
+    );
+    final nextIndex = completedIndex + 1;
+    final relevantIndices = <int>[
+      if (completedIndex >= 0) completedIndex,
+      if (nextIndex < checkpoints.length) nextIndex,
+    ];
+    final fallback = attempt(relevantIndices);
+    return List.unmodifiable(fallback ?? const <FocusMountainCheckpointLabelPlacement>[]);
+  }
+
+  static Rect? tryPlaceLabel({
+    required Offset anchor,
+    required Size labelSize,
+    required Size viewportSize,
+    required List<Rect> blockedRects,
+    required List<Rect> occupiedRects,
+    required List<Offset> offsets,
+  }) {
+    if (labelSize.width > viewportSize.width - 10 ||
+        labelSize.height > viewportSize.height - 10) {
+      return null;
+    }
+    final viewportRect = Offset.zero & viewportSize;
+    Rect clampRect(Rect rect) => Rect.fromLTWH(
+          rect.left.clamp(5.0, viewportSize.width - labelSize.width - 5).toDouble(),
+          rect.top.clamp(5.0, viewportSize.height - labelSize.height - 5).toDouble(),
+          labelSize.width,
+          labelSize.height,
+        );
+    bool isFree(Rect rect) =>
+        viewportRect.contains(rect.topLeft) &&
+        rect.right <= viewportSize.width - 5 &&
+        rect.bottom <= viewportSize.height - 5 &&
+        !blockedRects.any(rect.overlaps) &&
+        !occupiedRects.any(rect.overlaps);
+
+    for (final offset in offsets) {
+      final candidate = clampRect(
+        Rect.fromLTWH(
+          anchor.dx + offset.dx,
+          anchor.dy + offset.dy,
+          labelSize.width,
+          labelSize.height,
+        ),
+      );
+      if (isFree(candidate)) return candidate;
+    }
+
+    return null;
+  }
+
+  static List<double> checkpointProgresses(int rounds) =>
+      List<double>.unmodifiable(
+        roundCheckpointProgresses(rounds),
+      );
 
   static double altitudeMetersAt({
     required double progress,
@@ -294,18 +485,36 @@ class FocusMountainRoutePainter extends CustomPainter {
     required this.checkpoints,
     required this.pulseCheckpoint,
     required this.pulseValue,
+    required this.movingDotPulse,
+    required this.blockedRects,
     required this.debugPoints,
   });
 
   final FocusMountainRouteGeometry geometry;
   final double progress;
-  final List<double> checkpoints;
+  final List<FocusMountainCheckpoint> checkpoints;
   final double? pulseCheckpoint;
   final double pulseValue;
+  final double movingDotPulse;
+  final List<Rect> blockedRects;
   final bool debugPoints;
+
+  Rect get movingDotRect => Rect.fromCircle(
+        center: geometry.pointAtProgress(progress),
+        radius: focusMountainMovingDotRadius,
+      );
+
+  bool get movingDotIsOccluded => blockedRects.any(
+        (rect) => rect.inflate(4).overlaps(movingDotRect),
+      );
 
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.save();
+    for (final rect in blockedRects) {
+      canvas.clipRect(rect.inflate(4), clipOp: ui.ClipOp.difference);
+    }
+
     final metric = geometry.metric;
     final travelledDistance =
         metric.length * progress.clamp(0.0, 1.0).toDouble();
@@ -317,9 +526,9 @@ class FocusMountainRoutePainter extends CustomPainter {
       metric.length,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.7
+        ..strokeWidth = 1.2
         ..strokeCap = StrokeCap.round
-        ..color = const Color(0x8CDAE0E8),
+        ..color = const Color(0x7095A2B0),
     );
 
     if (travelledDistance > 0) {
@@ -329,25 +538,25 @@ class FocusMountainRoutePainter extends CustomPainter {
           travelled,
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 9
+            ..strokeWidth = 4.8
             ..strokeCap = StrokeCap.round
             ..strokeJoin = StrokeJoin.round
-            ..color = const Color(0xB7E7C582)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+            ..color = const Color(0x3DE8D2A8)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
         )
         ..drawPath(
           travelled,
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.7
+            ..strokeWidth = focusMountainRouteStrokeWidth
             ..strokeCap = StrokeCap.round
             ..strokeJoin = StrokeJoin.round
-            ..color = const Color(0xFFF2D69B),
+            ..color = const Color(0xC7EAD6A6),
         );
     }
 
     for (var index = 0; index < checkpoints.length; index++) {
-      final position = geometry.pointAtProgress(checkpoints[index]);
+      final position = geometry.pointAtProgress(checkpoints[index].progress);
       _drawCheckpoint(canvas, position, _checkpointState(index));
     }
 
@@ -355,12 +564,12 @@ class FocusMountainRoutePainter extends CustomPainter {
       final point = geometry.pointAtProgress(pulseCheckpoint!);
       canvas.drawCircle(
         point,
-        7.0 + pulseValue * 12,
+        4.0 + pulseValue * 8,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.8
+          ..strokeWidth = 1.1
           ..color = Color.lerp(
-            const Color(0xFFFFE9B7),
+            const Color(0x99FFE9B7),
             const Color(0x00FFE9B7),
             pulseValue,
           )!,
@@ -368,34 +577,46 @@ class FocusMountainRoutePainter extends CustomPainter {
     }
 
     final movingPoint = geometry.pointAtProgress(progress);
-    canvas
-      ..drawCircle(
-        movingPoint,
-        10,
-        Paint()
-          ..color = const Color(0xCCF2C879)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
-      )
-      ..drawCircle(
-        movingPoint,
-        5.4,
-        Paint()..color = const Color(0xFFFFE8B9),
-      )
-      ..drawCircle(
-        movingPoint,
-        5.4,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.1
-          ..color = const Color(0xFFFFF9EA),
-      );
+    if (!movingDotIsOccluded) {
+      final breathe = movingDotPulse.clamp(0.0, 1.0).toDouble();
+      final dotColor = Color.lerp(
+        const Color(0xFFE8D0A0),
+        const Color(0xFFFFF7E4),
+        breathe,
+      )!;
+      canvas
+        ..drawCircle(
+          movingPoint,
+          7.0 + breathe,
+          Paint()
+            ..color = Color.lerp(
+              const Color(0x44E8D0A0),
+              const Color(0x88FFF7E4),
+              breathe,
+            )!
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+        )
+        ..drawCircle(
+          movingPoint,
+          focusMountainMovingDotRadius,
+          Paint()..color = dotColor,
+        )
+        ..drawCircle(
+          movingPoint,
+          focusMountainMovingDotRadius,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .8
+            ..color = const Color(0xFFFFFDF5),
+        );
+    }
 
     if (debugPoints) {
       for (var index = 0; index < geometry.points.length; index++) {
         final point = geometry.points[index];
         canvas.drawCircle(
           point,
-          3,
+          2.5,
           Paint()..color = const Color(0xFF80E6FF),
         );
         final label = TextPainter(
@@ -416,18 +637,18 @@ class FocusMountainRoutePainter extends CustomPainter {
         label.paint(canvas, point + const Offset(4, -10));
       }
     }
+    canvas.restore();
   }
 
   _MountainCheckpointState _checkpointState(int index) {
     final checkpoint = checkpoints[index];
-    if ((progress - checkpoint).abs() <= .012) {
-      return _MountainCheckpointState.current;
+    if (progress >= checkpoint.progress) {
+      return _MountainCheckpointState.completed;
     }
-    if (progress > checkpoint) return _MountainCheckpointState.completed;
-    final firstUpcoming = checkpoints.indexWhere(
-      (value) => value > progress + .012,
+    final nextIndex = checkpoints.indexWhere(
+      (value) => value.progress > progress,
     );
-    return index == firstUpcoming
+    return index == nextIndex
         ? _MountainCheckpointState.current
         : _MountainCheckpointState.upcoming;
   }
@@ -439,39 +660,37 @@ class FocusMountainRoutePainter extends CustomPainter {
   ) {
     switch (state) {
       case _MountainCheckpointState.completed:
-        canvas
-          ..drawCircle(
-            center,
-            5.6,
-            Paint()
-              ..color = const Color(0x99E7C783)
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-          )
-          ..drawCircle(center, 3.4, Paint()..color = const Color(0xFFF6DBA0));
+        canvas.drawCircle(
+          center,
+          focusMountainCheckpointRadius,
+          Paint()..color = const Color(0xC8E5C58F),
+        );
         break;
       case _MountainCheckpointState.current:
         canvas
           ..drawCircle(
             center,
-            7.2,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 1.5
-              ..color = const Color(0xFFE9CB8E),
+            focusMountainCheckpointRadius,
+            Paint()..color = const Color(0xFFF6E2B8),
           )
-          ..drawCircle(center, 3.1, Paint()..color = const Color(0xFFFFE9B6));
-        break;
-      case _MountainCheckpointState.upcoming:
-        canvas
           ..drawCircle(
             center,
-            4.8,
+            focusMountainCheckpointRadius,
             Paint()
               ..style = PaintingStyle.stroke
-              ..strokeWidth = 1.2
-              ..color = const Color(0x998D9BAB),
-          )
-          ..drawCircle(center, 1.7, Paint()..color = const Color(0x887F8EA0));
+              ..strokeWidth = 1
+              ..color = const Color(0xFFEED7A5),
+          );
+        break;
+      case _MountainCheckpointState.upcoming:
+        canvas.drawCircle(
+          center,
+          focusMountainCheckpointRadius,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1
+            ..color = const Color(0x998D9BAB),
+        );
         break;
     }
   }
@@ -500,6 +719,8 @@ class FocusMountainRoutePainter extends CustomPainter {
       oldDelegate.checkpoints != checkpoints ||
       oldDelegate.pulseCheckpoint != pulseCheckpoint ||
       oldDelegate.pulseValue != pulseValue ||
+      oldDelegate.movingDotPulse != movingDotPulse ||
+      oldDelegate.blockedRects != blockedRects ||
       oldDelegate.debugPoints != debugPoints;
 }
 
@@ -565,6 +786,56 @@ class FocusMountainRouteLabel extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class FocusMountainCheckpointNameLabel extends StatelessWidget {
+  const FocusMountainCheckpointNameLabel({
+    super.key,
+    required this.name,
+    required this.isCompleted,
+    required this.isNext,
+  });
+
+  final String name;
+  final bool isCompleted;
+  final bool isNext;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: isNext
+            ? const Color(0xA81B2737)
+            : const Color(0x70131D2B),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(
+          color: isNext
+              ? const Color(0x99E8CE9A)
+              : const Color(0x508B99A9),
+          width: .6,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: Text(
+          name.toUpperCase(),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: isCompleted
+                ? const Color(0xFFEAD3A1)
+                : const Color(0xFFE5E8EB),
+            fontFamily: 'monospace',
+            fontSize: 8,
+            fontWeight: isNext ? FontWeight.w700 : FontWeight.w500,
+            letterSpacing: .15,
+            height: 1,
           ),
         ),
       ),
@@ -709,7 +980,7 @@ class FocusMountainPreviewControls extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
                 items: <DropdownMenuItem<int>>[
-                  for (var count = 1; count <= 4; count++)
+                  for (var count = 1; count <= 8; count++)
                     DropdownMenuItem<int>(
                       value: count,
                       child: Text('$count'),
@@ -725,7 +996,7 @@ class FocusMountainPreviewControls extends StatelessWidget {
             children: <Widget>[
               const Expanded(
                 child: Text(
-                  'SHOW 28 POINTS',
+                  'SHOW 27 POINTS',
                   style: TextStyle(
                     color: Color(0xFFD5DBE4),
                     fontFamily: 'monospace',

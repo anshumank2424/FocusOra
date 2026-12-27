@@ -27,9 +27,10 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
   int _previewRounds = 4;
   bool _previewControlsVisible = false;
   bool _debugPointsVisible = false;
+  bool _previewPaused = false;
   double? _pulseCheckpoint;
   late final AnimationController _checkpointPulseController;
-  late final FocusMountainRouteGeometry _sourceRouteGeometry;
+  late final AnimationController _movingDotPulseController;
   @override
   void initState() {
     super.initState();
@@ -37,8 +38,10 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
       vsync: this,
       duration: const Duration(milliseconds: 620),
     );
-    _sourceRouteGeometry =
-        FocusMountainRouteGeometry(focusMountainImageSize);
+    _movingDotPulseController = AnimationController(
+      vsync: this,
+      duration: focusMountainMovingDotHalfCycle,
+    )..repeat(reverse: true);
     // Apply the display mode after the route's first frame so MaterialApp
     // cannot immediately replace the immersive request during route setup.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -72,9 +75,25 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
     }
   }
 
+  void _togglePreviewPause() {
+    setState(() {
+      _previewPaused = !_previewPaused;
+      if (_previewPaused) {
+        _movingDotPulseController.stop();
+        _checkpointPulseController.stop();
+      } else {
+        _movingDotPulseController.repeat(reverse: true);
+        if (_pulseCheckpoint != null && _checkpointPulseController.value < 1) {
+          _checkpointPulseController.forward();
+        }
+      }
+    });
+  }
+
   @override
   void dispose() {
     _checkpointPulseController.dispose();
+    _movingDotPulseController.dispose();
     unawaited(_restoreSystemConfiguration());
     super.dispose();
   }
@@ -130,10 +149,7 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
 
   void _handlePreviewProgressChanged(double value) {
     final previous = _previewProgress;
-    final thresholds = FocusMountainRoute.checkpointProgresses(
-      _previewRounds,
-      _sourceRouteGeometry,
-    );
+    final thresholds = FocusMountainRoute.checkpointProgresses(_previewRounds);
     final crossed = thresholds.where(
       (threshold) =>
           (previous < threshold && value >= threshold) ||
@@ -141,7 +157,7 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
     );
     if (crossed.isNotEmpty) {
       _pulseCheckpoint = value >= previous ? crossed.last : crossed.first;
-      _checkpointPulseController.forward(from: 0);
+      if (!_previewPaused) _checkpointPulseController.forward(from: 0);
     }
     setState(() {
       _previewProgress = value.clamp(0.0, 1.0).toDouble();
@@ -149,7 +165,7 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
   }
 
   void _handlePreviewRoundsChanged(int value) {
-    if (value < 1 || value > 4) return;
+    if (value < 1 || value > 8) return;
     setState(() => _previewRounds = value);
   }
 
@@ -171,35 +187,30 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
           final valleyInDestination = routeGeometry.pointAtWaypoint(
             FocusMountainRoute.valleyPointIndex,
           );
-          final ridgeInDestination = routeGeometry.pointAtWaypoint(
-            FocusMountainRoute.whisperingRidgePointIndex,
-          );
           final ridgeProgress = routeGeometry.progressAtWaypoint(
             FocusMountainRoute.whisperingRidgePointIndex,
           );
           final upperRidgeProgress = routeGeometry.progressAtWaypoint(
             FocusMountainRoute.upperRidgePointIndex,
           );
-          final checkpointProgresses = FocusMountainRoute.checkpointProgresses(
-            _previewRounds,
-            routeGeometry,
+          final checkpoints =
+              FocusMountainRoute.checkpointsForRounds(_previewRounds);
+          final nextCheckpointIndex = checkpoints.indexWhere(
+            (checkpoint) => _previewProgress < checkpoint.progress,
           );
           final altitudeMeters = FocusMountainRoute.altitudeMetersAt(
             progress: _previewProgress,
             ridgeProgress: ridgeProgress,
             upperRidgeProgress: upperRidgeProgress,
           ).round();
-          final isAtSummit = _previewProgress >= .999;
-          final currentLandmark = isAtSummit
-              ? 'THE SUMMIT'
-              : _previewProgress >= ridgeProgress
-                  ? 'WHISPERING RIDGE'
-                  : 'THE VALLEY';
-          final nextLandmark = isAtSummit
-              ? 'COMPLETE'
-              : _previewProgress >= ridgeProgress
-                  ? 'THE SUMMIT'
-                  : 'WHISPERING RIDGE';
+          final currentLandmark = FocusMountainRoute.currentCheckpointName(
+            rounds: _previewRounds,
+            progress: _previewProgress,
+          );
+          final nextLandmark = FocusMountainRoute.nextCheckpointName(
+            rounds: _previewRounds,
+            progress: _previewProgress,
+          );
 
           final safePadding = MediaQuery.paddingOf(context);
           final safeWidth =
@@ -207,7 +218,8 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
           final safeHeight =
               (viewportSize.height - safePadding.vertical).toDouble();
           final sideInset = math.max(18.0, safeWidth * .05).toDouble();
-          final contentWidth = safeWidth - sideInset * 2;
+          final rightInset = safeWidth < 900 ? 8.0 : sideInset;
+          final contentWidth = safeWidth - sideInset - rightInset;
           final leftWidth = contentWidth * .54;
           final topInset = math.max(9.0, safeHeight * .022).toDouble();
           final bottomInset = math.max(10.0, safeHeight * .025).toDouble();
@@ -237,19 +249,21 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
             controlsWidth,
             controlsHeight,
           );
+          final topActionSize = safeWidth < 900 ? 40.0 : 46.0;
+          const topActionGap = 6.0;
           final topActionLeft =
-              safePadding.left + safeWidth - sideInset - 46;
+              safePadding.left + safeWidth - rightInset - topActionSize;
           final closeButtonRect = Rect.fromLTWH(
             topActionLeft,
             safePadding.top + topInset,
-            46,
-            46,
+            topActionSize,
+            topActionSize,
           );
           final tuneButtonRect = Rect.fromLTWH(
-            topActionLeft - 52,
+            topActionLeft - topActionGap - topActionSize,
             safePadding.top + topInset,
-            46,
-            46,
+            topActionSize,
+            topActionSize,
           );
 
           const dotSize = 10.0;
@@ -280,54 +294,54 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
             closeButtonRect,
             tuneButtonRect,
             summitLabelRect,
+            if (_previewControlsVisible) controlsPanelRect,
           ];
           const valleyLabelSize = Size(112, 38);
-          const ridgeLabelSize = Size(148, 38);
-          final valleyLabelRect = FocusMountainRoute.placeLabel(
-            anchor: valleyInDestination,
-            labelSize: valleyLabelSize,
+          final valleyLabelAnchor = routeGeometry.points.firstWhere(
+            (point) =>
+                point.dy - valleyLabelSize.height / 2 >
+                    leftPanelRect.bottom + 1 &&
+                point.dy + valleyLabelSize.height / 2 <
+                    bottomRowRect.top - 1,
+            orElse: () => valleyInDestination,
+          );
+          final valleyLabelRect = FocusMountainRoute.tryPlaceLabel(
+                anchor: valleyLabelAnchor,
+                labelSize: valleyLabelSize,
+                viewportSize: viewportSize,
+                blockedRects: blockedLabelRects,
+                occupiedRects: const <Rect>[],
+                offsets: <Offset>[
+                  Offset(12, -valleyLabelSize.height / 2),
+                  Offset(-valleyLabelSize.width - 12, -valleyLabelSize.height / 2),
+                  Offset(12, 12),
+                  Offset(-valleyLabelSize.width - 12, 12),
+                ],
+              ) ??
+              Rect.fromLTWH(
+                (leftPanelRect.right + 8)
+                    .clamp(5.0, viewportSize.width - valleyLabelSize.width - 5)
+                    .toDouble(),
+                (valleyInDestination.dy - valleyLabelSize.height / 2)
+                    .clamp(5.0, viewportSize.height - valleyLabelSize.height - 5)
+                    .toDouble(),
+                valleyLabelSize.width,
+                valleyLabelSize.height,
+              );
+          final checkpointLabelPlacements =
+              FocusMountainRoute.layoutCheckpointLabels(
+            checkpoints: checkpoints,
+            progress: _previewProgress,
+            geometry: routeGeometry,
             viewportSize: viewportSize,
             blockedRects: blockedLabelRects,
-            occupiedRects: const <Rect>[],
-            offsets: <Offset>[
-              Offset(
-                -valleyLabelSize.width / 2,
-                leftPanelRect.bottom + 8 - valleyInDestination.dy,
-              ),
-              Offset(
-                leftPanelRect.right + 12 - valleyInDestination.dx,
-                (_previewControlsVisible
-                        ? safePadding.top + topInset + 8
-                        : valleyInDestination.dy - 20) -
-                    valleyInDestination.dy,
-              ),
-              Offset(-122, -48),
-              Offset(12, 54),
-              Offset(-122, 54),
-              Offset(12, -88),
-            ],
+            reservedRects: <Rect>[valleyLabelRect, summitLabelRect],
           );
-          final ridgeLabelRect = FocusMountainRoute.placeLabel(
-            anchor: ridgeInDestination,
-            labelSize: ridgeLabelSize,
-            viewportSize: viewportSize,
-            blockedRects: blockedLabelRects,
-            occupiedRects: <Rect>[valleyLabelRect],
-            offsets: <Offset>[
-              if (safeWidth >= 900) const Offset(-74, 28),
-              if (_previewControlsVisible)
-                Offset(
-                  leftPanelRect.right + 8 - ridgeInDestination.dx,
-                  safePadding.top + topInset + 8 - ridgeInDestination.dy,
-                ),
-              const Offset(-180, 20),
-              const Offset(12, -48),
-              const Offset(-160, -48),
-              const Offset(12, 22),
-              const Offset(-160, 48),
-              const Offset(12, -88),
-            ],
-          );
+          final routeBlockedRects = <Rect>[
+            ...blockedLabelRects,
+            valleyLabelRect,
+            ...checkpointLabelPlacements.map((placement) => placement.rect),
+          ];
 
           return Stack(
             key: const ValueKey<String>('focus-preview-viewport'),
@@ -380,7 +394,10 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
               Positioned.fill(
                 child: IgnorePointer(
                   child: AnimatedBuilder(
-                    animation: _checkpointPulseController,
+                    animation: Listenable.merge(<Listenable>[
+                      _checkpointPulseController,
+                      _movingDotPulseController,
+                    ]),
                     builder: (context, _) => CustomPaint(
                       key: const ValueKey<String>(
                         'focus-preview-route-painter',
@@ -388,9 +405,11 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
                       painter: FocusMountainRoutePainter(
                         geometry: routeGeometry,
                         progress: _previewProgress,
-                        checkpoints: checkpointProgresses,
+                        checkpoints: checkpoints,
                         pulseCheckpoint: _pulseCheckpoint,
                         pulseValue: _checkpointPulseController.value,
+                        movingDotPulse: _movingDotPulseController.value,
+                        blockedRects: routeBlockedRects,
                         debugPoints: _debugPointsVisible,
                       ),
                     ),
@@ -423,7 +442,7 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
                       padding: EdgeInsets.fromLTRB(
                         sideInset,
                         math.max(9.0, height * .022).toDouble(),
-                        sideInset,
+                        rightInset,
                         math.max(10.0, height * .025).toDouble(),
                       ),
                       child: Stack(
@@ -535,7 +554,7 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
                           ),
                           Positioned(
                             top: 0,
-                            right: 52,
+                            right: topActionSize + topActionGap,
                             child: IconButton(
                               key: const ValueKey<String>(
                                 'focus-preview-show-controls',
@@ -550,8 +569,8 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
                               style: IconButton.styleFrom(
                                 backgroundColor: const Color(0x66071120),
                                 foregroundColor: const Color(0xFFF4EAD5),
-                                minimumSize: const Size(46, 46),
-                                maximumSize: const Size(46, 46),
+                                minimumSize: Size(topActionSize, topActionSize),
+                                maximumSize: Size(topActionSize, topActionSize),
                                 padding: EdgeInsets.zero,
                               ),
                               icon: const Icon(
@@ -573,8 +592,8 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
                               style: IconButton.styleFrom(
                                 backgroundColor: const Color(0x66071120),
                                 foregroundColor: const Color(0xFFF4EAD5),
-                                minimumSize: const Size(46, 46),
-                                maximumSize: const Size(46, 46),
+                                minimumSize: Size(topActionSize, topActionSize),
+                                maximumSize: Size(topActionSize, topActionSize),
                                 padding: EdgeInsets.zero,
                               ),
                               icon: const Icon(
@@ -611,12 +630,12 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
                                     'focus-preview-pause',
                                   ),
                                   onPressed: () =>
-                                      _showPreviewOnlyMessage('Pause'),
+                                      _togglePreviewPause(),
                                   icon: Icon(
-                                    Icons.pause_rounded,
+                                    _previewPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
                                     size: isTabletLayout ? 20 : 17,
                                   ),
-                                  label: const Text('Pause'),
+                                  label: Text(_previewPaused ? 'Resume' : 'Pause'),
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor:
                                         const Color(0xFFF7F1E3),
@@ -757,31 +776,33 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
                   ),
                   title: 'THE VALLEY',
                   altitude: '1180 M',
-                  isCurrent: _previewProgress < ridgeProgress,
+                  isCurrent: _previewProgress < checkpoints.first.progress,
                 ),
               ),
-              Positioned.fromRect(
-                rect: ridgeLabelRect,
-                child: FocusMountainRouteLabel(
-                  key: const ValueKey<String>(
-                    'focus-preview-ridge-label',
+              for (final placement in checkpointLabelPlacements)
+                Positioned.fromRect(
+                  rect: placement.rect,
+                  child: FocusMountainCheckpointNameLabel(
+                    key: ValueKey<String>(
+                      'focus-preview-checkpoint-label-${placement.checkpointIndex}',
+                    ),
+                    name: placement.checkpoint.name,
+                    isCompleted:
+                        _previewProgress >= placement.checkpoint.progress,
+                    isNext:
+                        placement.checkpointIndex == nextCheckpointIndex,
                   ),
-                  title: 'WHISPERING RIDGE',
-                  altitude: '2658 M',
-                  isCurrent: _previewProgress >= ridgeProgress &&
-                      _previewProgress < .999,
                 ),
-              ),
               Positioned(
                 key: const ValueKey<String>(
                   'focus-preview-moving-dot-position',
                 ),
-                left: routeGeometry.pointAtProgress(_previewProgress).dx - 7,
-                top: routeGeometry.pointAtProgress(_previewProgress).dy - 7,
+                left: routeGeometry.pointAtProgress(_previewProgress).dx - 5,
+                top: routeGeometry.pointAtProgress(_previewProgress).dy - 5,
                 child: const SizedBox(
                   key: ValueKey<String>('focus-preview-moving-dot'),
-                  width: 14,
-                  height: 14,
+                  width: 10,
+                  height: 10,
                 ),
               ),
               Positioned(

@@ -20,7 +20,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: FocusMountainPreviewPage()),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 360));
 
     expect(
       find.byKey(const ValueKey<String>('focus-mountain-preview-screen')),
@@ -98,6 +98,7 @@ void main() {
     expect(viewportRect.contains(summitLabelRect.topLeft), isTrue);
     expect(viewportRect.contains(summitLabelRect.bottomRight), isTrue);
     expect(dotRect.overlaps(summitLabelRect), isFalse);
+    expect(summitLabelRect.left, greaterThan(dotRect.right));
     expect(summitLabelRect.width, inInclusiveRange(94, 112));
     expect(summitLabelRect.height, closeTo(48, .5));
     final summitTexts = tester.widgetList<Text>(
@@ -241,11 +242,6 @@ void main() {
         const ValueKey<String>('focus-preview-valley-label'),
       ),
     );
-    final ridgeLabelRect = tester.getRect(
-      find.byKey(
-        const ValueKey<String>('focus-preview-ridge-label'),
-      ),
-    );
     final leftPanelRect = tester.getRect(
       find.byKey(
         const ValueKey<String>('focus-preview-left-panel'),
@@ -260,9 +256,21 @@ void main() {
     final tuneButtonRect = tester.getRect(
       find.byKey(const ValueKey<String>('focus-preview-show-controls')),
     );
+    final checkpointLabelWidgets = tester.widgetList<FocusMountainCheckpointNameLabel>(
+      find.byType(FocusMountainCheckpointNameLabel),
+    );
+    final checkpointLabelRects = <Rect>[];
+    for (final label in checkpointLabelWidgets) {
+      final labelRect = tester.getRect(find.byKey(label.key!));
+      checkpointLabelRects.add(labelRect);
+      expect(viewportRect.contains(labelRect.topLeft), isTrue);
+      expect(viewportRect.contains(labelRect.bottomRight), isTrue);
+    }
+    expect(dotRect.overlaps(closeButtonRect), isFalse);
+    expect(dotRect.overlaps(tuneButtonRect), isFalse);
     for (final labelRect in <Rect>[
       valleyLabelRect,
-      ridgeLabelRect,
+      ...checkpointLabelRects,
     ]) {
       expect(viewportRect.contains(labelRect.topLeft), isTrue);
       expect(viewportRect.contains(labelRect.bottomRight), isTrue);
@@ -274,22 +282,54 @@ void main() {
       expect(labelRect.overlaps(tuneButtonRect), isFalse);
       expect(labelRect.overlaps(quoteRect), isFalse);
     }
-    expect(valleyLabelRect.overlaps(ridgeLabelRect), isFalse);
+    for (var index = 0; index < checkpointLabelRects.length; index++) {
+      for (var other = index + 1; other < checkpointLabelRects.length; other++) {
+        expect(checkpointLabelRects[index].overlaps(checkpointLabelRects[other]), isFalse);
+      }
+    }
+    final bottomControlsRect = tester.getRect(
+      find.byKey(const ValueKey<String>('focus-preview-bottom-controls')),
+    );
+    final routeGeometryForValley = FocusMountainRouteGeometry(size);
+    final visibleValleyAnchor = routeGeometryForValley.points.firstWhere(
+      (point) =>
+          point.dy - valleyLabelRect.height / 2 > leftPanelRect.bottom + 1 &&
+          point.dy + valleyLabelRect.height / 2 < bottomControlsRect.top - 1,
+    );
+    expect(valleyLabelRect.center.dy, closeTo(visibleValleyAnchor.dy, 1.0));
 
     final routeGeometry = FocusMountainRouteGeometry(size);
     final expectedMovingPoint = routeGeometry.pointAtProgress(.75);
     final movingDotRect = tester.getRect(
       find.byKey(const ValueKey<String>('focus-preview-moving-dot')),
     );
+    expect(movingDotRect.width, closeTo(10, .1));
+    expect(movingDotRect.height, closeTo(10, .1));
     expect(movingDotRect.center.dx, closeTo(expectedMovingPoint.dx, .5));
     expect(movingDotRect.center.dy, closeTo(expectedMovingPoint.dy, .5));
     final routePaint = tester.widget<CustomPaint>(
       find.byKey(const ValueKey<String>('focus-preview-route-painter')),
     );
+    final painter = routePaint.painter! as FocusMountainRoutePainter;
+    expect(painter.geometry.points, hasLength(27));
     expect(
-      (routePaint.painter! as FocusMountainRoutePainter).geometry.points,
-      hasLength(28),
+      painter.blockedRects.any((rect) => rect.contains(leftPanelRect.center)),
+      isTrue,
     );
+    expect(
+      painter.blockedRects.any((rect) => rect.contains(quoteRect.center)),
+      isTrue,
+    );
+    expect(
+      painter.movingDotIsOccluded,
+      isFalse,
+      reason: 'The preview default progress should keep the moving dot visible.',
+    );
+    if (!painter.movingDotIsOccluded) {
+      for (final blocked in painter.blockedRects) {
+        expect(movingDotRect.inflate(4).overlaps(blocked), isFalse);
+      }
+    }
     expect(quoteRect.left, greaterThan(endButtonRect.right));
     expect(quoteRect.center.dy, closeTo(endButtonRect.center.dy, 5));
 
@@ -323,7 +363,7 @@ void main() {
     await tester.tap(
       find.byKey(const ValueKey<String>('focus-preview-show-controls')),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 360));
 
     expect(
       find.byKey(const ValueKey<String>('focus-preview-debug-controls')),
@@ -358,7 +398,7 @@ void main() {
       find.byKey(const ValueKey<String>('focus-preview-progress-slider')),
     );
     slider.onChanged!(0);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 360));
 
     expect(
       tester.widget<Slider>(
@@ -376,7 +416,7 @@ void main() {
     );
     expect(
       detailValue('focus-preview-info-NEXT', 'NEXT'),
-      contains('WHISPERING RIDGE'),
+      contains('PINE TRAIL'),
     );
 
     const roundCheckpoint = .5;
@@ -389,10 +429,24 @@ void main() {
       find.byKey(const ValueKey<String>('focus-preview-route-painter')),
     ).painter! as FocusMountainRoutePainter;
     expect(pulsePainter.pulseCheckpoint, closeTo(roundCheckpoint, 1e-6));
-    expect(pulsePainter.checkpoints, contains(pulsePainter.pulseCheckpoint));
+    expect(
+      pulsePainter.checkpoints.any(
+        (checkpoint) =>
+            (checkpoint.progress - pulsePainter.pulseCheckpoint!).abs() < 1e-6,
+      ),
+      isTrue,
+    );
     expect(pulsePainter.pulseValue, greaterThan(0));
     expect(pulsePainter.pulseValue, lessThan(1));
-    await tester.pumpAndSettle();
+    expect(
+      detailValue('focus-preview-info-CURRENT', 'CURRENT'),
+      contains('WHISPERING RIDGE'),
+    );
+    expect(
+      detailValue('focus-preview-info-NEXT', 'NEXT'),
+      contains('SNOWLINE'),
+    );
+    await tester.pump(const Duration(milliseconds: 360));
 
     final geometry = FocusMountainRouteGeometry(const Size(640, 360));
     final ridgeProgress = geometry.progressAtWaypoint(
@@ -401,11 +455,11 @@ void main() {
     tester.widget<Slider>(
       find.byKey(const ValueKey<String>('focus-preview-progress-slider')),
     ).onChanged!(ridgeProgress);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 360));
 
     expect(
       detailValue('focus-preview-info-CURRENT', 'CURRENT'),
-      contains('WHISPERING RIDGE'),
+      contains('SNOWLINE'),
     );
     expect(
       detailValue('focus-preview-info-ALTITUDE', 'ALTITUDE'),
@@ -424,13 +478,19 @@ void main() {
     final roundsSelector = tester.widget<DropdownButton<int>>(
       find.byKey(const ValueKey<String>('focus-preview-rounds-selector')),
     );
-    roundsSelector.onChanged!(2);
-    await tester.pumpAndSettle();
+    roundsSelector.onChanged!(8);
+    await tester.pump(const Duration(milliseconds: 360));
     expect(
       tester.widget<DropdownButton<int>>(
         find.byKey(const ValueKey<String>('focus-preview-rounds-selector')),
       ).value,
-      2,
+      8,
+    );
+    expect(
+      (tester.widget<CustomPaint>(
+        find.byKey(const ValueKey<String>('focus-preview-route-painter')),
+      ).painter! as FocusMountainRoutePainter).checkpoints,
+      hasLength(7),
     );
     final checkpointsAfterRoundChange =
         (tester.widget<CustomPaint>(
@@ -443,7 +503,7 @@ void main() {
       find.byKey(const ValueKey<String>('focus-preview-debug-toggle')),
     );
     debugToggle.onChanged!(true);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 360));
     final painter = tester.widget<CustomPaint>(
       find.byKey(const ValueKey<String>('focus-preview-route-painter')),
     ).painter! as FocusMountainRoutePainter;
@@ -452,11 +512,52 @@ void main() {
     await tester.tap(
       find.byKey(const ValueKey<String>('focus-preview-hide-controls')),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 360));
     expect(
       find.byKey(const ValueKey<String>('focus-preview-debug-controls')),
       findsNothing,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Pause freezes the moving-dot and checkpoint pulses', (tester) async {
+    addViewportCleanup(tester);
+    await pumpPreviewAt(tester, logicalSize: const Size(640, 360));
+    await tester.tap(
+      find.byKey(const ValueKey<String>('focus-preview-show-controls')),
+    );
+    await tester.pump(const Duration(milliseconds: 360));
+
+    final routeFinder = find.byKey(
+      const ValueKey<String>('focus-preview-route-painter'),
+    );
+    FocusMountainRoutePainter painter() =>
+        tester.widget<CustomPaint>(routeFinder).painter!
+            as FocusMountainRoutePainter;
+
+    final slider = tester.widget<Slider>(
+      find.byKey(const ValueKey<String>('focus-preview-progress-slider')),
+    );
+    slider.onChanged!(.5);
+    await tester.pump(const Duration(milliseconds: 80));
+    final movingValueBeforePause = painter().movingDotPulse;
+    final checkpointValueBeforePause = painter().pulseValue;
+    expect(checkpointValueBeforePause, greaterThan(0));
+    await tester.tap(find.byKey(const ValueKey<String>('focus-preview-pause')));
+    await tester.pump(const Duration(milliseconds: 80));
+    final movingValueAtPause = painter().movingDotPulse;
+    final checkpointValueAtPause = painter().pulseValue;
+    expect(movingValueAtPause, closeTo(movingValueBeforePause, .2));
+    expect(checkpointValueAtPause, closeTo(checkpointValueBeforePause, .2));
+
+    await tester.pump(const Duration(seconds: 2));
+    expect(painter().movingDotPulse, closeTo(movingValueAtPause, 1e-9));
+    expect(painter().pulseValue, closeTo(checkpointValueAtPause, 1e-9));
+
+    await tester.tap(find.byKey(const ValueKey<String>('focus-preview-pause')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(painter().movingDotPulse, isNot(closeTo(movingValueAtPause, .01)));
+    expect(painter().pulseValue, isNot(closeTo(checkpointValueAtPause, .01)));
     expect(tester.takeException(), isNull);
   });
 
@@ -499,7 +600,7 @@ void main() {
       ),
     );
     await tester.tap(find.text('Open'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 360));
 
     expect(
       platformCalls.any(
@@ -519,7 +620,7 @@ void main() {
     await tester.tap(
       find.byKey(const ValueKey<String>('focus-preview-close-button')),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 360));
 
     expect(
       platformCalls.any(
