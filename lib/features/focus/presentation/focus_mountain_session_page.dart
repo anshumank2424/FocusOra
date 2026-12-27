@@ -460,10 +460,12 @@ class _FocusMountainSessionPageState
     final todayFocused = _todayFocusedSeconds(records, journey, now);
     final progress = journey.progressAt(now);
     final altitude = journey.altitudeMetersAt(now).round();
-    final timerSeconds = journey.timerSecondsAt(now);
     final isBreak = journey.phase == FocusJourneyPhase.breakReady ||
         journey.phase == FocusJourneyPhase.breakRunning ||
         journey.phase == FocusJourneyPhase.breakPaused;
+    final timerSeconds = journey.config.isStopwatch && isBreak
+        ? journey.phaseElapsedAt(now)
+        : journey.timerSecondsAt(now);
     final isSummit = journey.phase == FocusJourneyPhase.summitReady ||
         journey.phase == FocusJourneyPhase.ended;
     final current = _currentCheckpoint(journey, now);
