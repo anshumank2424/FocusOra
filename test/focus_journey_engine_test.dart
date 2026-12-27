@@ -17,6 +17,23 @@ void main() {
       expect(config.canSkipRegularBreak, isFalse);
     });
 
+    test('Pomodoro preserves configured focus and short-break durations', () {
+      final config = FocusJourneyConfig.pomodoro(
+        focusMinutes: 40,
+        breakMinutes: 7,
+      );
+
+      expect(config.mode, FocusJourneyMode.pomodoro);
+      expect(config.focusMinutes, 40);
+      expect(config.breakMinutes, 7);
+      expect(config.rounds, 4);
+      expect(config.summitBreakMinutes, 15);
+      final restored = FocusJourneyConfig.fromJson(config.toJson());
+      expect(restored.focusMinutes, 40);
+      expect(restored.breakMinutes, 7);
+      expect(restored.mode, FocusJourneyMode.pomodoro);
+    });
+
     test('Deep Focus supports one to four 50-minute rounds', () {
       expect(FocusJourneyConfig.deepFocus().rounds, 1);
       expect(FocusJourneyConfig.deepFocus(rounds: 4).rounds, 4);
@@ -362,19 +379,38 @@ void main() {
       expect(state.completedFocusBlocks, 4);
       expect(state.checkpointsAt(cursor).every((item) => item.completed), isTrue);
 
+      expect(
+        state.breakStatuses,
+        <FocusJourneyBarState>[
+          FocusJourneyBarState.completed,
+          FocusJourneyBarState.completed,
+          FocusJourneyBarState.completed,
+        ],
+      );
+
       final preparedBreak = FocusJourneyEngine.prepareSummitBreak(state);
       expect(preparedBreak.phase, FocusJourneyPhase.breakReady);
       expect(preparedBreak.isSummitBreak, isTrue);
       expect(preparedBreak.isRunning, isFalse);
+      expect(preparedBreak.breakStatuses, hasLength(4));
+      expect(preparedBreak.breakStatuses.last, FocusJourneyBarState.upcoming);
 
       final breakStarted = FocusJourneyEngine.start(preparedBreak, cursor);
       expect(breakStarted.phase, FocusJourneyPhase.breakRunning);
+      expect(breakStarted.breakStatuses.last, FocusJourneyBarState.active);
       final breakCompleted = FocusJourneyEngine.refresh(
         breakStarted,
         cursor.add(const Duration(minutes: 15)),
       );
       expect(breakCompleted.phase, FocusJourneyPhase.summitReady);
       expect(breakCompleted.isRunning, isFalse);
+      expect(breakCompleted.breakStatuses, hasLength(4));
+      expect(breakCompleted.breakStatuses.last, FocusJourneyBarState.completed);
+
+      final declined = FocusJourneyEngine.declineSummitBreak(preparedBreak);
+      expect(declined.phase, FocusJourneyPhase.summitReady);
+      expect(declined.isSummitBreak, isFalse);
+      expect(declined.breakStatuses, hasLength(3));
     });
 
     test('Repeat keeps the same setup ready at Valley and requires Start', () {

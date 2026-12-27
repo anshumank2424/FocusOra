@@ -578,6 +578,61 @@ void main() {
       },
     );
 
+    test('journey phase completion can suppress intermediate completion alerts',
+        () async {
+      final repository = InMemoryFocusSessionRepository();
+      final now = DateTime.utc(2026, 12, 27, 9);
+      final container = ProviderContainer(
+        overrides: [
+          focusSessionRepositoryProvider.overrideWithValue(repository),
+          focusClockProvider.overrideWithValue(() => now),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(focusSessionProvider.notifier);
+      await controller.configureJourneyPhase(
+        mode: FocusMode.pomodoro,
+        durationSeconds: 60,
+      );
+      await controller.start();
+      await controller.completeJourneyCountdownPhase();
+
+      final state = container.read(focusSessionProvider);
+      expect(state.isComplete, isTrue);
+      expect(state.suppressCompletionNotification, isTrue);
+      expect(await repository.getRecentSessions(), hasLength(1));
+      expect(await repository.getActiveSnapshot(), isNull);
+    });
+
+    test('final journey phase can retain its existing completion alert',
+        () async {
+      final repository = InMemoryFocusSessionRepository();
+      final now = DateTime.utc(2026, 12, 27, 9);
+      final container = ProviderContainer(
+        overrides: [
+          focusSessionRepositoryProvider.overrideWithValue(repository),
+          focusClockProvider.overrideWithValue(() => now),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final controller = container.read(focusSessionProvider.notifier);
+      await controller.configureJourneyPhase(
+        mode: FocusMode.pomodoro,
+        durationSeconds: 60,
+      );
+      await controller.start();
+      await controller.completeJourneyCountdownPhase(
+        suppressCompletionNotification: false,
+      );
+
+      final state = container.read(focusSessionProvider);
+      expect(state.isComplete, isTrue);
+      expect(state.suppressCompletionNotification, isFalse);
+      expect(await repository.getRecentSessions(), hasLength(1));
+    });
+
     test('resetting an unfinished session does not create history', () async {
       final repository = InMemoryFocusSessionRepository();
       final container = ProviderContainer(
