@@ -104,18 +104,9 @@ class DashboardPage extends ConsumerWidget {
     return value.toString();
   }
 
-  Future<void> _openFocus(BuildContext context, WidgetRef ref) async {
-    final session = ref.read(focusSessionProvider);
-    final hasActiveSession =
-        session.sessionStartedAtUtc != null && !session.isComplete;
-    if (!hasActiveSession) {
-      context.go('/focus');
-      return;
-    }
-    if (!session.isRunning) {
-      await startFocusSessionWithNotificationPermission(context, ref);
-    }
-    if (!context.mounted) return;
+  void _openFocus(BuildContext context, WidgetRef ref) {
+    // Opening an existing session must not resume it implicitly. The live
+    // mountain screen owns the explicit Resume/Start action for each phase.
     context.go('/focus');
   }
 
