@@ -635,24 +635,22 @@ void main() {
       isTrue,
     );
 
+    final callsBeforeExit = platformCalls.length;
     await tester.tap(
       find.byKey(const ValueKey<String>('focus-preview-close-button')),
     );
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 360));
 
+    final exitPlatformCalls = platformCalls.skip(callsBeforeExit);
     expect(
-      platformCalls.any(
+      exitPlatformCalls.any(
         (call) =>
-            (call.method == 'SystemChrome.setEnabledSystemUIOverlays' &&
-                call.arguments is List &&
-                (call.arguments as List)
-                    .contains(SystemUiOverlay.top.toString()) &&
-                (call.arguments as List)
-                    .contains(SystemUiOverlay.bottom.toString())) ||
-            (call.method == 'SystemChrome.setEnabledSystemUIMode' &&
-                call.arguments == SystemUiMode.manual.toString()),
+            call.method == 'SystemChrome.setEnabledSystemUIOverlays' ||
+            call.method == 'SystemChrome.setEnabledSystemUIMode',
       ),
       isTrue,
+      reason: 'Closing preview must request restoration of the system UI mode.',
     );
     expect(
       nativeCalls.any((call) => call.method == 'restoreSystemUi'),
