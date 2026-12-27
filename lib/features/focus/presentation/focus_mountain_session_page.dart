@@ -32,6 +32,7 @@ class _FocusMountainSessionPageState
   late final AnimationController _dotPulse;
   Future<void>? _restoreFuture;
   bool _busy = false;
+  bool _internalLegacyTransition = false;
 
   @override
   void initState() {
@@ -125,7 +126,12 @@ class _FocusMountainSessionPageState
             durationSeconds: durationSeconds,
           );
       if (!mounted) return;
-      await startFocusSessionWithNotificationPermission(context, ref);
+      _internalLegacyTransition = true;
+      try {
+        await startFocusSessionWithNotificationPermission(context, ref);
+      } finally {
+        _internalLegacyTransition = false;
+      }
       if (!mounted) return;
       await journeyController.start();
     } catch (error, stackTrace) {
@@ -142,7 +148,12 @@ class _FocusMountainSessionPageState
     setState(() => _busy = true);
     try {
       if (ref.read(focusSessionProvider).isRunning) {
-        await ref.read(focusSessionProvider.notifier).pause();
+        _internalLegacyTransition = true;
+        try {
+          await ref.read(focusSessionProvider.notifier).pause();
+        } finally {
+          _internalLegacyTransition = false;
+        }
       }
       await ref.read(focusJourneyProvider.notifier).pause();
     } catch (error, stackTrace) {
@@ -162,14 +173,24 @@ class _FocusMountainSessionPageState
       final legacy = ref.read(focusSessionProvider.notifier);
       final controller = ref.read(focusJourneyProvider.notifier);
       if (resumeFocus) {
-        await legacy.start();
+        _internalLegacyTransition = true;
+        try {
+          await legacy.start();
+        } finally {
+          _internalLegacyTransition = false;
+        }
         await controller.resumeStopwatch();
       } else if (journey.config.isStopwatch &&
           (journey.phase == FocusJourneyPhase.breakRunning ||
               journey.phase == FocusJourneyPhase.breakPaused)) {
         await controller.start();
       } else {
-        await legacy.start();
+        _internalLegacyTransition = true;
+        try {
+          await legacy.start();
+        } finally {
+          _internalLegacyTransition = false;
+        }
         await controller.start();
       }
     } catch (error, stackTrace) {
@@ -186,7 +207,12 @@ class _FocusMountainSessionPageState
     setState(() => _busy = true);
     try {
       if (ref.read(focusSessionProvider).isRunning) {
-        await ref.read(focusSessionProvider.notifier).pause();
+        _internalLegacyTransition = true;
+        try {
+          await ref.read(focusSessionProvider.notifier).pause();
+        } finally {
+          _internalLegacyTransition = false;
+        }
       }
       await ref.read(focusJourneyProvider.notifier).startStopwatchBreak();
     } catch (error, stackTrace) {
@@ -277,7 +303,12 @@ class _FocusMountainSessionPageState
 
     setState(() => _busy = true);
     try {
-      await ref.read(focusSessionProvider.notifier).endSession();
+      _internalLegacyTransition = true;
+      try {
+        await ref.read(focusSessionProvider.notifier).endSession();
+      } finally {
+        _internalLegacyTransition = false;
+      }
       await ref.read(focusJourneyProvider.notifier).endSession();
     } catch (error, stackTrace) {
       debugPrint('FocusOra could not save ended session: $error');
@@ -401,7 +432,12 @@ class _FocusMountainSessionPageState
         if (legacy.isRunning && legacy.mode.isCountdown) {
           unawaited(
             ref.read(focusSessionProvider.notifier)
-                .completeJourneyCountdownPhase(),
+                .completeJourneyCountdownPhase(
+                  suppressCompletionNotification: !(
+                    previous.phase == FocusJourneyPhase.focusRunning &&
+                    next.phase == FocusJourneyPhase.summitReady
+                  ),
+                ),
           );
         }
       }
@@ -1047,6 +1083,7 @@ class _FocusMountainSessionPageState
     FocusSessionState previous,
     FocusSessionState next,
   ) async {
+    if (_internalLegacyTransition) return;
     final controller = ref.read(focusJourneyProvider.notifier);
     if (!previous.isComplete && next.isComplete) {
       await controller.refresh();
