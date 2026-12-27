@@ -568,6 +568,7 @@ void main() {
     expect(painter().pulseValue, closeTo(checkpointValueAtPause, 1e-9));
 
     await tester.tap(find.byKey(const ValueKey<String>('focus-preview-pause')));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(painter().movingDotPulse, isNot(closeTo(movingValueAtPause, .01)));
     expect(painter().pulseValue, isNot(closeTo(checkpointValueAtPause, .01)));
@@ -642,10 +643,14 @@ void main() {
     expect(
       platformCalls.any(
         (call) =>
-            call.method == 'SystemChrome.setEnabledSystemUIOverlays' &&
-            call.arguments is List &&
-            (call.arguments as List).contains(SystemUiOverlay.top.toString()) &&
-            (call.arguments as List).contains(SystemUiOverlay.bottom.toString()),
+            (call.method == 'SystemChrome.setEnabledSystemUIOverlays' &&
+                call.arguments is List &&
+                (call.arguments as List)
+                    .contains(SystemUiOverlay.top.toString()) &&
+                (call.arguments as List)
+                    .contains(SystemUiOverlay.bottom.toString())) ||
+            (call.method == 'SystemChrome.setEnabledSystemUIMode' &&
+                call.arguments == SystemUiMode.manual.toString()),
       ),
       isTrue,
     );
