@@ -1024,7 +1024,7 @@ class _FocusMountainSessionPageState
                                     Text(
                                       isBreak ? 'BREAK' : (isSummit ? 'SUMMIT' : 'FOCUS'),
                                       key: const ValueKey<String>(
-                                        'focus-session-focus-label',
+                                        'focus-session-phase-label',
                                       ),
                                       style: TextStyle(
                                         color: const Color(0xFFE4C990),

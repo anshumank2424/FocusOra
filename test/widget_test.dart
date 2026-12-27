@@ -289,14 +289,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Pomodoro live session keeps notes and confirms early end',
+  testWidgets('early End Session saves partial history and returns to setup',
       (WidgetTester tester) async {
     var now = DateTime.utc(2026, 12, 3, 12);
+    final repository = InMemoryFocusSessionRepository();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           focusClockProvider.overrideWith((ref) => () => now),
           focusJourneyClockProvider.overrideWithValue(() => now),
+          focusSessionRepositoryProvider.overrideWithValue(repository),
+          focusSessionNotificationServiceProvider.overrideWithValue(
+            NoopFocusSessionNotificationService(),
+          ),
         ],
         child: const FocusOraApp(initialLocation: '/pomodoro'),
       ),
@@ -310,6 +315,7 @@ void main() {
     expect(find.byKey(const ValueKey<String>('focus-session-phase-label')), findsOneWidget);
     expect(find.text('FOCUS'), findsWidgets);
     expect(find.byKey(const ValueKey<String>('focus-session-pause')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('focus-session-end')), findsOneWidget);
 
     now = now.add(const Duration(seconds: 8));
     await _pumpLiveSession(tester);
@@ -330,19 +336,29 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await _pumpLiveSession(tester);
 
-    await tester.tap(find.byKey(const ValueKey<String>('focus-session-close-button')));
+    await tester.tap(find.byKey(const ValueKey<String>('focus-session-end')));
     await _pumpLiveSession(tester);
     expect(find.text('End this session?'), findsOneWidget);
     await tester.tap(find.text('Keep focusing'));
     await _pumpLiveSession(tester);
     expect(find.byKey(const ValueKey<String>('focus-session-pause')), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey<String>('focus-session-close-button')));
+    await tester.tap(find.byKey(const ValueKey<String>('focus-session-end')));
     await _pumpLiveSession(tester);
     await tester.tap(find.text('End session'));
-    await _pumpLiveSession(tester);
-    expect(find.byKey(const ValueKey<String>('focus-session-repeat')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('focus-session-done')), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('focus-session-screen')), findsNothing);
+    expect(find.text('READY TO FOCUS'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('active-focus-countdown')), findsOneWidget);
+    expect(find.text('25:00'), findsOneWidget);
+    expect(find.text('SUMMIT'), findsNothing);
+    expect(find.text('00:00'), findsNothing);
+
+    final history = await repository.getRecentSessions(limit: 10);
+    expect(history, hasLength(1));
+    expect(history.single.durationSeconds, greaterThan(0));
+    expect(history.single.durationSeconds, lessThan(history.single.targetDurationSeconds));
     expect(tester.takeException(), isNull);
   });
 

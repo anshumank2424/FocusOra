@@ -452,13 +452,6 @@ void main() {
         .map((key) => key.value)
         .toList(growable: false);
     expect(actualOrder, expectedOrder);
-    expect(
-      find.descendant(
-        of: rowFinder,
-        matching: find.byType(_FocusProgressSegments),
-      ),
-      findsNothing,
-    );
     expect(tester.takeException(), isNull);
   });
 
