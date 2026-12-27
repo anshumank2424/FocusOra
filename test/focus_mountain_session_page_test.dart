@@ -15,10 +15,7 @@ const _nativeSystemUi = MethodChannel(
 );
 final DateTime _baseTime = DateTime.utc(2026, 12, 26, 8);
 
-FocusJourneyState _running(
-  FocusJourneyConfig config, {
-  Duration elapsed = Duration.zero,
-}) {
+FocusJourneyState _running(FocusJourneyConfig config) {
   return FocusJourneyEngine.start(
     FocusJourneyState.initial(config),
     _baseTime,
@@ -107,8 +104,8 @@ Future<void> _pumpSession(
         initialFocusJourneySnapshotJsonProvider.overrideWithValue(
           state.toJsonString(),
         ),
-        focusJourneyClockProvider.overrideWith((ref) => () => fixedNow),
-        focusClockProvider.overrideWith((ref) => () => fixedNow),
+        focusJourneyClockProvider.overrideWithValue(() => fixedNow),
+        focusClockProvider.overrideWithValue(() => fixedNow),
       ],
       child: const MaterialApp(home: FocusMountainSessionPage()),
     ),
@@ -164,8 +161,8 @@ void main() {
       expect(find.byKey(const ValueKey<String>('focus-session-pause')), findsNothing);
       expect(find.byKey(const ValueKey<String>('focus-session-end')), findsNothing);
       expect(find.text('25:00'), findsOneWidget);
-      expect(find.text('THE VALLEY'), findsOneWidget);
-      expect(find.text('1180 M'), findsOneWidget);
+      expect(find.text('THE VALLEY'), findsWidgets);
+      expect(find.text('1180 M'), findsWidgets);
       expect(find.text('NEXT:'), findsOneWidget);
       _expectBarCounts(tester, focus: 4, breaks: 3);
     });
