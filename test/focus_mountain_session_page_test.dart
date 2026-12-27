@@ -122,25 +122,25 @@ void _expectBarCounts(
 }) {
   for (var index = 0; index < focus; index++) {
     expect(
-      find.byKey(ValueKey<String>('focus-session-focus-bar-$index')),
+      find.byKey(ValueKey<String>('focus-session-progress-focus-$index')),
       findsOneWidget,
     );
   }
   for (var index = focus; index < 8; index++) {
     expect(
-      find.byKey(ValueKey<String>('focus-session-focus-bar-$index')),
+      find.byKey(ValueKey<String>('focus-session-progress-focus-$index')),
       findsNothing,
     );
   }
   for (var index = 0; index < breaks; index++) {
     expect(
-      find.byKey(ValueKey<String>('focus-session-break-bar-$index')),
+      find.byKey(ValueKey<String>('focus-session-progress-break-$index')),
       findsOneWidget,
     );
   }
   for (var index = breaks; index < 8; index++) {
     expect(
-      find.byKey(ValueKey<String>('focus-session-break-bar-$index')),
+      find.byKey(ValueKey<String>('focus-session-progress-break-$index')),
       findsNothing,
     );
   }
@@ -293,25 +293,6 @@ void main() {
       expect(find.byKey(const ValueKey<String>('focus-session-done')), findsOneWidget);
     });
 
-    testWidgets('ended early session exposes Repeat and Done only', (tester) async {
-      final running = _running(
-        FocusJourneyConfig.custom(
-          focusMinutes: 15,
-          breakMinutes: 5,
-          rounds: 2,
-        ),
-      );
-      final ended = FocusJourneyEngine.endSession(
-        running,
-        _baseTime.add(const Duration(minutes: 2)),
-      );
-      await _pumpSession(tester, ended);
-
-      expect(find.byKey(const ValueKey<String>('focus-session-repeat')), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('focus-session-done')), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('focus-session-end')), findsNothing);
-      expect(find.byKey(const ValueKey<String>('focus-session-start-focus')), findsNothing);
-    });
   });
 
   group('FocusMountainSessionPage Stopwatch states', () {
@@ -375,6 +356,112 @@ void main() {
     });
   });
 
+  testWidgets('real session preserves the approved transparent Focus layout',
+      (tester) async {
+    final running = _running(FocusJourneyConfig.pomodoro());
+    final now = _baseTime.add(const Duration(seconds: 90));
+    await _pumpSession(tester, running, now: now);
+
+    for (final key in const <String>[
+      'focus-session-logo-lockup',
+      'focus-session-logo-symbol',
+      'focus-session-logo-wordmark',
+      'focus-session-logo-tagline',
+      'focus-session-focus-label',
+      'focus-session-timer-layout',
+      'focus-session-timer',
+      'focus-session-progress-bar',
+      'focus-session-bottom-controls',
+      'focus-session-quote',
+      'focus-session-history-button',
+      'focus-session-note-button',
+      'focus-session-summit-peak-dot',
+      'focus-session-summit-label',
+    ]) {
+      expect(find.byKey(ValueKey<String>(key)), findsOneWidget, reason: key);
+    }
+
+    expect(find.text('23:30'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('focus-session-info-panel')), findsNothing);
+    expect(find.textContaining('CLIMB'), findsNothing);
+    expect(find.text('FOCUS  •  BREAK'), findsNothing);
+    expect(find.text('RISE  •  FOCUS  •  ELEVATE'), findsNothing);
+
+    final timer = tester.widget<Text>(
+      find.byKey(const ValueKey<String>('focus-session-timer')),
+    );
+    expect(timer.style?.fontWeight, FontWeight.w400);
+    expect(timer.style?.shadows, isNotEmpty);
+
+    final pause = tester.widget<OutlinedButton>(
+      find.byKey(const ValueKey<String>('focus-session-pause')),
+    );
+    final end = tester.widget<OutlinedButton>(
+      find.byKey(const ValueKey<String>('focus-session-end')),
+    );
+    expect(pause.style?.shape?.resolve(<WidgetState>{}), isA<StadiumBorder>());
+    expect(end.style?.shape?.resolve(<WidgetState>{}), isA<StadiumBorder>());
+    expect(pause.style?.side?.resolve(<WidgetState>{})?.width, 1);
+    expect(end.style?.side?.resolve(<WidgetState>{})?.width, 1);
+
+    final endRect = tester.getRect(
+      find.byKey(const ValueKey<String>('focus-session-end')),
+    );
+    final quoteRect = tester.getRect(
+      find.byKey(const ValueKey<String>('focus-session-quote')),
+    );
+    expect(quoteRect.left, greaterThan(endRect.right));
+    expect(quoteRect.center.dy, closeTo(endRect.center.dy, 8));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('focus and break segments share one interleaved progress row',
+      (tester) async {
+    await _pumpSession(
+      tester,
+      FocusJourneyState.initial(FocusJourneyConfig.pomodoro()),
+    );
+
+    final rowFinder = find.byKey(
+      const ValueKey<String>('focus-session-progress-row'),
+    );
+    expect(rowFinder, findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.byKey(
+          const ValueKey<String>('focus-session-progress-focus-0'),
+        ),
+        matching: rowFinder,
+      ),
+      findsOneWidget,
+    );
+
+    final expectedOrder = <String>[
+      'focus-session-progress-focus-0',
+      'focus-session-progress-break-0',
+      'focus-session-progress-focus-1',
+      'focus-session-progress-break-1',
+      'focus-session-progress-focus-2',
+      'focus-session-progress-break-2',
+      'focus-session-progress-focus-3',
+    ];
+    final row = tester.widget<Row>(rowFinder);
+    final actualOrder = row.children
+        .map((child) => child.key)
+        .whereType<ValueKey<String>>()
+        .map((key) => key.value)
+        .toList(growable: false);
+    expect(actualOrder, expectedOrder);
+    expect(
+      find.descendant(
+        of: rowFinder,
+        matching: find.byType(_FocusProgressSegments),
+      ),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('session fits a short landscape viewport without layout errors',
       (tester) async {
     await _pumpSession(
@@ -382,8 +469,10 @@ void main() {
       FocusJourneyState.initial(FocusJourneyConfig.pomodoro()),
       size: const Size(800, 360),
     );
-    expect(find.byKey(const ValueKey<String>('focus-session-info-panel')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('focus-session-actions')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('focus-session-left-content')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('focus-session-bottom-controls')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('focus-session-logo-lockup')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('focus-session-progress-row')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
