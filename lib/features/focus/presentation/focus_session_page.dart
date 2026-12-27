@@ -213,7 +213,9 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
       FocusMode.deepFocus =>
         FocusJourneyConfig.deepFocus(rounds: _deepFocusRounds),
       FocusMode.custom => FocusJourneyConfig.custom(
-          focusMinutes: _customFocusMinutes,
+          focusMinutes: session.durationSeconds > 0
+              ? session.durationSeconds ~/ 60
+              : _customFocusMinutes,
           breakMinutes: _customBreakMinutes,
           rounds: _customRounds,
         ),
@@ -503,6 +505,13 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
       _showConfigurationLockedMessage();
       return;
     }
+    if (session.mode == FocusMode.custom) {
+      final saved = await _openCustomJourneySetup();
+      if (!mounted || !saved) return;
+      await ref.read(focusSessionProvider.notifier)
+          .setCustomDuration(_customFocusMinutes);
+      return;
+    }
 
     const presets = <int>[15, 20, 25, 30, 45, 50, 60, 90];
     final selected = await showModalBottomSheet<int>(
@@ -593,6 +602,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
         ? await _showCustomDurationDialog(session.durationSeconds ~/ 60)
         : selected;
     if (!mounted || minutes == null) return;
+    _customFocusMinutes = minutes;
     await ref.read(focusSessionProvider.notifier).setCustomDuration(minutes);
   }
 
