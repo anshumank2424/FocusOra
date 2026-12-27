@@ -22,7 +22,7 @@ class FocusMountainPreviewPage extends StatefulWidget {
 }
 
 class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   double _previewProgress = .75;
   int _previewRounds = 4;
   bool _previewControlsVisible = false;
