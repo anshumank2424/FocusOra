@@ -336,6 +336,7 @@ void main() {
       expect(find.text('BREAK'), findsWidgets);
       expect(find.byKey(const ValueKey<String>('focus-session-resume-focus')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('focus-session-pause')), findsOneWidget);
+      expect(find.text('01:00'), findsOneWidget);
       _expectBarCounts(tester, focus: 4, breaks: 1);
     });
 
