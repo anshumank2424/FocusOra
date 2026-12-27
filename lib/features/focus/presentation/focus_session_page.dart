@@ -856,7 +856,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
         : Icons.play_arrow_rounded;
     final modeLabel = switch (session.mode) {
       FocusMode.pomodoro => 'Pomodoro',
-      FocusMode.deepFocus => 'Deep Work',
+      FocusMode.deepFocus => 'Deep Focus',
       FocusMode.custom => 'Custom Focus',
       FocusMode.stopwatch => 'Stopwatch',
       FocusMode.shortBreak => 'Short Break',
@@ -1299,7 +1299,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
         session.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded;
     final modeLabel = switch (session.mode) {
       FocusMode.pomodoro => 'Pomodoro',
-      FocusMode.deepFocus => 'Deep Work',
+      FocusMode.deepFocus => 'Deep Focus',
       FocusMode.custom => 'Custom Focus',
       FocusMode.stopwatch => 'Stopwatch',
       FocusMode.shortBreak => 'Short Break',

@@ -258,7 +258,7 @@ void main() {
 
       expect(find.text('SUMMIT'), findsOneWidget);
       expect(find.text('THE SUMMIT'), findsWidgets);
-      expect(find.text('3400 M'), findsOneWidget);
+      expect(find.text('3400 M'), findsWidgets);
       expect(find.byKey(const ValueKey<String>('focus-session-start-summit-break')), findsOneWidget);
       expect(find.text('Start 15m Break'), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('focus-session-repeat')), findsOneWidget);

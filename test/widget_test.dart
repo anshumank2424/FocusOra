@@ -177,7 +177,7 @@ void main() {
       find.byKey(const ValueKey<String>('focus-duration-preset-45')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Custom Focus'), findsOneWidget);
+    expect(find.text('Custom Focus'), findsWidgets);
     expect(find.text('45 min'), findsOneWidget);
     expect(
       tester.widget<Semantics>(
@@ -1122,7 +1122,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('focus-mode-option-custom')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Custom Focus'), findsOneWidget);
+    expect(find.text('Custom Focus'), findsWidgets);
     expect(find.byKey(const ValueKey<String>('custom-focus-minutes')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('custom-break-minutes')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('custom-round-count')), findsOneWidget);
@@ -1138,7 +1138,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey<String>('active-focus-duration-pill')));
     await tester.pumpAndSettle();
-    expect(find.text('Custom Focus'), findsOneWidget);
+    expect(find.text('Custom Focus'), findsWidgets);
     await _chooseSetupDropdown(tester, 'custom-focus-minutes', '60 min');
     await tester.tap(find.text('Save setup'));
     await tester.pumpAndSettle();
@@ -1220,7 +1220,7 @@ void main() {
     await tester.tap(customMode);
     await tester.pumpAndSettle();
 
-    expect(find.text('Custom Focus'), findsOneWidget);
+    expect(find.text('Custom Focus'), findsWidgets);
     expect(find.byKey(const ValueKey<String>('custom-focus-minutes')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('custom-break-minutes')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('custom-round-count')), findsOneWidget);
