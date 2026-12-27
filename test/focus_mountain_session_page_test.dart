@@ -445,13 +445,24 @@ void main() {
       'focus-session-progress-break-2',
       'focus-session-progress-focus-3',
     ];
-    final row = tester.widget<Row>(rowFinder);
-    final actualOrder = row.children
-        .map((child) => child.key)
-        .whereType<ValueKey<String>>()
-        .map((key) => key.value)
-        .toList(growable: false);
-    expect(actualOrder, expectedOrder);
+    final centers = <double>[];
+    for (final key in expectedOrder) {
+      final segment = find.byKey(ValueKey<String>(key));
+      expect(segment, findsOneWidget, reason: key);
+      expect(
+        find.ancestor(of: segment, matching: rowFinder),
+        findsOneWidget,
+        reason: '$key must be a direct part of the single progress row',
+      );
+      centers.add(tester.getCenter(segment).dx);
+    }
+    for (var index = 0; index < centers.length - 1; index++) {
+      expect(
+        centers[index],
+        lessThan(centers[index + 1]),
+        reason: 'Progress segments must remain interleaved in path order.',
+      );
+    }
     expect(tester.takeException(), isNull);
   });
 

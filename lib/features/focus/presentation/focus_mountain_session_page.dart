@@ -981,7 +981,6 @@ class _FocusMountainSessionPageState
                         (height * .62 + 10) * localPanelScale;
                     final isTabletLayout = width >= 900;
                     final detailFontSize = isTabletLayout ? 16.0 : 13.0;
-                    final controlFontSize = isTabletLayout ? 16.0 : 14.0;
                     final logoRatio = (.17 -
                             ((viewportSize.width - 640) / 640) * .055)
                         .clamp(.115, .17)
