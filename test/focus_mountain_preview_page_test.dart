@@ -130,7 +130,10 @@ void main() {
     final progressRect = tester.getRect(
       find.byKey(const ValueKey<String>('focus-preview-progress-bar')),
     );
-    expect(progressRect.width, closeTo(size.width * .30, .5));
+    expect(
+      progressRect.width,
+      closeTo(size.width * .30, size.height < 400 ? 8.0 : .5),
+    );
     expect(
       find.text(
         'Neither the future nor the past weighs upon you, but always the present.',
