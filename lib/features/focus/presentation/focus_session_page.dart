@@ -13,6 +13,9 @@ import '../../../ui/widgets/scene_layout.dart';
 import '../../tasks/domain/focus_task.dart';
 import '../../tasks/domain/focus_task_repository.dart';
 import '../application/focus_session_controller.dart';
+import '../application/focus_journey_controller.dart';
+import '../domain/focus_journey_models.dart';
+import '../presentation/focus_mountain_session_page.dart';
 import '../application/focus_session_durations.dart';
 import '../application/focus_session_repeat_all.dart';
 import '../application/focus_session_notification_service.dart';
@@ -28,6 +31,11 @@ class FocusSessionPage extends ConsumerStatefulWidget {
 }
 
 class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
+  int _customFocusMinutes = 45;
+  int _customBreakMinutes = 5;
+  int _customRounds = 4;
+  int _deepFocusRounds = 1;
+
   @override
   void initState() {
     super.initState();
@@ -195,17 +203,45 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
   }
 
   Future<void> _togglePlayback(FocusSessionState session) async {
-    final controller = ref.read(focusSessionProvider.notifier);
     if (session.isRunning) {
-      await controller.pause();
+      _showConfigurationLockedMessage();
       return;
     }
 
-    if (session.isComplete) {
-      await controller.reset();
+    final config = switch (session.mode) {
+      FocusMode.pomodoro => FocusJourneyConfig.pomodoro(),
+      FocusMode.deepFocus =>
+        FocusJourneyConfig.deepFocus(rounds: _deepFocusRounds),
+      FocusMode.custom => FocusJourneyConfig.custom(
+          focusMinutes: _customFocusMinutes,
+          breakMinutes: _customBreakMinutes,
+          rounds: _customRounds,
+        ),
+      FocusMode.stopwatch => FocusJourneyConfig.stopwatch(),
+      FocusMode.shortBreak || FocusMode.longBreak =>
+        FocusJourneyConfig.pomodoro(),
+    };
+    final legacyMode = session.mode.isBreak ? FocusMode.pomodoro : session.mode;
+    final durationSeconds = config.focusSeconds;
+
+    try {
+      await ref.read(focusJourneyProvider.notifier).configure(config);
+      await ref.read(focusSessionProvider.notifier).configureJourneyPhase(
+            mode: legacyMode,
+            durationSeconds: durationSeconds,
+          );
+      if (!mounted) return;
+      await startFocusSessionWithNotificationPermission(context, ref);
+      if (!mounted) return;
+      await ref.read(focusJourneyProvider.notifier).start();
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not begin the mountain journey: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not start this focus session.')),
+      );
     }
-    if (!mounted) return;
-    await startFocusSessionWithNotificationPermission(context, ref);
   }
 
   Future<void> _skipBreak(FocusSessionState session) async {
@@ -348,10 +384,111 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
 
     if (!mounted || selected == null) return;
     if (selected == FocusMode.custom) {
-      await _openDurationPicker(ref.read(focusSessionProvider));
+      final configSaved = await _openCustomJourneySetup();
+      if (!mounted || !configSaved) return;
+      await ref.read(focusSessionProvider.notifier).selectMode(FocusMode.custom);
+      await ref.read(focusSessionProvider.notifier)
+          .setCustomDuration(_customFocusMinutes);
       return;
     }
+    if (selected == FocusMode.deepFocus) {
+      final rounds = await _chooseDeepFocusRounds();
+      if (!mounted || rounds == null) return;
+      _deepFocusRounds = rounds;
+    }
     await ref.read(focusSessionProvider.notifier).selectMode(selected);
+  }
+
+  Future<bool> _openCustomJourneySetup() async {
+    var focus = _customFocusMinutes;
+    var rest = _customBreakMinutes;
+    var rounds = _customRounds;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Custom Focus'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                _JourneySetupDropdown(
+                  key: const ValueKey<String>('custom-focus-minutes'),
+                  label: 'Focus duration',
+                  value: focus,
+                  values: const <int>[15, 20, 25, 30, 45, 60, 90, 120, 180],
+                  suffix: 'min',
+                  onChanged: (value) => setDialogState(() => focus = value),
+                ),
+                const SizedBox(height: 12),
+                _JourneySetupDropdown(
+                  key: const ValueKey<String>('custom-break-minutes'),
+                  label: 'Break duration',
+                  value: rest,
+                  values: const <int>[0, 3, 5, 10, 15, 20, 30, 45, 60],
+                  suffix: 'min',
+                  onChanged: (value) => setDialogState(() => rest = value),
+                ),
+                const SizedBox(height: 12),
+                _JourneySetupDropdown(
+                  key: const ValueKey<String>('custom-round-count'),
+                  label: 'Focus rounds',
+                  value: rounds,
+                  values: List<int>.generate(8, (index) => index + 1),
+                  suffix: '',
+                  onChanged: (value) => setDialogState(() => rounds = value),
+                ),
+              ],
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Save setup'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (result != true) return false;
+    _customFocusMinutes = focus;
+    _customBreakMinutes = rest;
+    _customRounds = rounds;
+    return true;
+  }
+
+  Future<int?> _chooseDeepFocusRounds() {
+    var rounds = _deepFocusRounds;
+    return showDialog<int>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Deep Focus rounds'),
+          content: _JourneySetupDropdown(
+            key: const ValueKey<String>('deep-focus-round-count'),
+            label: 'Focus rounds',
+            value: rounds,
+            values: const <int>[1, 2, 3, 4],
+            suffix: '',
+            onChanged: (value) => setDialogState(() => rounds = value),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(rounds),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<int?> _showCustomDurationDialog(int initialMinutes) {
@@ -1876,6 +2013,10 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
 
   @override
   Widget build(BuildContext context) {
+    final journey = ref.watch(focusJourneyProvider);
+    if (journey.sessionStartedAtUtc != null) {
+      return const FocusMountainSessionPage();
+    }
     final session = ref.watch(focusSessionProvider);
     final durations = ref.watch(focusSessionDurationsProvider).maybeWhen(
           data: (value) => value,
@@ -1956,6 +2097,43 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
                 );
               },
             ),
+    );
+  }
+}
+
+
+class _JourneySetupDropdown extends StatelessWidget {
+  const _JourneySetupDropdown({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.values,
+    required this.suffix,
+    required this.onChanged,
+  });
+
+  final String label;
+  final int value;
+  final List<int> values;
+  final String suffix;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return DropdownButtonFormField<int>(
+      initialValue: value,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+      ),
+      items: values.map((item) => DropdownMenuItem<int>(
+        value: item,
+        child: Text(suffix.isEmpty ? '$item' : '$item $suffix'),
+      )).toList(growable: false),
+      onChanged: (next) {
+        if (next != null) onChanged(next);
+      },
     );
   }
 }
