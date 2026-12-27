@@ -360,7 +360,7 @@ class _FocusMountainSessionPageState
     final hours = minutes ~/ 60;
     final remainingMinutes = minutes % 60;
     return hours > 0
-        ? '$hours' + 'H ' + '$remainingMinutes' + 'M'
+        ? '${hours.toString()}H ${remainingMinutes.toString()}M'
         : '$minutes MINUTES';
   }
 
