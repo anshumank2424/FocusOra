@@ -515,32 +515,52 @@ class _FocusMountainSessionPageState
           );
           const summitSize = Size(114, 43);
           final summitRect = FocusMountainRoute.tryPlaceLabel(
-            anchor: summit,
-            labelSize: summitSize,
-            viewportSize: viewport,
-            blockedRects: <Rect>[panelRect, controlsRect],
-            occupiedRects: const <Rect>[],
-            offsets: const <Offset>[
-              Offset(12, -21),
-              Offset(12, 9),
-              Offset(-126, -21),
-              Offset(-126, 9),
-            ],
-          )!;
+                anchor: summit,
+                labelSize: summitSize,
+                viewportSize: viewport,
+                blockedRects: <Rect>[panelRect, controlsRect],
+                occupiedRects: const <Rect>[],
+                offsets: const <Offset>[
+                  Offset(12, -21),
+                  Offset(12, 9),
+                  Offset(-126, -21),
+                  Offset(-126, 9),
+                ],
+              ) ??
+              Rect.fromLTWH(
+                (summit.dx + 12)
+                    .clamp(5.0, viewport.width - summitSize.width - 5)
+                    .toDouble(),
+                (summit.dy - summitSize.height / 2)
+                    .clamp(5.0, viewport.height - summitSize.height - 5)
+                    .toDouble(),
+                summitSize.width,
+                summitSize.height,
+              );
           const valleySize = Size(103, 43);
           final valleyRect = FocusMountainRoute.tryPlaceLabel(
-            anchor: valley,
-            labelSize: valleySize,
-            viewportSize: viewport,
-            blockedRects: <Rect>[panelRect, controlsRect],
-            occupiedRects: <Rect>[summitRect],
-            offsets: const <Offset>[
-              Offset(-114, -21),
-              Offset(12, -21),
-              Offset(-114, 10),
-              Offset(12, 10),
-            ],
-          )!;
+                anchor: valley,
+                labelSize: valleySize,
+                viewportSize: viewport,
+                blockedRects: <Rect>[panelRect, controlsRect],
+                occupiedRects: <Rect>[summitRect],
+                offsets: const <Offset>[
+                  Offset(-114, -21),
+                  Offset(12, -21),
+                  Offset(-114, 10),
+                  Offset(12, 10),
+                ],
+              ) ??
+              Rect.fromLTWH(
+                (panelRect.right + 8)
+                    .clamp(5.0, viewport.width - valleySize.width - 5)
+                    .toDouble(),
+                (panelRect.bottom + 8)
+                    .clamp(5.0, viewport.height - valleySize.height - 5)
+                    .toDouble(),
+                valleySize.width,
+                valleySize.height,
+              );
           final checkpointLabels = FocusMountainRoute.layoutCheckpointLabels(
             checkpoints: routeCheckpoints,
             progress: progress,
