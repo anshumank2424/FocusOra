@@ -115,7 +115,8 @@ class FocusSessionController extends Notifier<FocusSessionState> {
 
     _cancelTicker();
     _clearTimeAnchors();
-    final safeDuration = mode.isCountdown ? durationSeconds.clamp(1, 10800) : 0;
+    final safeDuration =
+        mode.isCountdown ? durationSeconds.clamp(1, 10800).toInt() : 0;
     state = FocusSessionState(
       mode: mode,
       durationSeconds: safeDuration,

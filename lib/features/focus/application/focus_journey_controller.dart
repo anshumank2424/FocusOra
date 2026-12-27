@@ -181,6 +181,20 @@ class FocusJourneyController extends Notifier<FocusJourneyState> {
     await _persist();
   }
 
+  /// Clears the completed/ended journey so the existing setup screen returns.
+  Future<void> dismiss() async {
+    _cancelTicker();
+    state = FocusJourneyState.initial(state.config);
+    try {
+      await ref.read(focusJourneyRepositoryProvider).clearActiveJourneySnapshot();
+    } catch (_) {
+      state = state.copyWith(
+        persistenceError: 'The saved journey could not be cleared.',
+      );
+    }
+  }
+
+
   DateTime _now() => ref.read(focusJourneyClockProvider)().toUtc();
 
   void _startTicker() {
