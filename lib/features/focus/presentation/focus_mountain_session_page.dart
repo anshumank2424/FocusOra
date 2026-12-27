@@ -347,6 +347,25 @@ class _FocusMountainSessionPageState
       );
   }
 
+  Future<void> _showSessionNote() async {
+    final session = ref.read(focusSessionProvider);
+    if (session.sessionStartedAtUtc == null || session.isComplete) return;
+    final note = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => _FocusMountainSessionNoteDialog(
+        initialNote: session.note ?? '',
+      ),
+    );
+    if (!mounted || note == null) return;
+    try {
+      await ref.read(focusSessionProvider.notifier).saveSessionNote(note);
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not save session note: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) _showError('Could not save this session note.');
+    }
+  }
+
   String _formatTime(int seconds) {
     final safe = math.max(0, seconds);
     final minutes = safe ~/ 60;
@@ -772,6 +791,13 @@ class _FocusMountainSessionPageState
                             icon: Icons.history_rounded,
                             tooltip: 'Focus history',
                             onPressed: () => context.go('/history'),
+                          ),
+                          const SizedBox(width: 6),
+                          _TopIconButton(
+                            key: const ValueKey<String>('focus-session-note-button'),
+                            icon: Icons.sticky_note_2_outlined,
+                            tooltip: 'Session note',
+                            onPressed: _showSessionNote,
                           ),
                           const SizedBox(width: 6),
                           _TopIconButton(
@@ -1304,6 +1330,63 @@ class _JourneySegmentBar extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _FocusMountainSessionNoteDialog extends StatefulWidget {
+  const _FocusMountainSessionNoteDialog({required this.initialNote});
+
+  final String initialNote;
+
+  @override
+  State<_FocusMountainSessionNoteDialog> createState() =>
+      _FocusMountainSessionNoteDialogState();
+}
+
+class _FocusMountainSessionNoteDialogState
+    extends State<_FocusMountainSessionNoteDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialNote);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Session note'),
+      content: TextField(
+        key: const ValueKey<String>('focus-session-note-input'),
+        controller: _controller,
+        autofocus: true,
+        maxLength: 500,
+        maxLines: 4,
+        minLines: 3,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: const InputDecoration(
+          hintText: 'What did you work on or learn?',
+          border: OutlineInputBorder(),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          child: const Text('Save note'),
+        ),
+      ],
     );
   }
 }
