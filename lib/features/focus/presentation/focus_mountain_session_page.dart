@@ -371,7 +371,9 @@ class _FocusMountainSessionPageState
       }
       total += record.durationSeconds;
     }
-    if (state.phase == FocusJourneyPhase.focusRunning ||
+    if (state.config.isStopwatch) {
+      total += state.totalFocusedSecondsAt(now);
+    } else if (state.phase == FocusJourneyPhase.focusRunning ||
         state.phase == FocusJourneyPhase.focusPaused) {
       total += state.phaseElapsedAt(now);
     }
@@ -449,12 +451,15 @@ class _FocusMountainSessionPageState
               geometry.pointAtWaypoint(FocusMountainRoute.valleyPointIndex);
           final sideInset = math.max(12.0, safeWidth * .035).toDouble();
           final rightInset = math.max(9.0, safeWidth * .025).toDouble();
-          final panelWidth = math.max(220.0, safeWidth * .43);
-          final panelHeight =
-              math.max(160.0, safeHeight * .62 * (safeHeight / 480).clamp(.78, 1.0));
-          final topInset = math.max(8.0, safeHeight * .02);
-          final bottomInset = math.max(9.0, safeHeight * .02);
-          final controlsHeight = math.min(64.0, safeHeight * .23);
+          final panelWidth =
+              math.max(220.0, safeWidth * .43).toDouble();
+          final panelHeight = math
+              .max(160.0, safeHeight * .62 * (safeHeight / 480).clamp(.78, 1.0))
+              .toDouble();
+          final topInset = math.max(8.0, safeHeight * .02).toDouble();
+          final bottomInset = math.max(9.0, safeHeight * .02).toDouble();
+          final controlsHeight =
+              math.min(64.0, safeHeight * .23).toDouble();
           final panelRect = Rect.fromLTWH(
             padding.left + sideInset,
             padding.top + topInset,
