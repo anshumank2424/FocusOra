@@ -134,7 +134,9 @@ class FocusSessionController extends Notifier<FocusSessionState> {
 
   /// Completes a mirrored countdown after the journey engine has already
   /// entered its next ready phase. This closes small ticker scheduling gaps.
-  Future<void> completeJourneyCountdownPhase() async {
+  Future<void> completeJourneyCountdownPhase({
+    bool suppressCompletionNotification = true,
+  }) async {
     if (!state.isRunning || !state.mode.isCountdown) return;
     final completedAt = _countdownEndsAtUtc;
     final completed = state.copyWith(
@@ -142,6 +144,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       elapsedSeconds: state.durationSeconds,
       isRunning: false,
       isComplete: true,
+      suppressCompletionNotification: suppressCompletionNotification,
       clearRunStartedAtUtc: true,
       clearCountdownEndsAtUtc: true,
     );
