@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/focus_session_models.dart';
 import '../domain/focus_session_repository.dart';
+import '../domain/focus_journey_models.dart';
+import '../domain/focus_journey_repository.dart';
 import 'focus_session_state.dart';
 import 'focus_session_end_policy.dart';
 import 'focus_session_durations.dart';
@@ -96,6 +98,72 @@ class FocusSessionController extends Notifier<FocusSessionState> {
       elapsedSeconds: 0,
       isRunning: false,
       isComplete: false,
+    );
+    await _clearPersistedActiveSnapshot();
+  }
+
+  /// Configures the legacy notification/history session for one phase of a
+  /// mountain journey. Journey state remains authoritative for transitions.
+  Future<void> configureJourneyPhase({
+    required FocusMode mode,
+    required int durationSeconds,
+  }) async {
+    if (state.isRunning && state.mode.isCountdown) {
+      await completeJourneyCountdownPhase();
+    }
+    if (state.isRunning) return;
+
+    _cancelTicker();
+    _clearTimeAnchors();
+    final safeDuration = mode.isCountdown ? durationSeconds.clamp(1, 10800) : 0;
+    state = FocusSessionState(
+      mode: mode,
+      durationSeconds: safeDuration,
+      remainingSeconds: safeDuration,
+      elapsedSeconds: 0,
+      isRunning: false,
+      isComplete: false,
+      taskId: state.taskId,
+      taskTitle: state.taskTitle,
+      taskCategory: state.taskCategory,
+      note: state.note,
+    );
+    await _clearPersistedActiveSnapshot();
+  }
+
+  /// Completes a mirrored countdown after the journey engine has already
+  /// entered its next ready phase. This closes small ticker scheduling gaps.
+  Future<void> completeJourneyCountdownPhase() async {
+    if (!state.isRunning || !state.mode.isCountdown) return;
+    final completedAt = _countdownEndsAtUtc;
+    final completed = state.copyWith(
+      remainingSeconds: 0,
+      elapsedSeconds: state.durationSeconds,
+      isRunning: false,
+      isComplete: true,
+      clearRunStartedAtUtc: true,
+      clearCountdownEndsAtUtc: true,
+    );
+    _cancelTicker();
+    _runStartedAtUtc = null;
+    _countdownEndsAtUtc = null;
+    state = completed;
+    await _persistCompletedSession(
+      completed,
+      completedAtUtc: completedAt,
+    );
+  }
+
+  /// Discards an unbounded mirrored phase, used for a stopwatch break so its
+  /// time does not get counted as focused time in legacy history.
+  Future<void> discardJourneyPhase() async {
+    _cancelTicker();
+    _clearTimeAnchors();
+    state = FocusSessionState.forMode(state.mode).copyWith(
+      taskId: state.taskId,
+      taskTitle: state.taskTitle,
+      taskCategory: state.taskCategory,
+      note: state.note,
     );
     await _clearPersistedActiveSnapshot();
   }
@@ -542,7 +610,22 @@ class FocusSessionController extends Notifier<FocusSessionState> {
         );
       }
       ref.invalidate(recentFocusSessionsProvider);
-      if (completedSessionSaved && !endedEarly) {
+      var journeyActive = false;
+      if (repository is FocusJourneyRepository) {
+        final journeyJson =
+            await (repository as FocusJourneyRepository)
+                .getActiveJourneySnapshotJson();
+        if (journeyJson != null) {
+          try {
+            journeyActive =
+                FocusJourneyState.fromJsonString(journeyJson).phase !=
+                    FocusJourneyPhase.ended;
+          } catch (_) {
+            journeyActive = true;
+          }
+        }
+      }
+      if (completedSessionSaved && !endedEarly && !journeyActive) {
         await _advanceRepeatAllCycle(completed);
       }
       if (state.isComplete) {
