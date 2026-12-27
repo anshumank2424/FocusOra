@@ -31,6 +31,7 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
   double? _pulseCheckpoint;
   late final AnimationController _checkpointPulseController;
   late final AnimationController _movingDotPulseController;
+  Future<void>? _systemConfigurationRestore;
   @override
   void initState() {
     super.initState();
@@ -98,7 +99,10 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
     super.dispose();
   }
 
-  Future<void> _restoreSystemConfiguration() async {
+  Future<void> _restoreSystemConfiguration() =>
+      _systemConfigurationRestore ??= _performSystemConfigurationRestore();
+
+  Future<void> _performSystemConfigurationRestore() async {
     try {
       await SystemChrome.setEnabledSystemUIMode(
         SystemUiMode.manual,
@@ -132,6 +136,13 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
     } catch (error, stackTrace) {
       debugPrint('FocusOra preview orientation update failed: $error');
       debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
+  Future<void> _closePreview() async {
+    await _restoreSystemConfiguration();
+    if (mounted) {
+      await Navigator.of(context).maybePop();
     }
   }
 
@@ -588,7 +599,7 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
                               ),
                               tooltip: 'Close preview',
                               onPressed: () =>
-                                  Navigator.of(context).maybePop(),
+                                  _closePreview(),
                               style: IconButton.styleFrom(
                                 backgroundColor: const Color(0x66071120),
                                 foregroundColor: const Color(0xFFF4EAD5),
