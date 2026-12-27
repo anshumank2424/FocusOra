@@ -364,6 +364,7 @@ void main() {
 
       expect(find.text('THE VALLEY'), findsWidgets);
       expect(find.text('SUMMIT'), findsNothing);
+      expect(find.byKey(const ValueKey<String>('focus-session-phase-label')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('focus-session-start-focus')), findsNothing);
     });
   });

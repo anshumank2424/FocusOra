@@ -860,21 +860,32 @@ class _FocusMountainSessionPageState
             summitLabelRect,
           ];
           const valleyLabelSize = Size(112, 38);
+          final valleyLabelAnchor = routeGeometry.points.firstWhere(
+            (point) =>
+                point.dy - valleyLabelSize.height / 2 >
+                    leftPanelRect.bottom + 1 &&
+                point.dy + valleyLabelSize.height / 2 <
+                    bottomRowRect.top - 1,
+            orElse: () => valleyInDestination,
+          );
           final valleyLabelRect = FocusMountainRoute.tryPlaceLabel(
-                anchor: valleyInDestination,
+                anchor: valleyLabelAnchor,
                 labelSize: valleyLabelSize,
                 viewportSize: viewportSize,
                 blockedRects: blockedLabelRects,
                 occupiedRects: const <Rect>[],
                 offsets: <Offset>[
                   Offset(12, -valleyLabelSize.height / 2),
-                  Offset(-valleyLabelSize.width - 12, -valleyLabelSize.height / 2),
+                  Offset(
+                    -valleyLabelSize.width - 12,
+                    -valleyLabelSize.height / 2,
+                  ),
                   Offset(12, 12),
                   Offset(-valleyLabelSize.width - 12, 12),
                 ],
               ) ??
               Rect.fromLTWH(
-                (valleyInDestination.dx + 12)
+                (leftPanelRect.right + 8)
                     .clamp(5.0, viewportSize.width - valleyLabelSize.width - 5)
                     .toDouble(),
                 (valleyInDestination.dy - valleyLabelSize.height / 2)
@@ -1577,7 +1588,7 @@ class _FocusProgressSegments extends StatelessWidget {
         Expanded(
           flex: 10,
           child: _FocusSegment(
-            key: ValueKey<String>('focus-session-progress-focus-${index}'),
+            key: ValueKey<String>('focus-session-progress-focus-$index'),
             progress: focusProgress[index],
           ),
         ),
@@ -1591,7 +1602,7 @@ class _FocusProgressSegments extends StatelessWidget {
           Expanded(
             flex: 2,
             child: _BreakSegment(
-              key: ValueKey<String>('focus-session-progress-break-${index}'),
+              key: ValueKey<String>('focus-session-progress-break-$index'),
               progress: breakProgress[index],
             ),
           ),
