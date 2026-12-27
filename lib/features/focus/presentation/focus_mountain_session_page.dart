@@ -402,10 +402,12 @@ class _FocusMountainSessionPageState
       }
       total += record.durationSeconds;
     }
-    if (state.config.isStopwatch) {
+    if (state.config.isStopwatch &&
+        state.phase != FocusJourneyPhase.ended) {
       total += state.totalFocusedSecondsAt(now);
-    } else if (state.phase == FocusJourneyPhase.focusRunning ||
-        state.phase == FocusJourneyPhase.focusPaused) {
+    } else if (!state.config.isStopwatch &&
+        (state.phase == FocusJourneyPhase.focusRunning ||
+            state.phase == FocusJourneyPhase.focusPaused)) {
       total += state.phaseElapsedAt(now);
     }
     return total;
@@ -851,11 +853,15 @@ class _FocusMountainSessionPageState
       } else if (status == FocusJourneyBarState.active &&
           (journey.phase == FocusJourneyPhase.breakRunning ||
               journey.phase == FocusJourneyPhase.breakPaused)) {
+        // Stopwatch breaks have no fixed target duration. Their small bar
+        // stays empty until the user explicitly resumes focus.
         bars.add(
-          (journey.phaseElapsedAt(now) /
-                  math.max(1, journey.currentBreakDurationSeconds))
-              .clamp(0.0, 1.0)
-              .toDouble(),
+          journey.config.isStopwatch
+              ? 0
+              : (journey.phaseElapsedAt(now) /
+                      math.max(1, journey.currentBreakDurationSeconds))
+                  .clamp(0.0, 1.0)
+                  .toDouble(),
         );
       } else {
         bars.add(0);
