@@ -163,7 +163,10 @@ void main() {
       expect(find.text('25:00'), findsOneWidget);
       expect(find.text('THE VALLEY'), findsWidgets);
       expect(find.text('1180 M'), findsWidgets);
-      expect(find.text('NEXT:'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('focus-session-info-NEXT')),
+        findsOneWidget,
+      );
       _expectBarCounts(tester, focus: 4, breaks: 3);
     });
 
@@ -175,7 +178,20 @@ void main() {
       expect(find.byKey(const ValueKey<String>('focus-session-pause')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('focus-session-resume')), findsNothing);
       expect(find.text('23:30'), findsOneWidget);
-      expect(find.text('1 MINUTES'), findsOneWidget);
+      final todayRichText = tester.widgetList<RichText>(
+        find.descendant(
+          of: find.byKey(
+            const ValueKey<String>('focus-session-info-TODAY FOCUSED'),
+          ),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(
+        todayRichText.any(
+          (item) => item.text.toPlainText().contains('1 MINUTES'),
+        ),
+        isTrue,
+      );
       _expectBarCounts(tester, focus: 4, breaks: 3);
 
       final paused = _paused(running, const Duration(seconds: 90));
@@ -334,25 +350,21 @@ void main() {
       _expectBarCounts(tester, focus: 4, breaks: 1);
     });
 
-    testWidgets('Stopwatch uses the 100-minute Summit and Done state', (tester) async {
+    testWidgets('Stopwatch rolls into a new Valley climb at 100 minutes',
+        (tester) async {
       final running = _running(FocusJourneyConfig.stopwatch());
-      final summit = FocusJourneyEngine.refresh(
-        running,
-        _baseTime.add(const Duration(minutes: 100)),
-      );
-      // Stopwatch immediately begins its next climb at the Valley.
-      expect(summit.phase, FocusJourneyPhase.focusRunning);
-      final ended = FocusJourneyEngine.endSession(
-        summit,
-        _baseTime.add(const Duration(minutes: 101)),
-      );
-      await _pumpSession(
-        tester,
-        ended,
-        now: _baseTime.add(const Duration(minutes: 101)),
-      );
-      expect(find.byKey(const ValueKey<String>('focus-session-repeat')), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('focus-session-done')), findsOneWidget);
+      final rolloverTime = _baseTime.add(const Duration(minutes: 100));
+      final nextClimb = FocusJourneyEngine.refresh(running, rolloverTime);
+
+      expect(nextClimb.phase, FocusJourneyPhase.focusRunning);
+      expect(nextClimb.climbNumber, 2);
+      expect(nextClimb.climbFocusedSeconds, 0);
+      expect(nextClimb.progressAt(rolloverTime), 0);
+      await _pumpSession(tester, nextClimb, now: rolloverTime);
+
+      expect(find.text('THE VALLEY'), findsWidgets);
+      expect(find.text('SUMMIT'), findsNothing);
+      expect(find.byKey(const ValueKey<String>('focus-session-start-focus')), findsNothing);
     });
   });
 
@@ -367,7 +379,7 @@ void main() {
       'focus-session-logo-symbol',
       'focus-session-logo-wordmark',
       'focus-session-logo-tagline',
-      'focus-session-focus-label',
+      'focus-session-phase-label',
       'focus-session-timer-layout',
       'focus-session-timer',
       'focus-session-progress-bar',

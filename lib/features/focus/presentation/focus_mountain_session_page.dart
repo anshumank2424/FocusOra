@@ -1567,7 +1567,7 @@ class _FocusProgressSegments extends StatelessWidget {
           Expanded(
             flex: 2,
             child: _BreakSegment(
-              key: ValueKey<String>('focus-session-progress-break-@@{index - 1}'),
+              key: ValueKey<String>('focus-session-progress-break-${index - 1}'),
               progress: breakProgress[index - 1],
             ),
           ),
@@ -1577,7 +1577,7 @@ class _FocusProgressSegments extends StatelessWidget {
         Expanded(
           flex: 10,
           child: _FocusSegment(
-            key: ValueKey<String>('focus-session-progress-focus-@@{index}'),
+            key: ValueKey<String>('focus-session-progress-focus-${index}'),
             progress: focusProgress[index],
           ),
         ),
@@ -1591,7 +1591,7 @@ class _FocusProgressSegments extends StatelessWidget {
           Expanded(
             flex: 2,
             child: _BreakSegment(
-              key: ValueKey<String>('focus-session-progress-break-@@{index}'),
+              key: ValueKey<String>('focus-session-progress-break-${index}'),
               progress: breakProgress[index],
             ),
           ),
