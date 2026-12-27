@@ -352,7 +352,7 @@ void main() {
     expect(focusMountainMovingDotHalfCycle.inMilliseconds * 2, 2000);
   });
 
-  test('moving dot is omitted when its 5dp radius reaches a blocked panel', () {
+  test('moving dot stays on the nearest visible route point around UI', () {
     final geometry = FocusMountainRouteGeometry(const Size(640, 360));
     final start = geometry.pointAtProgress(0);
     final panel = Rect.fromCenter(
@@ -372,7 +372,34 @@ void main() {
     );
     expect(painter.movingDotRect.width, closeTo(10, .01));
     expect(painter.movingDotRect.height, closeTo(10, .01));
+    expect(painter.movingDotIsOccluded, isFalse);
+    expect(painter.visibleMovingDotProgress, greaterThan(0));
+    expect(painter.movingDotRect.overlaps(panel), isFalse);
+    expect(
+      painter.movingDotRect.center.dx,
+      closeTo(
+        geometry.pointAtProgress(painter.visibleMovingDotProgress!).dx,
+        .5,
+      ),
+    );
+  });
+
+  test('moving dot is hidden only when the full path is blocked', () {
+    final geometry = FocusMountainRouteGeometry(const Size(640, 360));
+    final painter = FocusMountainRoutePainter(
+      geometry: geometry,
+      progress: .5,
+      checkpoints: FocusMountainRoute.checkpointsForRounds(4),
+      pulseCheckpoint: null,
+      pulseValue: 1,
+      movingDotPulse: .5,
+      blockedRects: const <Rect>[
+        Rect.fromLTWH(-1000, -1000, 2000, 2000),
+      ],
+      debugPoints: false,
+    );
     expect(painter.movingDotIsOccluded, isTrue);
+    expect(painter.visibleMovingDotPosition, isNull);
   });
 
   test('generic label placement stays within viewport and avoids obstacles', () {

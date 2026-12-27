@@ -306,6 +306,10 @@ class FocusMountainRoute {
             Offset(-size.width - 64, -size.height / 2),
             Offset(12, -size.height - 12),
             Offset(-size.width - 12, -size.height - 12),
+            Offset(12, -size.height - 36),
+            Offset(-size.width - 12, -size.height - 36),
+            Offset(12, -size.height - 52),
+            Offset(-size.width - 12, -size.height - 52),
             Offset(12, 12),
             Offset(-size.width - 12, 12),
             Offset(-size.width / 2, -size.height - 12),
@@ -499,14 +503,51 @@ class FocusMountainRoutePainter extends CustomPainter {
   final List<Rect> blockedRects;
   final bool debugPoints;
 
+  bool _isMovingDotPositionVisible(double candidateProgress) {
+    final center = geometry.pointAtProgress(candidateProgress);
+    final dotRect = Rect.fromCircle(
+      center: center,
+      radius: focusMountainMovingDotRadius,
+    );
+    return blockedRects.every(
+      (rect) => !rect.inflate(4).overlaps(dotRect),
+    );
+  }
+
+  /// Returns the closest visible point on the route when the requested point
+  /// is covered by a reserved UI rectangle. It searches backwards first so
+  /// the marker waits at the last visible point until the path clears.
+  double? get visibleMovingDotProgress {
+    if (_isMovingDotPositionVisible(progress)) return progress;
+    const steps = 240;
+    const increment = 1 / steps;
+    for (var step = 1; step <= steps; step++) {
+      final previous = progress - step * increment;
+      if (previous >= 0 && _isMovingDotPositionVisible(previous)) {
+        return previous;
+      }
+      final next = progress + step * increment;
+      if (next <= 1 && _isMovingDotPositionVisible(next)) {
+        return next;
+      }
+    }
+    return null;
+  }
+
+  Offset? get visibleMovingDotPosition {
+    final visibleProgress = visibleMovingDotProgress;
+    return visibleProgress == null
+        ? null
+        : geometry.pointAtProgress(visibleProgress);
+  }
+
   Rect get movingDotRect => Rect.fromCircle(
-        center: geometry.pointAtProgress(progress),
+        center: visibleMovingDotPosition ??
+            geometry.pointAtProgress(progress),
         radius: focusMountainMovingDotRadius,
       );
 
-  bool get movingDotIsOccluded => blockedRects.any(
-        (rect) => rect.inflate(4).overlaps(movingDotRect),
-      );
+  bool get movingDotIsOccluded => visibleMovingDotPosition == null;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -576,8 +617,8 @@ class FocusMountainRoutePainter extends CustomPainter {
       );
     }
 
-    final movingPoint = geometry.pointAtProgress(progress);
-    if (!movingDotIsOccluded) {
+    final movingPoint = visibleMovingDotPosition;
+    if (movingPoint != null) {
       final breathe = movingDotPulse.clamp(0.0, 1.0).toDouble();
       final dotColor = Color.lerp(
         const Color(0xFFE8D0A0),

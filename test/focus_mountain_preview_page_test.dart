@@ -287,9 +287,6 @@ void main() {
         expect(checkpointLabelRects[index].overlaps(checkpointLabelRects[other]), isFalse);
       }
     }
-    final bottomControlsRect = tester.getRect(
-      find.byKey(const ValueKey<String>('focus-preview-bottom-controls')),
-    );
     final routeGeometryForValley = FocusMountainRouteGeometry(size);
     final visibleValleyAnchor = routeGeometryForValley.points.firstWhere(
       (point) =>
