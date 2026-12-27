@@ -551,6 +551,7 @@ void main() {
       find.byKey(const ValueKey<String>('focus-preview-progress-slider')),
     );
     slider.onChanged!(.5);
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 80));
     final movingValueBeforePause = painter().movingDotPulse;
     final checkpointValueBeforePause = painter().pulseValue;
@@ -575,6 +576,9 @@ void main() {
 
   testWidgets('preview hides system bars and restores them on exit',
       (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 360);
+    addViewportCleanup(tester);
     final platformCalls = <MethodCall>[];
     final nativeCalls = <MethodCall>[];
 
@@ -612,6 +616,7 @@ void main() {
       ),
     );
     await tester.tap(find.text('Open'));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 360));
 
     expect(
