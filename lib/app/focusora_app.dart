@@ -14,7 +14,6 @@ import '../features/focus/application/focus_session_controller.dart';
 import '../features/focus/application/focus_session_notification_service.dart';
 import '../features/focus/presentation/focus_history_page.dart';
 import '../features/focus/presentation/focus_session_page.dart';
-import '../features/focus/presentation/focus_mountain_preview_page.dart';
 
 FocusMode? _modeFromQuery(String? value) {
   for (final mode in FocusMode.values) {
@@ -77,11 +76,6 @@ class _FocusOraAppState extends ConsumerState<FocusOraApp> {
           builder: (context, state) => FocusSessionPage(
             initialMode: _modeFromQuery(state.uri.queryParameters['mode']),
           ),
-        ),
-        GoRoute(
-          path: '/focus-preview',
-          name: 'focus-preview',
-          builder: (context, state) => const FocusMountainPreviewPage(),
         ),
         GoRoute(
           path: '/history',

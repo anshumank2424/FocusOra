@@ -38,10 +38,22 @@ class FocusJourneyEngine {
     );
 
     var statuses = state.breakStatuses;
-    if (isBreak && !state.isSummitBreak && !state.config.isStopwatch) {
-      final index = state.completedFocusBlocks - 1;
-      if (index >= 0 && index < statuses.length) {
-        statuses = _replaceStatus(statuses, index, FocusJourneyBarState.active);
+    if (isBreak && !state.config.isStopwatch) {
+      if (state.isSummitBreak && statuses.isNotEmpty) {
+        statuses = _replaceStatus(
+          statuses,
+          statuses.length - 1,
+          FocusJourneyBarState.active,
+        );
+      } else if (!state.isSummitBreak) {
+        final index = state.completedFocusBlocks - 1;
+        if (index >= 0 && index < statuses.length) {
+          statuses = _replaceStatus(
+            statuses,
+            index,
+            FocusJourneyBarState.active,
+          );
+        }
       }
     }
 
@@ -167,6 +179,13 @@ class FocusJourneyEngine {
               ? state.config.summitBreakMinutes * 60
               : state.config.breakSeconds);
       if (state.isSummitBreak) {
+        final statuses = state.breakStatuses.isEmpty
+            ? state.breakStatuses
+            : _replaceStatus(
+                state.breakStatuses,
+                state.breakStatuses.length - 1,
+                FocusJourneyBarState.completed,
+              );
         return state.copyWith(
           phase: FocusJourneyPhase.summitReady,
           totalBreakSeconds: totalBreakSeconds,
@@ -174,6 +193,7 @@ class FocusJourneyEngine {
           phaseElapsedSeconds: 0,
           clearPhaseStartedAtUtc: true,
           clearPhaseDeadlineAtUtc: true,
+          breakStatuses: statuses,
           isSummitBreak: false,
         );
       }
@@ -246,6 +266,10 @@ class FocusJourneyEngine {
       phaseElapsedSeconds: 0,
       clearPhaseStartedAtUtc: true,
       clearPhaseDeadlineAtUtc: true,
+      breakStatuses: <FocusJourneyBarState>[
+        ...state.breakStatuses,
+        FocusJourneyBarState.upcoming,
+      ],
     );
   }
 
@@ -256,12 +280,19 @@ class FocusJourneyEngine {
         !state.isSummitBreak) {
       return state;
     }
+    final ordinaryBreakCount = state.config.isStopwatch ||
+            state.config.breakSeconds == 0
+        ? 0
+        : math.max(0, state.config.rounds - 1);
+    final statuses = List<FocusJourneyBarState>.of(state.breakStatuses);
+    if (statuses.length > ordinaryBreakCount) statuses.removeLast();
     return state.copyWith(
       phase: FocusJourneyPhase.summitReady,
       isSummitBreak: false,
       phaseElapsedSeconds: 0,
       clearPhaseStartedAtUtc: true,
       clearPhaseDeadlineAtUtc: true,
+      breakStatuses: List<FocusJourneyBarState>.unmodifiable(statuses),
     );
   }
 
