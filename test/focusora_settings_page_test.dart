@@ -133,4 +133,22 @@ void main() {
     expect(find.text('Daily focus goal'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Settings does not expose the retired screen preview route',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: FocusOraApp(initialLocation: '/settings'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('settings-preview-new-focus-screen')),
+      findsNothing,
+    );
+    expect(find.text('Preview new screen'), findsNothing);
+    expect(find.text('SCREEN PREVIEW'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

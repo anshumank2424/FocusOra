@@ -657,22 +657,6 @@ class _FocusOraSettingsPageState extends ConsumerState<FocusOraSettingsPage> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 19),
-                _sectionTitle('SCREEN PREVIEW'),
-                _panel(
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      key: const ValueKey<String>(
-                        'settings-preview-new-focus-screen',
-                      ),
-                      onPressed: () => context.push('/focus-preview'),
-                      icon: const Icon(Icons.landscape_outlined, size: 19),
-                      label: const Text('Preview new screen'),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 19),
                 _sectionTitle('THEMES'),
                 _panel(
                   child: Row(
