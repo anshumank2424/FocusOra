@@ -99,7 +99,7 @@ Future<void> _pumpSession(
   final sessionRepository = repository ?? InMemoryFocusSessionRepository();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: <Override>[
+      overrides: [
         focusSessionRepositoryProvider.overrideWithValue(sessionRepository),
         initialFocusJourneySnapshotJsonProvider.overrideWithValue(
           state.toJsonString(),
@@ -168,10 +168,7 @@ void main() {
     });
 
     testWidgets('running and paused Pomodoro expose Pause and Resume', (tester) async {
-      final running = _running(
-        FocusJourneyConfig.pomodoro(),
-        elapsed: const Duration(seconds: 90),
-      );
+      final running = _running(FocusJourneyConfig.pomodoro());
       final now = _baseTime.add(const Duration(seconds: 90));
       await _pumpSession(tester, running, now: now);
 

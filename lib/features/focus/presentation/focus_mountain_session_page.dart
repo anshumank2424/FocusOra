@@ -11,6 +11,7 @@ import '../application/focus_journey_engine.dart';
 import '../application/focus_session_controller.dart';
 import '../application/focus_session_notification_service.dart';
 import '../domain/focus_journey_models.dart';
+import '../domain/focus_session_models.dart';
 import '../domain/focus_session_repository.dart';
 import 'focus_mountain_route.dart';
 
@@ -359,7 +360,7 @@ class _FocusMountainSessionPageState
     final hours = minutes ~/ 60;
     final remainingMinutes = minutes % 60;
     return hours > 0
-        ? '${hours}H ${remainingMinutes}M'
+        ? '$hoursH $remainingMinutesM'
         : '$minutes MINUTES';
   }
 
@@ -404,7 +405,7 @@ class _FocusMountainSessionPageState
     }
     if (state.config.isStopwatch &&
         state.phase != FocusJourneyPhase.ended) {
-      total += state.totalFocusedSecondsAt(now);
+      total += state.totalFocusedSecondsAt(now).floor();
     } else if (!state.config.isStopwatch &&
         (state.phase == FocusJourneyPhase.focusRunning ||
             state.phase == FocusJourneyPhase.focusPaused)) {
@@ -1208,7 +1209,7 @@ class _JourneyBars extends StatelessWidget {
                 if (index > 0) const SizedBox(width: 4),
                 Expanded(
                   child: _JourneySegmentBar(
-                    key: ValueKey<String>('focus-session-focus-bar-${index}'),
+                    key: ValueKey<String>('focus-session-focus-bar-$index'),
                     value: focusBars[index],
                     height: 6,
                     isFocus: true,
@@ -1225,7 +1226,7 @@ class _JourneyBars extends StatelessWidget {
                   if (index > 0) const SizedBox(width: 4),
                   Expanded(
                     child: _JourneySegmentBar(
-                      key: ValueKey<String>('focus-session-break-bar-${index}'),
+                      key: ValueKey<String>('focus-session-break-bar-$index'),
                       value: breakBars[index],
                       height: 3,
                       isFocus: false,
