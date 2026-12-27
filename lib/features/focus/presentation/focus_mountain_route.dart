@@ -247,22 +247,26 @@ class FocusMountainRoute {
     required int rounds,
     required double progress,
   }) {
+    final value = progress.clamp(0.0, 1.0).toDouble();
+    if (value >= 1.0) return 'THE SUMMIT';
     final checkpoints = checkpointsForRounds(rounds);
     final completedIndex = checkpoints.lastIndexWhere(
-      (checkpoint) => progress >= checkpoint.progress,
+      (checkpoint) => value >= checkpoint.progress,
     );
     return completedIndex < 0
         ? 'THE VALLEY'
         : checkpoints[completedIndex].name.toUpperCase();
   }
 
-  static String nextCheckpointName({
+  static String? nextCheckpointName({
     required int rounds,
     required double progress,
   }) {
+    final value = progress.clamp(0.0, 1.0).toDouble();
+    if (value >= 1.0) return null;
     final checkpoints = checkpointsForRounds(rounds);
     final nextIndex = checkpoints.indexWhere(
-      (checkpoint) => progress < checkpoint.progress,
+      (checkpoint) => value < checkpoint.progress,
     );
     return nextIndex < 0
         ? 'THE SUMMIT'
@@ -395,25 +399,9 @@ class FocusMountainRoute {
         roundCheckpointProgresses(rounds),
       );
 
-  static double altitudeMetersAt({
-    required double progress,
-    required double ridgeProgress,
-    required double upperRidgeProgress,
-  }) {
+  static double altitudeMetersAt({required double progress}) {
     final value = progress.clamp(0.0, 1.0).toDouble();
-    if (value <= ridgeProgress) {
-      return 1180.0 + (2658.0 - 1180.0) * value / ridgeProgress;
-    }
-    if (value <= upperRidgeProgress) {
-      return 2658.0 +
-          (3120.0 - 2658.0) *
-              (value - ridgeProgress) /
-              (upperRidgeProgress - ridgeProgress);
-    }
-    return 3120.0 +
-        (3400.0 - 3120.0) *
-            (value - upperRidgeProgress) /
-            (1.0 - upperRidgeProgress);
+    return 1180.0 + (2220.0 * value);
   }
 
   static Rect placeLabel({
@@ -490,7 +478,6 @@ class FocusMountainRoutePainter extends CustomPainter {
     required this.pulseCheckpoint,
     required this.pulseValue,
     required this.movingDotPulse,
-    required this.blockedRects,
     required this.debugPoints,
   });
 
@@ -500,62 +487,19 @@ class FocusMountainRoutePainter extends CustomPainter {
   final double? pulseCheckpoint;
   final double pulseValue;
   final double movingDotPulse;
-  final List<Rect> blockedRects;
   final bool debugPoints;
 
-  bool _isMovingDotPositionVisible(double candidateProgress) {
-    final center = geometry.pointAtProgress(candidateProgress);
-    final dotRect = Rect.fromCircle(
-      center: center,
-      radius: focusMountainMovingDotRadius,
-    );
-    return blockedRects.every(
-      (rect) => !rect.inflate(4).overlaps(dotRect),
-    );
-  }
-
-  /// Returns the closest visible point on the route when the requested point
-  /// is covered by a reserved UI rectangle. It searches backwards first so
-  /// the marker waits at the last visible point until the path clears.
-  double? get visibleMovingDotProgress {
-    if (_isMovingDotPositionVisible(progress)) return progress;
-    const steps = 240;
-    const increment = 1 / steps;
-    for (var step = 1; step <= steps; step++) {
-      final previous = progress - step * increment;
-      if (previous >= 0 && _isMovingDotPositionVisible(previous)) {
-        return previous;
-      }
-      final next = progress + step * increment;
-      if (next <= 1 && _isMovingDotPositionVisible(next)) {
-        return next;
-      }
-    }
-    return null;
-  }
-
-  Offset? get visibleMovingDotPosition {
-    final visibleProgress = visibleMovingDotProgress;
-    return visibleProgress == null
-        ? null
-        : geometry.pointAtProgress(visibleProgress);
-  }
+  /// The marker follows route-length progress exactly. UI panels paint above
+  /// this route layer, so their overlap cannot displace the progress marker.
+  Offset get movingDotPosition => geometry.pointAtProgress(progress);
 
   Rect get movingDotRect => Rect.fromCircle(
-        center: visibleMovingDotPosition ??
-            geometry.pointAtProgress(progress),
+        center: movingDotPosition,
         radius: focusMountainMovingDotRadius,
       );
 
-  bool get movingDotIsOccluded => visibleMovingDotPosition == null;
-
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.save();
-    for (final rect in blockedRects) {
-      canvas.clipRect(rect.inflate(4), clipOp: ui.ClipOp.difference);
-    }
-
     final metric = geometry.metric;
     final travelledDistance =
         metric.length * progress.clamp(0.0, 1.0).toDouble();
@@ -617,8 +561,7 @@ class FocusMountainRoutePainter extends CustomPainter {
       );
     }
 
-    final movingPoint = visibleMovingDotPosition;
-    if (movingPoint != null) {
+    final movingPoint = movingDotPosition;
       final breathe = movingDotPulse.clamp(0.0, 1.0).toDouble();
       final dotColor = Color.lerp(
         const Color(0xFFE8D0A0),
@@ -677,8 +620,6 @@ class FocusMountainRoutePainter extends CustomPainter {
         )..layout();
         label.paint(canvas, point + const Offset(4, -10));
       }
-    }
-    canvas.restore();
   }
 
   _MountainCheckpointState _checkpointState(int index) {
@@ -761,7 +702,6 @@ class FocusMountainRoutePainter extends CustomPainter {
       oldDelegate.pulseCheckpoint != pulseCheckpoint ||
       oldDelegate.pulseValue != pulseValue ||
       oldDelegate.movingDotPulse != movingDotPulse ||
-      oldDelegate.blockedRects != blockedRects ||
       oldDelegate.debugPoints != debugPoints;
 }
 

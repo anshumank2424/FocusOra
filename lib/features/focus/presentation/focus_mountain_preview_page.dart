@@ -198,22 +198,14 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
           final valleyInDestination = routeGeometry.pointAtWaypoint(
             FocusMountainRoute.valleyPointIndex,
           );
-          final ridgeProgress = routeGeometry.progressAtWaypoint(
-            FocusMountainRoute.whisperingRidgePointIndex,
-          );
-          final upperRidgeProgress = routeGeometry.progressAtWaypoint(
-            FocusMountainRoute.upperRidgePointIndex,
-          );
           final checkpoints =
               FocusMountainRoute.checkpointsForRounds(_previewRounds);
           final nextCheckpointIndex = checkpoints.indexWhere(
             (checkpoint) => _previewProgress < checkpoint.progress,
           );
-          final altitudeMeters = FocusMountainRoute.altitudeMetersAt(
-            progress: _previewProgress,
-            ridgeProgress: ridgeProgress,
-            upperRidgeProgress: upperRidgeProgress,
-          ).round();
+          final altitudeMeters =
+              FocusMountainRoute.altitudeMetersAt(progress: _previewProgress)
+                  .round();
           final currentLandmark = FocusMountainRoute.currentCheckpointName(
             rounds: _previewRounds,
             progress: _previewProgress,
@@ -231,14 +223,17 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
           final sideInset = math.max(18.0, safeWidth * .05).toDouble();
           final rightInset = safeWidth < 900 ? 8.0 : sideInset;
           final contentWidth = safeWidth - sideInset - rightInset;
-          final leftWidth = contentWidth * .54;
+          final panelScale =
+              (safeHeight / 480.0).clamp(.84, 1.0).toDouble();
+          final leftWidth = contentWidth * .54 * panelScale;
+          final leftPanelHeight = (safeHeight * .62 + 10) * panelScale;
           final topInset = math.max(9.0, safeHeight * .022).toDouble();
           final bottomInset = math.max(10.0, safeHeight * .025).toDouble();
           final leftPanelRect = Rect.fromLTWH(
             safePadding.left + sideInset,
             safePadding.top + topInset,
             leftWidth,
-            safeHeight * .62 + 10,
+            leftPanelHeight,
           );
           final bottomRowRect = Rect.fromLTWH(
             safePadding.left + sideInset,
@@ -348,12 +343,6 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
             blockedRects: blockedLabelRects,
             reservedRects: <Rect>[valleyLabelRect, summitLabelRect],
           );
-          final routeBlockedRects = <Rect>[
-            ...blockedLabelRects,
-            valleyLabelRect,
-            ...checkpointLabelPlacements.map((placement) => placement.rect),
-          ];
-
           return Stack(
             key: const ValueKey<String>('focus-preview-viewport'),
             fit: StackFit.expand,
@@ -420,7 +409,6 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
                         pulseCheckpoint: _pulseCheckpoint,
                         pulseValue: _checkpointPulseController.value,
                         movingDotPulse: _movingDotPulseController.value,
-                        blockedRects: routeBlockedRects,
                         debugPoints: _debugPointsVisible,
                       ),
                     ),
@@ -434,9 +422,13 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
                     final height = safeConstraints.maxHeight;
                     final sideInset =
                         math.max(18.0, width * .05).toDouble();
+                    final rightInset = width < 900 ? 8.0 : sideInset;
                     final contentWidth =
-                        (width - sideInset * 2).toDouble();
-                    final leftWidth = contentWidth * .54;
+                        (width - sideInset - rightInset).toDouble();
+                    final panelScale =
+                        (height / 480.0).clamp(.84, 1.0).toDouble();
+                    final leftWidth = contentWidth * .54 * panelScale;
+                    final leftPanelHeight = (height * .62 + 10) * panelScale;
                     final isTabletLayout = width >= 900;
                     final detailFontSize = isTabletLayout ? 16.0 : 13.0;
                     final controlFontSize = isTabletLayout ? 16.0 : 14.0;
@@ -462,6 +454,7 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
                             left: 0,
                             top: 0,
                             width: leftWidth,
+                            height: leftPanelHeight,
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.topLeft,
@@ -555,7 +548,7 @@ class _FocusMountainPreviewPageState extends State<FocusMountainPreviewPage>
                                 _FocusDetailLine(
                                   icon: Icons.arrow_forward_rounded,
                                   label: 'NEXT',
-                                  value: nextLandmark,
+                                  value: nextLandmark ?? '—',
                                   fontSize: detailFontSize,
                                 ),
                                   ],

@@ -287,26 +287,11 @@ void main() {
         expect(checkpointLabelRects[index].overlaps(checkpointLabelRects[other]), isFalse);
       }
     }
-    final routePainterForValley = tester.widget<CustomPaint>(
-      find.byKey(const ValueKey<String>('focus-preview-route-painter')),
-    ).painter! as FocusMountainRoutePainter;
-    final panelReservation = routePainterForValley.blockedRects.firstWhere(
-      (rect) =>
-          rect.width > size.width * .4 &&
-          rect.height > size.height * .5 &&
-          rect.left < size.width * .2,
-    );
-    final bottomReservation = routePainterForValley.blockedRects.firstWhere(
-      (rect) =>
-          rect.width > size.width * .8 &&
-          rect.height < size.height * .2 &&
-          rect.top > size.height * .6,
-    );
     final routeGeometryForValley = FocusMountainRouteGeometry(size);
     final visibleValleyAnchor = routeGeometryForValley.points.firstWhere(
       (point) =>
-          point.dy - valleyLabelRect.height / 2 > panelReservation.bottom + 1 &&
-          point.dy + valleyLabelRect.height / 2 < bottomReservation.top - 1,
+          point.dy - valleyLabelRect.height / 2 > leftPanelRect.bottom + 1 &&
+          point.dy + valleyLabelRect.height / 2 < pauseButtonRect.top - 1,
     );
     expect(valleyLabelRect.center.dy, closeTo(visibleValleyAnchor.dy, 1.0));
 
@@ -324,24 +309,11 @@ void main() {
     );
     final painter = routePaint.painter! as FocusMountainRoutePainter;
     expect(painter.geometry.points, hasLength(27));
-    expect(
-      painter.blockedRects.any((rect) => rect.contains(leftPanelRect.center)),
-      isTrue,
-    );
-    expect(
-      painter.blockedRects.any((rect) => rect.contains(quoteRect.center)),
-      isTrue,
-    );
-    expect(
-      painter.movingDotIsOccluded,
-      isFalse,
-      reason: 'The preview default progress should keep the moving dot visible.',
-    );
-    if (!painter.movingDotIsOccluded) {
-      for (final blocked in painter.blockedRects) {
-        expect(movingDotRect.inflate(4).overlaps(blocked), isFalse);
-      }
-    }
+    expect(painter.progress, closeTo(.75, 1e-9));
+    expect(painter.movingDotPosition.dx, closeTo(expectedMovingPoint.dx, .001));
+    expect(painter.movingDotPosition.dy, closeTo(expectedMovingPoint.dy, .001));
+    expect(painter.movingDotRect.center.dx, closeTo(expectedMovingPoint.dx, .001));
+    expect(painter.movingDotRect.center.dy, closeTo(expectedMovingPoint.dy, .001));
     expect(quoteRect.left, greaterThan(endButtonRect.right));
     expect(quoteRect.center.dy, closeTo(endButtonRect.center.dy, 5));
 
@@ -406,35 +378,40 @@ void main() {
           .firstWhere((value) => value.contains(label));
     }
 
-    final slider = tester.widget<Slider>(
-      find.byKey(const ValueKey<String>('focus-preview-progress-slider')),
+    final progressSliderFinder = find.byKey(
+      const ValueKey<String>('focus-preview-progress-slider'),
     );
-    slider.onChanged!(0);
-    await tester.pump(const Duration(milliseconds: 360));
-
-    expect(
-      tester.widget<Slider>(
-        find.byKey(const ValueKey<String>('focus-preview-progress-slider')),
-      ).value,
-      0,
-    );
-    expect(
-      detailValue('focus-preview-info-CURRENT', 'CURRENT'),
-      contains('THE VALLEY'),
-    );
-    expect(
-      detailValue('focus-preview-info-ALTITUDE', 'ALTITUDE'),
-      contains('1180 M'),
-    );
-    expect(
-      detailValue('focus-preview-info-NEXT', 'NEXT'),
-      contains('PINE TRAIL'),
-    );
+    final routeGeometry = FocusMountainRouteGeometry(const Size(640, 360));
+    Future<void> expectJourneyAt({
+      required double progress,
+      required int altitude,
+      required String current,
+      required String? next,
+    }) async {
+      tester.widget<Slider>(progressSliderFinder).onChanged!(progress);
+      await tester.pump(const Duration(milliseconds: 360));
+      expect(tester.widget<Slider>(progressSliderFinder).value, progress);
+      expect(detailValue('focus-preview-info-CURRENT', 'CURRENT'), contains(current));
+      expect(detailValue('focus-preview-info-ALTITUDE', 'ALTITUDE'), contains('$altitude M'));
+      expect(detailValue('focus-preview-info-NEXT', 'NEXT'), contains(next ?? '—'));
+      final painter = tester.widget<CustomPaint>(
+        find.byKey(const ValueKey<String>('focus-preview-route-painter')),
+      ).painter! as FocusMountainRoutePainter;
+      final expectedDot = routeGeometry.pointAtProgress(progress);
+      final movingDotRect = tester.getRect(
+        find.byKey(const ValueKey<String>('focus-preview-moving-dot')),
+      );
+      expect(painter.progress, closeTo(progress, 1e-9));
+      expect(painter.movingDotPosition.dx, closeTo(expectedDot.dx, .001));
+      expect(painter.movingDotPosition.dy, closeTo(expectedDot.dy, .001));
+      expect(movingDotRect.center.dx, closeTo(expectedDot.dx, .5));
+      expect(movingDotRect.center.dy, closeTo(expectedDot.dy, .5));
+    }
+    await expectJourneyAt(progress: 0, altitude: 1180, current: 'THE VALLEY', next: 'PINE TRAIL');
+    await expectJourneyAt(progress: .25, altitude: 1735, current: 'PINE TRAIL', next: 'WHISPERING RIDGE');
+    await expectJourneyAt(progress: .5, altitude: 2290, current: 'WHISPERING RIDGE', next: 'SNOWLINE');
 
     const roundCheckpoint = .5;
-    tester.widget<Slider>(
-      find.byKey(const ValueKey<String>('focus-preview-progress-slider')),
-    ).onChanged!(roundCheckpoint);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     final pulsePainter = tester.widget<CustomPaint>(
@@ -459,28 +436,9 @@ void main() {
       contains('SNOWLINE'),
     );
     await tester.pump(const Duration(milliseconds: 360));
-
-    final geometry = FocusMountainRouteGeometry(const Size(640, 360));
-    final ridgeProgress = geometry.progressAtWaypoint(
-      FocusMountainRoute.whisperingRidgePointIndex,
-    );
-    tester.widget<Slider>(
-      find.byKey(const ValueKey<String>('focus-preview-progress-slider')),
-    ).onChanged!(ridgeProgress);
-    await tester.pump(const Duration(milliseconds: 360));
-
-    expect(
-      detailValue('focus-preview-info-CURRENT', 'CURRENT'),
-      contains('SNOWLINE'),
-    );
-    expect(
-      detailValue('focus-preview-info-ALTITUDE', 'ALTITUDE'),
-      contains('2658 M'),
-    );
-    expect(
-      detailValue('focus-preview-info-NEXT', 'NEXT'),
-      contains('THE SUMMIT'),
-    );
+    await expectJourneyAt(progress: .66, altitude: 2645, current: 'WHISPERING RIDGE', next: 'SNOWLINE');
+    await expectJourneyAt(progress: .75, altitude: 2845, current: 'SNOWLINE', next: 'THE SUMMIT');
+    await expectJourneyAt(progress: 1, altitude: 3400, current: 'THE SUMMIT', next: null);
 
     final checkpointsBeforeRoundChange =
         (tester.widget<CustomPaint>(

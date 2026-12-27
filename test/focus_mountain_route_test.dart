@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:focusora/features/focus/presentation/focus_mountain_route.dart';
 
 void main() {
-  test('route uses the supplied first 16 source-image points exactly', () {
-    const expectedPrefix = <Offset>[
+  test('route uses all 27 supplied source-image points exactly', () {
+    const expectedPoints = <Offset>[
       Offset(.235, .560),
       Offset(.255, .590),
       Offset(.236, .625),
@@ -22,14 +22,22 @@ void main() {
       Offset(.470, .765),
       Offset(.505, .735),
       Offset(.561, .672),
+      Offset(.588, .619),
+      Offset(.614, .576),
+      Offset(.644, .532),
+      Offset(.664, .473),
+      Offset(.710, .431),
+      Offset(.760, .385),
+      Offset(.767, .348),
+      Offset(.817, .324),
+      Offset(.802, .278),
+      Offset(.806, .209),
+      Offset(.813, .140),
     ];
 
     expect(focusMountainImagePoints, hasLength(27));
-    expect(
-      focusMountainImagePoints.take(expectedPrefix.length),
-      equals(expectedPrefix),
-    );
-    expect(focusMountainImagePoints.last, focusMountainSummitImagePoint);
+    expect(focusMountainImagePoints, equals(expectedPoints));
+    expect(focusMountainSummitImagePoint, expectedPoints.last);
     for (final point in focusMountainImagePoints) {
       expect(point.dx, inInclusiveRange(0, 1));
       expect(point.dy, inInclusiveRange(0, 1));
@@ -188,12 +196,28 @@ void main() {
       'SNOWLINE',
     );
     expect(
+      FocusMountainRoute.currentCheckpointName(rounds: 4, progress: .66),
+      'WHISPERING RIDGE',
+    );
+    expect(
+      FocusMountainRoute.nextCheckpointName(rounds: 4, progress: .66),
+      'SNOWLINE',
+    );
+    expect(
       FocusMountainRoute.currentCheckpointName(rounds: 4, progress: .75),
       'SNOWLINE',
     );
     expect(
       FocusMountainRoute.nextCheckpointName(rounds: 4, progress: .75),
       'THE SUMMIT',
+    );
+    expect(
+      FocusMountainRoute.currentCheckpointName(rounds: 4, progress: 1),
+      'THE SUMMIT',
+    );
+    expect(
+      FocusMountainRoute.nextCheckpointName(rounds: 4, progress: 1),
+      isNull,
     );
     expect(
       FocusMountainRoute.currentCheckpointName(rounds: 2, progress: .49),
@@ -205,46 +229,22 @@ void main() {
     );
   });
 
-  test('landmark elevations interpolate at the named route waypoints', () {
-    final geometry = FocusMountainRouteGeometry(focusMountainImageSize);
-    final ridgeProgress = geometry.progressAtWaypoint(
-      FocusMountainRoute.whisperingRidgePointIndex,
-    );
-    final upperProgress = geometry.progressAtWaypoint(
-      FocusMountainRoute.upperRidgePointIndex,
-    );
-    expect(
-      FocusMountainRoute.altitudeMetersAt(
-        progress: 0,
-        ridgeProgress: ridgeProgress,
-        upperRidgeProgress: upperProgress,
-      ),
-      closeTo(1180, .1),
-    );
-    expect(
-      FocusMountainRoute.altitudeMetersAt(
-        progress: ridgeProgress,
-        ridgeProgress: ridgeProgress,
-        upperRidgeProgress: upperProgress,
-      ),
-      closeTo(2658, .1),
-    );
-    expect(
-      FocusMountainRoute.altitudeMetersAt(
-        progress: upperProgress,
-        ridgeProgress: ridgeProgress,
-        upperRidgeProgress: upperProgress,
-      ),
-      closeTo(3120, .1),
-    );
-    expect(
-      FocusMountainRoute.altitudeMetersAt(
-        progress: 1,
-        ridgeProgress: ridgeProgress,
-        upperRidgeProgress: upperProgress,
-      ),
-      closeTo(3400, .1),
-    );
+  test('altitude uses the shared progress for four-round milestones', () {
+    const milestones = <({double progress, int altitude})>[
+      (progress: 0, altitude: 1180),
+      (progress: .25, altitude: 1735),
+      (progress: .5, altitude: 2290),
+      (progress: .66, altitude: 2645),
+      (progress: .75, altitude: 2845),
+      (progress: 1, altitude: 3400),
+    ];
+    for (final milestone in milestones) {
+      expect(
+        FocusMountainRoute.altitudeMetersAt(progress: milestone.progress).round(),
+        milestone.altitude,
+        reason: 'Altitude at ${(milestone.progress * 100).round()}%.',
+      );
+    }
   });
 
   for (final viewport in const <Size>[
@@ -352,54 +352,25 @@ void main() {
     expect(focusMountainMovingDotHalfCycle.inMilliseconds * 2, 2000);
   });
 
-  test('moving dot stays on the nearest visible route point around UI', () {
+  test('moving dot stays at the exact path-length progress point', () {
     final geometry = FocusMountainRouteGeometry(const Size(640, 360));
-    final start = geometry.pointAtProgress(0);
-    final panel = Rect.fromCenter(
-      center: start,
-      width: 80,
-      height: 80,
-    );
+    const progress = .66;
     final painter = FocusMountainRoutePainter(
       geometry: geometry,
-      progress: 0,
+      progress: progress,
       checkpoints: FocusMountainRoute.checkpointsForRounds(4),
       pulseCheckpoint: null,
       pulseValue: 1,
       movingDotPulse: .5,
-      blockedRects: <Rect>[panel],
       debugPoints: false,
     );
+    final expected = geometry.pointAtProgress(progress);
     expect(painter.movingDotRect.width, closeTo(10, .01));
     expect(painter.movingDotRect.height, closeTo(10, .01));
-    expect(painter.movingDotIsOccluded, isFalse);
-    expect(painter.visibleMovingDotProgress, greaterThan(0));
-    expect(painter.movingDotRect.overlaps(panel), isFalse);
-    expect(
-      painter.movingDotRect.center.dx,
-      closeTo(
-        geometry.pointAtProgress(painter.visibleMovingDotProgress!).dx,
-        .5,
-      ),
-    );
-  });
-
-  test('moving dot is hidden only when the full path is blocked', () {
-    final geometry = FocusMountainRouteGeometry(const Size(640, 360));
-    final painter = FocusMountainRoutePainter(
-      geometry: geometry,
-      progress: .5,
-      checkpoints: FocusMountainRoute.checkpointsForRounds(4),
-      pulseCheckpoint: null,
-      pulseValue: 1,
-      movingDotPulse: .5,
-      blockedRects: const <Rect>[
-        Rect.fromLTWH(-1000, -1000, 2000, 2000),
-      ],
-      debugPoints: false,
-    );
-    expect(painter.movingDotIsOccluded, isTrue);
-    expect(painter.visibleMovingDotPosition, isNull);
+    expect(painter.movingDotPosition.dx, closeTo(expected.dx, .001));
+    expect(painter.movingDotPosition.dy, closeTo(expected.dy, .001));
+    expect(painter.movingDotRect.center.dx, closeTo(expected.dx, .001));
+    expect(painter.movingDotRect.center.dy, closeTo(expected.dy, .001));
   });
 
   test('generic label placement stays within viewport and avoids obstacles', () {
