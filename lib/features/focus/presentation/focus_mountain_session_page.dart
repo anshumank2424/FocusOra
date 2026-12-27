@@ -1,21 +1,23 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/widgets/focusora_reference_ui.dart';
 import '../application/focus_journey_controller.dart';
 import '../application/focus_journey_engine.dart';
 import '../application/focus_session_controller.dart';
+import '../application/focus_session_state.dart';
 import '../application/focus_session_notification_service.dart';
 import '../domain/focus_journey_models.dart';
 import '../domain/focus_session_models.dart';
 import '../domain/focus_session_repository.dart';
 import 'focus_mountain_route.dart';
 
-const MethodChannel _mountainSystemUiChannel = MethodChannel(
+const MethodChannel _focusSessionSystemUiChannel = MethodChannel(
   'com.anshumank.focusora/focus_preview_system_ui',
 );
 
@@ -30,43 +32,60 @@ class FocusMountainSessionPage extends ConsumerStatefulWidget {
 class _FocusMountainSessionPageState
     extends ConsumerState<FocusMountainSessionPage>
     with TickerProviderStateMixin {
-  late final AnimationController _dotPulse;
-  Future<void>? _restoreFuture;
   bool _busy = false;
   bool _internalLegacyTransition = false;
+  double? _pulseCheckpoint;
+  late final AnimationController _checkpointPulseController;
+  late final AnimationController _movingDotPulseController;
+  Future<void>? _systemConfigurationRestore;
 
   @override
   void initState() {
     super.initState();
-    _dotPulse = AnimationController(
+    _checkpointPulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 620),
+    );
+    _movingDotPulseController = AnimationController(
       vsync: this,
       duration: focusMountainMovingDotHalfCycle,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _syncDotPulse(ref.read(focusJourneyProvider));
-      unawaited(_enterImmersiveLandscape());
+      final journey = ref.read(focusJourneyProvider);
+      _syncMovingDot(journey);
+      unawaited(_enterLandscapeImmersiveMode());
+      if (journey.phase == FocusJourneyPhase.ended) {
+        unawaited(_recoverEndedJourney());
+      }
     });
   }
 
-  Future<void> _enterImmersiveLandscape() async {
+  Future<void> _enterLandscapeImmersiveMode() async {
+    await _setPreferredOrientations(const <DeviceOrientation>[
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
     try {
-      await SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-      await _mountainSystemUiChannel.invokeMethod<void>('enterImmersiveSticky');
     } catch (error, stackTrace) {
-      debugPrint('FocusOra immersive focus display failed: $error');
+      debugPrint('FocusOra immersive mode failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+    try {
+      await _focusSessionSystemUiChannel.invokeMethod<void>(
+        'enterImmersiveSticky',
+      );
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra native immersive mode failed: $error');
       debugPrintStack(stackTrace: stackTrace);
     }
   }
 
-  Future<void> _restoreDisplay() =>
-      _restoreFuture ??= _performDisplayRestore();
+  Future<void> _restoreSystemConfiguration() =>
+      _systemConfigurationRestore ??= _performSystemConfigurationRestore();
 
-  Future<void> _performDisplayRestore() async {
+  Future<void> _performSystemConfigurationRestore() async {
     try {
       await SystemChrome.setEnabledSystemUIMode(
         SystemUiMode.manual,
@@ -75,20 +94,60 @@ class _FocusMountainSessionPageState
           SystemUiOverlay.bottom,
         ],
       );
-      await _mountainSystemUiChannel.invokeMethod<void>('restoreSystemUi');
-      await SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     } catch (error, stackTrace) {
-      debugPrint('FocusOra display restoration failed: $error');
+      debugPrint('FocusOra system bars restore failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+    try {
+      await _focusSessionSystemUiChannel.invokeMethod<void>('restoreSystemUi');
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra native system UI restore failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+    await _setPreferredOrientations(DeviceOrientation.values);
+  }
+
+  Future<void> _setPreferredOrientations(
+    List<DeviceOrientation> orientations,
+  ) async {
+    try {
+      await SystemChrome.setPreferredOrientations(orientations);
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra orientation update failed: $error');
       debugPrintStack(stackTrace: stackTrace);
     }
   }
 
-  void _syncDotPulse(FocusJourneyState state) {
-    if (state.phase == FocusJourneyPhase.focusRunning) {
-      if (!_dotPulse.isAnimating) _dotPulse.repeat(reverse: true);
-    } else if (_dotPulse.isAnimating) {
-      _dotPulse.stop();
-      _dotPulse.value = 0;
+  void _syncMovingDot(FocusJourneyState journey) {
+    if (journey.phase == FocusJourneyPhase.focusRunning) {
+      if (!_movingDotPulseController.isAnimating) {
+        _movingDotPulseController.repeat(reverse: true);
+      }
+    } else {
+      _movingDotPulseController.stop();
+      _movingDotPulseController.value = 0;
+    }
+  }
+
+  void _syncJourneyAnimation(
+    FocusJourneyState previous,
+    FocusJourneyState next,
+  ) {
+    _syncMovingDot(next);
+    final now = ref.read(focusJourneyClockProvider)().toUtc();
+    final previousProgress = previous.progressAt(now);
+    final nextProgress = next.progressAt(now);
+    final crossed = next.checkpointThresholds.where(
+      (threshold) =>
+          previousProgress < threshold && nextProgress >= threshold,
+    );
+    if (crossed.isNotEmpty && next.phase == FocusJourneyPhase.focusRunning) {
+      _pulseCheckpoint = crossed.last;
+      _checkpointPulseController.forward(from: 0);
+    } else if (!next.isRunning) {
+      _checkpointPulseController.stop();
+      _checkpointPulseController.value = 0;
+      _pulseCheckpoint = null;
     }
   }
 
@@ -96,31 +155,31 @@ class _FocusMountainSessionPageState
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      var state = ref.read(focusJourneyProvider);
+      var journey = ref.read(focusJourneyProvider);
       final journeyController = ref.read(focusJourneyProvider.notifier);
-      if (state.phase == FocusJourneyPhase.summitReady) {
+      if (journey.phase == FocusJourneyPhase.summitReady) {
         await journeyController.prepareSummitBreak();
-        state = ref.read(focusJourneyProvider);
+        journey = ref.read(focusJourneyProvider);
       }
-      if (state.phase != FocusJourneyPhase.focusReady &&
-          state.phase != FocusJourneyPhase.breakReady) {
+      if (journey.phase != FocusJourneyPhase.focusReady &&
+          journey.phase != FocusJourneyPhase.breakReady) {
         return;
       }
 
-      final isBreak = state.phase == FocusJourneyPhase.breakReady;
+      final isBreak = journey.phase == FocusJourneyPhase.breakReady;
       final phaseMode = isBreak
-          ? (state.isSummitBreak ? FocusMode.longBreak : FocusMode.shortBreak)
-          : switch (state.config.mode) {
+          ? (journey.isSummitBreak ? FocusMode.longBreak : FocusMode.shortBreak)
+          : switch (journey.config.mode) {
               FocusJourneyMode.pomodoro => FocusMode.pomodoro,
               FocusJourneyMode.deepFocus => FocusMode.deepFocus,
               FocusJourneyMode.custom => FocusMode.custom,
               FocusJourneyMode.stopwatch => FocusMode.stopwatch,
             };
       final durationSeconds = isBreak
-          ? (state.isSummitBreak
-              ? state.config.summitBreakMinutes * 60
-              : state.config.breakSeconds)
-          : state.config.focusSeconds;
+          ? (journey.isSummitBreak
+              ? journey.config.summitBreakMinutes * 60
+              : journey.config.breakSeconds)
+          : journey.config.focusSeconds;
 
       await ref.read(focusSessionProvider.notifier).configureJourneyPhase(
             mode: phaseMode,
@@ -217,7 +276,7 @@ class _FocusMountainSessionPageState
       }
       await ref.read(focusJourneyProvider.notifier).startStopwatchBreak();
     } catch (error, stackTrace) {
-      debugPrint('FocusOra could not start stopwatch break: $error');
+      debugPrint('FocusOra could not start Stopwatch break: $error');
       debugPrintStack(stackTrace: stackTrace);
       if (mounted) _showError('Could not start the break.');
     } finally {
@@ -226,11 +285,11 @@ class _FocusMountainSessionPageState
   }
 
   Future<void> _skipBreak() async {
-    final state = ref.read(focusJourneyProvider);
+    final journey = ref.read(focusJourneyProvider);
     if (_busy ||
-        state.phase != FocusJourneyPhase.breakReady ||
-        state.isSummitBreak ||
-        !state.config.canSkipRegularBreak) {
+        journey.phase != FocusJourneyPhase.breakReady ||
+        journey.isSummitBreak ||
+        !journey.config.canSkipRegularBreak) {
       return;
     }
     setState(() => _busy = true);
@@ -245,21 +304,15 @@ class _FocusMountainSessionPageState
     }
   }
 
-  Future<void> _repeat() async {
+  Future<void> _repeatJourney() async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final state = ref.read(focusJourneyProvider);
-      final controller = ref.read(focusJourneyProvider.notifier);
-      if (state.phase == FocusJourneyPhase.summitReady) {
-        await controller.repeat();
-      } else if (state.phase == FocusJourneyPhase.ended) {
-        await controller.startNewSession();
-      }
+      await ref.read(focusJourneyProvider.notifier).repeat();
     } catch (error, stackTrace) {
-      debugPrint('FocusOra could not prepare another climb: $error');
+      debugPrint('FocusOra could not repeat the journey: $error');
       debugPrintStack(stackTrace: stackTrace);
-      if (mounted) _showError('Could not prepare another climb.');
+      if (mounted) _showError('Could not repeat this journey.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -267,17 +320,18 @@ class _FocusMountainSessionPageState
 
   Future<void> _endSession() async {
     if (_busy) return;
-    final state = ref.read(focusJourneyProvider);
-    if (state.sessionStartedAtUtc == null ||
-        state.phase == FocusJourneyPhase.ended) {
+    final journey = ref.read(focusJourneyProvider);
+    if (journey.sessionStartedAtUtc == null ||
+        journey.phase == FocusJourneyPhase.ended ||
+        journey.phase == FocusJourneyPhase.summitReady) {
       return;
     }
     final now = ref.read(focusJourneyClockProvider)().toUtc();
-    final recordedFocus = state.totalFocusedSecondsAt(now);
-    final recordedBreaks = state.totalBreakSeconds +
-        ((state.phase == FocusJourneyPhase.breakRunning ||
-                state.phase == FocusJourneyPhase.breakPaused)
-            ? state.phaseElapsedAt(now)
+    final recordedFocus = journey.totalFocusedSecondsAt(now);
+    final recordedBreaks = journey.totalBreakSeconds +
+        ((journey.phase == FocusJourneyPhase.breakRunning ||
+                journey.phase == FocusJourneyPhase.breakPaused)
+            ? journey.phaseElapsedAt(now)
             : 0);
     final confirmed = await showDialog<bool>(
       context: context,
@@ -306,17 +360,47 @@ class _FocusMountainSessionPageState
     try {
       _internalLegacyTransition = true;
       try {
-        await ref.read(focusSessionProvider.notifier).endSession();
+        final sessionController = ref.read(focusSessionProvider.notifier);
+        await sessionController.endSession();
+        if (ref.read(focusSessionProvider).isComplete) {
+          await sessionController.reset();
+        } else {
+          await sessionController.discardJourneyPhase();
+        }
       } finally {
         _internalLegacyTransition = false;
       }
       await ref.read(focusJourneyProvider.notifier).endSession();
+      await ref.read(focusJourneyProvider.notifier).dismiss();
+      await _restoreSystemConfiguration();
+      if (mounted) context.go('/focus');
     } catch (error, stackTrace) {
-      debugPrint('FocusOra could not save ended session: $error');
+      debugPrint('FocusOra could not save the ended session: $error');
       debugPrintStack(stackTrace: stackTrace);
       if (mounted) _showError('Could not save this session.');
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _recoverEndedJourney() async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      final sessionController = ref.read(focusSessionProvider.notifier);
+      if (ref.read(focusSessionProvider).isComplete) {
+        await sessionController.reset();
+      } else {
+        await sessionController.discardJourneyPhase();
+      }
+      await ref.read(focusJourneyProvider.notifier).dismiss();
+      await _restoreSystemConfiguration();
+      if (mounted) context.go('/focus');
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not recover an ended journey: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    } finally {
+      _busy = false;
     }
   }
 
@@ -328,23 +412,15 @@ class _FocusMountainSessionPageState
         await ref.read(focusSessionProvider.notifier).reset();
       }
       await ref.read(focusJourneyProvider.notifier).dismiss();
-      await _restoreDisplay();
+      await _restoreSystemConfiguration();
       if (mounted) context.go('/home');
     } catch (error, stackTrace) {
-      debugPrint('FocusOra could not close journey: $error');
+      debugPrint('FocusOra could not finish the session: $error');
       debugPrintStack(stackTrace: stackTrace);
       if (mounted) _showError('Could not close this session.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-  }
-
-  void _showError(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
   }
 
   Future<void> _showSessionNote() async {
@@ -366,6 +442,17 @@ class _FocusMountainSessionPageState
     }
   }
 
+  void _showError(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
   String _formatTime(int seconds) {
     final safe = math.max(0, seconds);
     final minutes = safe ~/ 60;
@@ -377,38 +464,39 @@ class _FocusMountainSessionPageState
   String _formatHours(int seconds) {
     final minutes = math.max(0, seconds) ~/ 60;
     final hours = minutes ~/ 60;
-    final remainingMinutes = minutes % 60;
+    final remainder = minutes % 60;
     return hours > 0
-        ? '${hours.toString()}H ${remainingMinutes.toString()}M'
+        ? '${hours.toString()}H ${remainder.toString()}M'
         : '$minutes MINUTES';
   }
 
-  String _currentCheckpoint(FocusJourneyState state, DateTime now) {
-    final progress = state.progressAt(now);
-    if (progress >= 1) return 'THE SUMMIT';
-    final completed =
-        state.checkpointsAt(now).where((checkpoint) => checkpoint.completed);
-    final values = completed.toList();
-    return values.isEmpty ? 'THE VALLEY' : values.last.name.toUpperCase();
+  String _currentLandmark(FocusJourneyState journey, DateTime now) {
+    if (journey.progressAt(now) >= 1) return 'THE SUMMIT';
+    final completed = journey.checkpointsAt(now)
+        .where((checkpoint) => checkpoint.completed)
+        .toList(growable: false);
+    return completed.isEmpty
+        ? 'THE VALLEY'
+        : completed.last.name.toUpperCase();
   }
 
-  String? _nextCheckpoint(FocusJourneyState state, DateTime now) {
-    if (state.progressAt(now) >= 1) return null;
-    return state.nextCheckpointAt(now).name.toUpperCase();
+  String? _nextLandmark(FocusJourneyState journey, DateTime now) {
+    if (journey.progressAt(now) >= 1) return null;
+    return journey.nextCheckpointAt(now).name.toUpperCase();
   }
 
-  bool _summitBreakAvailable(FocusJourneyState state) {
-    if (state.config.summitBreakMinutes <= 0) return false;
-    final ordinaryBreakCount = state.config.isStopwatch ||
-            state.config.breakSeconds == 0
+  bool _summitBreakAvailable(FocusJourneyState journey) {
+    if (journey.config.summitBreakMinutes <= 0) return false;
+    final ordinaryBreakCount = journey.config.isStopwatch ||
+            journey.config.breakSeconds == 0
         ? 0
-        : math.max(0, state.config.rounds - 1);
-    return state.completedBreaks <= ordinaryBreakCount;
+        : math.max(0, journey.config.rounds - 1);
+    return journey.completedBreaks <= ordinaryBreakCount;
   }
 
   int _todayFocusedSeconds(
     List<FocusSessionRecord> records,
-    FocusJourneyState state,
+    FocusJourneyState journey,
     DateTime now,
   ) {
     final localNow = now.toLocal();
@@ -422,51 +510,239 @@ class _FocusMountainSessionPageState
       }
       total += record.durationSeconds;
     }
-    if (state.config.isStopwatch &&
-        state.phase != FocusJourneyPhase.ended) {
-      total += state.totalFocusedSecondsAt(now).floor();
-    } else if (!state.config.isStopwatch &&
-        (state.phase == FocusJourneyPhase.focusRunning ||
-            state.phase == FocusJourneyPhase.focusPaused)) {
-      total += state.phaseElapsedAt(now);
+    if (journey.config.isStopwatch &&
+        journey.phase != FocusJourneyPhase.ended) {
+      total += journey.totalFocusedSecondsAt(now);
+    } else if (!journey.config.isStopwatch &&
+        (journey.phase == FocusJourneyPhase.focusRunning ||
+            journey.phase == FocusJourneyPhase.focusPaused)) {
+      total += journey.phaseElapsedAt(now);
     }
     return total;
   }
 
+  List<double> _focusProgress(
+    FocusJourneyState journey,
+    DateTime now,
+  ) {
+    final count = journey.config.isStopwatch ? 4 : journey.config.rounds;
+    final result = <double>[];
+    if (journey.config.isStopwatch) {
+      final elapsed = journey.climbFocusedSeconds +
+          ((journey.phase == FocusJourneyPhase.focusRunning ||
+                  journey.phase == FocusJourneyPhase.focusPaused)
+              ? journey.phaseElapsedAt(now)
+              : 0);
+      const segmentSeconds = FocusJourneyEngine.stopwatchCheckpointSeconds;
+      for (var index = 0; index < count; index++) {
+        result.add(
+          ((elapsed - index * segmentSeconds) / segmentSeconds)
+              .clamp(0.0, 1.0)
+              .toDouble(),
+        );
+      }
+      return result;
+    }
+
+    final isFocusPhase = journey.phase == FocusJourneyPhase.focusRunning ||
+        journey.phase == FocusJourneyPhase.focusPaused;
+    final activeFraction = isFocusPhase
+        ? (journey.phaseElapsedAt(now) / journey.config.focusSeconds)
+            .clamp(0.0, 1.0)
+            .toDouble()
+        : 0.0;
+    for (var index = 0; index < count; index++) {
+      if (index < journey.completedFocusBlocks) {
+        result.add(1);
+      } else if (index == journey.completedFocusBlocks && isFocusPhase) {
+        result.add(activeFraction);
+      } else {
+        result.add(0);
+      }
+    }
+    return result;
+  }
+
+  List<double> _breakProgress(FocusJourneyState journey, DateTime now) {
+    return journey.breakStatuses.map((status) {
+      if (status == FocusJourneyBarState.completed ||
+          status == FocusJourneyBarState.skipped) {
+        return 1.0;
+      }
+      if (status == FocusJourneyBarState.active &&
+          !journey.config.isStopwatch &&
+          (journey.phase == FocusJourneyPhase.breakRunning ||
+              journey.phase == FocusJourneyPhase.breakPaused)) {
+        return (journey.phaseElapsedAt(now) /
+                math.max(1, journey.currentBreakDurationSeconds))
+            .clamp(0.0, 1.0)
+            .toDouble();
+      }
+      return 0.0;
+    }).toList(growable: false);
+  }
+
+  List<_SessionAction> _buildActions(FocusJourneyState journey) {
+    final actions = <_SessionAction>[];
+    switch (journey.phase) {
+      case FocusJourneyPhase.focusRunning:
+        actions.add(_SessionAction(
+          key: const ValueKey<String>('focus-session-pause'),
+          label: 'Pause',
+          icon: Icons.pause_rounded,
+          onPressed: _pausePhase,
+        ));
+        if (journey.config.isStopwatch) {
+          actions.add(_SessionAction(
+            key: const ValueKey<String>('focus-session-start-break'),
+            label: 'Start Break',
+            icon: Icons.coffee_rounded,
+            onPressed: _startStopwatchBreak,
+          ));
+        }
+        actions.add(_endAction());
+        break;
+      case FocusJourneyPhase.focusPaused:
+        actions.add(_SessionAction(
+          key: const ValueKey<String>('focus-session-resume'),
+          label: 'Resume',
+          icon: Icons.play_arrow_rounded,
+          onPressed: _resumePhase,
+        ));
+        if (journey.config.isStopwatch) {
+          actions.add(_SessionAction(
+            key: const ValueKey<String>('focus-session-start-break'),
+            label: 'Start Break',
+            icon: Icons.coffee_rounded,
+            onPressed: _startStopwatchBreak,
+          ));
+        }
+        actions.add(_endAction());
+        break;
+      case FocusJourneyPhase.focusReady:
+        actions.add(_SessionAction(
+          key: const ValueKey<String>('focus-session-start-focus'),
+          label: 'Start Focus',
+          icon: Icons.play_arrow_rounded,
+          onPressed: _startReadyPhase,
+        ));
+        if (journey.sessionStartedAtUtc != null) actions.add(_endAction());
+        break;
+      case FocusJourneyPhase.breakReady:
+        actions.add(_SessionAction(
+          key: const ValueKey<String>('focus-session-start-break'),
+          label: 'Start Break',
+          icon: Icons.coffee_rounded,
+          onPressed: _startReadyPhase,
+        ));
+        if (!journey.isSummitBreak && journey.config.canSkipRegularBreak) {
+          actions.add(_SessionAction(
+            key: const ValueKey<String>('focus-session-skip-break'),
+            label: 'Skip',
+            icon: Icons.fast_forward_rounded,
+            onPressed: _skipBreak,
+          ));
+        }
+        actions.add(_endAction());
+        break;
+      case FocusJourneyPhase.breakRunning:
+        actions.add(_SessionAction(
+          key: const ValueKey<String>('focus-session-pause'),
+          label: 'Pause',
+          icon: Icons.pause_rounded,
+          onPressed: _pausePhase,
+        ));
+        if (journey.config.isStopwatch && !journey.isSummitBreak) {
+          actions.add(_SessionAction(
+            key: const ValueKey<String>('focus-session-resume-focus'),
+            label: 'Resume Focus',
+            icon: Icons.play_arrow_rounded,
+            onPressed: () => _resumePhase(resumeFocus: true),
+          ));
+        }
+        actions.add(_endAction());
+        break;
+      case FocusJourneyPhase.breakPaused:
+        actions.add(_SessionAction(
+          key: const ValueKey<String>('focus-session-resume'),
+          label: 'Resume',
+          icon: Icons.play_arrow_rounded,
+          onPressed: _resumePhase,
+        ));
+        if (journey.config.isStopwatch && !journey.isSummitBreak) {
+          actions.add(_SessionAction(
+            key: const ValueKey<String>('focus-session-resume-focus'),
+            label: 'Resume Focus',
+            icon: Icons.play_arrow_rounded,
+            onPressed: () => _resumePhase(resumeFocus: true),
+          ));
+        }
+        actions.add(_endAction());
+        break;
+      case FocusJourneyPhase.summitReady:
+        if (_summitBreakAvailable(journey)) {
+          actions.add(_SessionAction(
+            key: const ValueKey<String>('focus-session-start-summit-break'),
+            label: 'Start ${journey.config.summitBreakMinutes}m Break',
+            icon: Icons.coffee_rounded,
+            onPressed: _startReadyPhase,
+          ));
+        }
+        actions.add(_SessionAction(
+          key: const ValueKey<String>('focus-session-repeat'),
+          label: 'Repeat',
+          icon: Icons.replay_rounded,
+          onPressed: _repeatJourney,
+        ));
+        actions.add(_SessionAction(
+          key: const ValueKey<String>('focus-session-done'),
+          label: 'Done',
+          icon: Icons.check_rounded,
+          onPressed: _done,
+        ));
+        break;
+      case FocusJourneyPhase.ended:
+        actions.add(_SessionAction(
+          key: const ValueKey<String>('focus-session-repeat'),
+          label: 'Repeat',
+          icon: Icons.replay_rounded,
+          onPressed: _repeatJourney,
+        ));
+        actions.add(_SessionAction(
+          key: const ValueKey<String>('focus-session-done'),
+          label: 'Done',
+          icon: Icons.check_rounded,
+          onPressed: _recoverEndedJourney,
+        ));
+        break;
+    }
+    return actions;
+  }
+
+  _SessionAction _endAction() => _SessionAction(
+        key: const ValueKey<String>('focus-session-end'),
+        label: 'End Session',
+        icon: Icons.close_rounded,
+        onPressed: _endSession,
+        danger: true,
+      );
+
   @override
   void dispose() {
-    _dotPulse.dispose();
-    unawaited(_restoreDisplay());
+    _checkpointPulseController.dispose();
+    _movingDotPulseController.dispose();
+    unawaited(_restoreSystemConfiguration());
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     ref.listen<FocusJourneyState>(focusJourneyProvider, (previous, next) {
-      _syncDotPulse(next);
-      if (previous != null &&
-          previous.isRunning &&
-          !next.isRunning &&
-          (next.phase == FocusJourneyPhase.breakReady ||
-              next.phase == FocusJourneyPhase.focusReady ||
-              next.phase == FocusJourneyPhase.summitReady)) {
-        final legacy = ref.read(focusSessionProvider);
-        if (legacy.isRunning && legacy.mode.isCountdown) {
-          unawaited(
-            ref.read(focusSessionProvider.notifier)
-                .completeJourneyCountdownPhase(
-                  suppressCompletionNotification: !(
-                    previous.phase == FocusJourneyPhase.focusRunning &&
-                    next.phase == FocusJourneyPhase.summitReady
-                  ),
-                ),
-          );
-        }
-      }
+      if (previous != null) _syncJourneyAnimation(previous, next);
     });
     ref.listen<FocusSessionState>(focusSessionProvider, (previous, next) {
       if (previous == null || next.sessionStartedAtUtc == null) return;
-      unawaited(_syncLegacyTransition(previous, next));
+      unawaited(_syncLegacySessionTransition(previous, next));
     });
 
     final journey = ref.watch(focusJourneyProvider);
@@ -475,123 +751,151 @@ class _FocusMountainSessionPageState
           data: (value) => value,
           orElse: () => const <FocusSessionRecord>[],
         );
-    final storageWarning = ref.watch(storageWarningProvider);
-    final todayFocused = _todayFocusedSeconds(records, journey, now);
     final progress = journey.progressAt(now);
-    final altitude = journey.altitudeMetersAt(now).round();
+    final altitudeMeters = journey.altitudeMetersAt(now).round();
     final isBreak = journey.phase == FocusJourneyPhase.breakReady ||
         journey.phase == FocusJourneyPhase.breakRunning ||
         journey.phase == FocusJourneyPhase.breakPaused;
-    final timerSeconds = journey.config.isStopwatch && isBreak
-        ? journey.phaseElapsedAt(now)
-        : journey.timerSecondsAt(now);
-    final isSummit = journey.phase == FocusJourneyPhase.summitReady ||
-        journey.phase == FocusJourneyPhase.ended;
-    final current = _currentCheckpoint(journey, now);
-    final next = _nextCheckpoint(journey, now);
-    final routeCheckpoints = journey.checkpointsAt(now)
-        .map((item) => FocusMountainCheckpoint(
-              name: item.name,
-              progress: item.progress,
+    final isSummit = journey.phase == FocusJourneyPhase.summitReady;
+    final isEnded = journey.phase == FocusJourneyPhase.ended;
+    final timerText = isEnded ? '--:--' : _formatTime(journey.timerSecondsAt(now));
+    final todayFocused = _todayFocusedSeconds(records, journey, now);
+    final currentLandmark = _currentLandmark(journey, now);
+    final nextLandmark = _nextLandmark(journey, now);
+    final checkpoints = journey.checkpointsAt(now)
+        .map((checkpoint) => FocusMountainCheckpoint(
+              name: checkpoint.name,
+              progress: checkpoint.progress,
             ))
         .toList(growable: false);
+    final nextCheckpointIndex =
+        checkpoints.indexWhere((checkpoint) => progress < checkpoint.progress);
+    final focusProgress = _focusProgress(journey, now);
+    final breakProgress = _breakProgress(journey, now);
+    final actionSpecs = _buildActions(journey);
+    final storageWarning = ref.watch(storageWarningProvider);
 
     return Scaffold(
+      key: const ValueKey<String>('focus-session-screen'),
       backgroundColor: const Color(0xFF061020),
       body: LayoutBuilder(
-        builder: (context, constraints) {
-          final viewport = Size(constraints.maxWidth, constraints.maxHeight);
-          final padding = MediaQuery.paddingOf(context);
-          final safeWidth = viewport.width - padding.horizontal;
-          final safeHeight = viewport.height - padding.vertical;
-          final geometry = FocusMountainRouteGeometry(viewport);
-          final summit = geometry.transform
+        builder: (context, viewportConstraints) {
+          final viewportSize = Size(
+            viewportConstraints.maxWidth,
+            viewportConstraints.maxHeight,
+          );
+          final routeGeometry = FocusMountainRouteGeometry(viewportSize);
+          final peakInDestination = routeGeometry.transform
               .imagePointToViewport(focusMountainSummitImagePoint);
-          final valley =
-              geometry.pointAtWaypoint(FocusMountainRoute.valleyPointIndex);
-          final sideInset = math.max(12.0, safeWidth * .035).toDouble();
-          final rightInset = math.max(9.0, safeWidth * .025).toDouble();
-          final panelWidth =
-              math.max(220.0, safeWidth * .43).toDouble();
-          final panelHeight = math
-              .max(160.0, safeHeight * .62 * (safeHeight / 480).clamp(.78, 1.0))
+          final valleyInDestination = routeGeometry.pointAtWaypoint(
+            FocusMountainRoute.valleyPointIndex,
+          );
+          final safePadding = MediaQuery.paddingOf(context);
+          final safeWidth =
+              (viewportSize.width - safePadding.horizontal).toDouble();
+          final safeHeight =
+              (viewportSize.height - safePadding.vertical).toDouble();
+          final sideInset = math.max(18.0, safeWidth * .05).toDouble();
+          final rightInset = safeWidth < 900 ? 8.0 : sideInset;
+          final contentWidth = safeWidth - sideInset - rightInset;
+          final panelScale =
+              (safeHeight / 480.0).clamp(.84, 1.0).toDouble();
+          final leftWidth = contentWidth * .54 * panelScale;
+          final leftPanelHeight = (safeHeight * .62 + 10) * panelScale;
+          final topInset = math.max(9.0, safeHeight * .022).toDouble();
+          final bottomInset = math.max(10.0, safeHeight * .025).toDouble();
+          final leftPanelRect = Rect.fromLTWH(
+            safePadding.left + sideInset,
+            safePadding.top + topInset,
+            leftWidth,
+            leftPanelHeight,
+          );
+          final bottomRowRect = Rect.fromLTWH(
+            safePadding.left + sideInset,
+            safePadding.top + safeHeight - bottomInset - 56,
+            contentWidth,
+            56,
+          );
+          final topActionSize = safeWidth < 900 ? 40.0 : 46.0;
+          const topActionGap = 6.0;
+          final topActionLeft =
+              safePadding.left + safeWidth - rightInset - topActionSize;
+          final historyRect = Rect.fromLTWH(
+            topActionLeft - topActionGap - topActionSize,
+            safePadding.top + topInset,
+            topActionSize,
+            topActionSize,
+          );
+          final noteRect = Rect.fromLTWH(
+            topActionLeft,
+            safePadding.top + topInset,
+            topActionSize,
+            topActionSize,
+          );
+          const dotSize = 10.0;
+          const summitLabelHeight = 48.0;
+          const summitLabelGap = 7.0;
+          final summitLabelLeft =
+              peakInDestination.dx + dotSize / 2 + summitLabelGap;
+          final summitLabelWidth = math
+              .min(112.0, viewportSize.width - summitLabelLeft - 6)
+              .clamp(94.0, 112.0)
               .toDouble();
-          final topInset = math.max(8.0, safeHeight * .02).toDouble();
-          final bottomInset = math.max(9.0, safeHeight * .02).toDouble();
-          final controlsHeight =
-              math.min(64.0, safeHeight * .23).toDouble();
-          final panelRect = Rect.fromLTWH(
-            padding.left + sideInset,
-            padding.top + topInset,
-            panelWidth,
-            panelHeight,
+          final summitLabelTop = (peakInDestination.dy - summitLabelHeight / 2)
+              .clamp(
+                safePadding.top + 4,
+                viewportSize.height - summitLabelHeight - 5,
+              )
+              .toDouble();
+          final summitLabelRect = Rect.fromLTWH(
+            summitLabelLeft,
+            summitLabelTop,
+            summitLabelWidth,
+            summitLabelHeight,
           );
-          final controlsRect = Rect.fromLTWH(
-            padding.left + sideInset,
-            viewport.height - padding.bottom - bottomInset - controlsHeight,
-            safeWidth - sideInset - rightInset,
-            controlsHeight,
-          );
-          const summitSize = Size(114, 43);
-          final summitRect = FocusMountainRoute.tryPlaceLabel(
-                anchor: summit,
-                labelSize: summitSize,
-                viewportSize: viewport,
-                blockedRects: <Rect>[panelRect, controlsRect],
+          final blockedLabelRects = <Rect>[
+            leftPanelRect,
+            bottomRowRect,
+            historyRect,
+            noteRect,
+            summitLabelRect,
+          ];
+          const valleyLabelSize = Size(112, 38);
+          final valleyLabelRect = FocusMountainRoute.tryPlaceLabel(
+                anchor: valleyInDestination,
+                labelSize: valleyLabelSize,
+                viewportSize: viewportSize,
+                blockedRects: blockedLabelRects,
                 occupiedRects: const <Rect>[],
-                offsets: const <Offset>[
-                  Offset(12, -21),
-                  Offset(12, 9),
-                  Offset(-126, -21),
-                  Offset(-126, 9),
+                offsets: <Offset>[
+                  Offset(12, -valleyLabelSize.height / 2),
+                  Offset(-valleyLabelSize.width - 12, -valleyLabelSize.height / 2),
+                  Offset(12, 12),
+                  Offset(-valleyLabelSize.width - 12, 12),
                 ],
               ) ??
               Rect.fromLTWH(
-                (summit.dx + 12)
-                    .clamp(5.0, viewport.width - summitSize.width - 5)
+                (valleyInDestination.dx + 12)
+                    .clamp(5.0, viewportSize.width - valleyLabelSize.width - 5)
                     .toDouble(),
-                (summit.dy - summitSize.height / 2)
-                    .clamp(5.0, viewport.height - summitSize.height - 5)
+                (valleyInDestination.dy - valleyLabelSize.height / 2)
+                    .clamp(5.0, viewportSize.height - valleyLabelSize.height - 5)
                     .toDouble(),
-                summitSize.width,
-                summitSize.height,
+                valleyLabelSize.width,
+                valleyLabelSize.height,
               );
-          const valleySize = Size(103, 43);
-          final valleyRect = FocusMountainRoute.tryPlaceLabel(
-                anchor: valley,
-                labelSize: valleySize,
-                viewportSize: viewport,
-                blockedRects: <Rect>[panelRect, controlsRect],
-                occupiedRects: <Rect>[summitRect],
-                offsets: const <Offset>[
-                  Offset(-114, -21),
-                  Offset(12, -21),
-                  Offset(-114, 10),
-                  Offset(12, 10),
-                ],
-              ) ??
-              Rect.fromLTWH(
-                (panelRect.right + 8)
-                    .clamp(5.0, viewport.width - valleySize.width - 5)
-                    .toDouble(),
-                (panelRect.bottom + 8)
-                    .clamp(5.0, viewport.height - valleySize.height - 5)
-                    .toDouble(),
-                valleySize.width,
-                valleySize.height,
-              );
-          final checkpointLabels = FocusMountainRoute.layoutCheckpointLabels(
-            checkpoints: routeCheckpoints,
+          final checkpointLabelPlacements =
+              FocusMountainRoute.layoutCheckpointLabels(
+            checkpoints: checkpoints,
             progress: progress,
-            geometry: geometry,
-            viewportSize: viewport,
-            blockedRects: <Rect>[panelRect, controlsRect],
-            reservedRects: <Rect>[summitRect, valleyRect],
+            geometry: routeGeometry,
+            viewportSize: viewportSize,
+            blockedRects: blockedLabelRects,
+            reservedRects: <Rect>[valleyLabelRect, summitLabelRect],
           );
-          final timerSize = (safeWidth * .094).clamp(42.0, 90.0).toDouble();
-          final detailSize = (safeHeight * .036).clamp(10.0, 15.0).toDouble();
 
           return Stack(
+            key: const ValueKey<String>('focus-session-viewport'),
             fit: StackFit.expand,
             children: <Widget>[
               Image.asset(
@@ -608,7 +912,7 @@ class _FocusMountainSessionPageState
                       gradient: LinearGradient(
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
-                        stops: <double>[0, .4, .72, 1],
+                        stops: <double>[0, .40, .72, 1],
                         colors: <Color>[
                           Color(0x78071022),
                           Color(0x35071022),
@@ -620,239 +924,337 @@ class _FocusMountainSessionPageState
                   ),
                 ),
               ),
+              const Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: <double>[0, .55, 1],
+                        colors: <Color>[
+                          Color(0x12050B18),
+                          Color(0x08050B18),
+                          Color(0x18050B18),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
               Positioned.fill(
                 child: IgnorePointer(
                   child: AnimatedBuilder(
-                    animation: _dotPulse,
+                    animation: Listenable.merge(<Listenable>[
+                      _checkpointPulseController,
+                      _movingDotPulseController,
+                    ]),
                     builder: (context, _) => CustomPaint(
                       key: const ValueKey<String>('focus-session-route-painter'),
                       painter: FocusMountainRoutePainter(
-                        geometry: geometry,
+                        geometry: routeGeometry,
                         progress: progress,
-                        checkpoints: routeCheckpoints,
-                        pulseCheckpoint: null,
-                        pulseValue: 1,
-                        movingDotPulse: _dotPulse.value,
+                        checkpoints: checkpoints,
+                        pulseCheckpoint: _pulseCheckpoint,
+                        pulseValue: _checkpointPulseController.value,
+                        movingDotPulse: _movingDotPulseController.value,
                         debugPoints: false,
                       ),
                     ),
                   ),
                 ),
               ),
-              Positioned.fromRect(
-                rect: summitRect,
-                child: const FocusMountainRouteLabel(
-                  title: 'THE SUMMIT',
-                  altitude: '3400 M',
-                ),
-              ),
-              Positioned.fromRect(
-                rect: valleyRect,
-                child: const FocusMountainRouteLabel(
-                  title: 'THE VALLEY',
-                  altitude: '1180 M',
-                ),
-              ),
-              for (final placement in checkpointLabels)
-                Positioned.fromRect(
-                  rect: placement.rect,
-                  child: FocusMountainCheckpointNameLabel(
-                    name: placement.checkpoint.name,
-                    isCompleted: progress >= placement.checkpoint.progress,
-                    isNext: next == placement.checkpoint.name.toUpperCase(),
-                  ),
-                ),
               SafeArea(
-                child: Stack(
-                  children: <Widget>[
-                    Positioned(
-                      left: sideInset,
-                      top: topInset,
-                      width: panelWidth,
-                      height: panelHeight,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.topLeft,
-                        child: SizedBox(
-                          width: panelWidth,
-                          child: FocusOraReferencePanel(
-                            key: const ValueKey<String>('focus-session-info-panel'),
-                            padding: const EdgeInsets.fromLTRB(13, 9, 13, 10),
-                            radius: 14,
-                            fill: const Color(0xB60A1425),
-                            borderColor: const Color(0x55D7C49B),
-                            blurSigma: 10,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                Row(
+                child: LayoutBuilder(
+                  builder: (context, safeConstraints) {
+                    final width = safeConstraints.maxWidth;
+                    final height = safeConstraints.maxHeight;
+                    final sideInset = math.max(18.0, width * .05).toDouble();
+                    final localRightInset = width < 900 ? 8.0 : sideInset;
+                    final contentWidth =
+                        (width - sideInset - localRightInset).toDouble();
+                    final localPanelScale =
+                        (height / 480.0).clamp(.84, 1.0).toDouble();
+                    final localLeftWidth =
+                        contentWidth * .54 * localPanelScale;
+                    final localLeftPanelHeight =
+                        (height * .62 + 10) * localPanelScale;
+                    final isTabletLayout = width >= 900;
+                    final detailFontSize = isTabletLayout ? 16.0 : 13.0;
+                    final controlFontSize = isTabletLayout ? 16.0 : 14.0;
+                    final logoRatio = (.17 -
+                            ((viewportSize.width - 640) / 640) * .055)
+                        .clamp(.115, .17)
+                        .toDouble();
+                    final logoWidth = viewportSize.width * logoRatio;
+                    final timerWidth = viewportSize.width * .23;
+                    final timerFontSize =
+                        (timerWidth * .44).clamp(50.0, 118.0).toDouble();
+
+                    return Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        sideInset,
+                        math.max(9.0, height * .022).toDouble(),
+                        localRightInset,
+                        math.max(10.0, height * .025).toDouble(),
+                      ),
+                      child: Stack(
+                        children: <Widget>[
+                          Positioned(
+                            left: 0,
+                            top: 0,
+                            width: localLeftWidth,
+                            height: localLeftPanelHeight,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.topLeft,
+                              child: SizedBox(
+                                key: const ValueKey<String>(
+                                  'focus-session-left-content',
+                                ),
+                                width: localLeftWidth,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
                                   children: <Widget>[
-                                    Image.asset(
-                                      'assets/branding/focusora-mark.webp',
-                                      width: 25,
-                                      height: 25,
+                                    _FocusOraHorizontalLockup(
+                                      overallWidth: logoWidth,
                                     ),
-                                    const SizedBox(width: 7),
-                                    const Text(
-                                      'FocusOra',
-                                      style: TextStyle(
-                                        color: Color(0xFFF5EDE0),
-                                        fontFamily: 'Inter',
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    const Spacer(),
+                                    SizedBox(height: isTabletLayout ? 9 : 5),
                                     Text(
-                                      'CLIMB ${journey.climbNumber}',
-                                      style: const TextStyle(
-                                        color: Color(0xFFDDD0B4),
-                                        fontFamily: 'monospace',
-                                        fontSize: 9,
-                                        letterSpacing: .7,
+                                      isBreak ? 'BREAK' : (isSummit ? 'SUMMIT' : 'FOCUS'),
+                                      key: const ValueKey<String>(
+                                        'focus-session-focus-label',
                                       ),
+                                      style: TextStyle(
+                                        color: const Color(0xFFE4C990),
+                                        fontFamily: 'monospace',
+                                        fontSize: isTabletLayout ? 16 : 13,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing:
+                                            isTabletLayout ? 4.6 : 3.4,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 1),
+                                    SizedBox(
+                                      key: const ValueKey<String>(
+                                        'focus-session-timer-layout',
+                                      ),
+                                      width: timerWidth,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          timerText,
+                                          key: const ValueKey<String>(
+                                            'focus-session-timer',
+                                          ),
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            color: const Color(0xFFF9F5E9),
+                                            fontFamily: 'Inter',
+                                            fontSize: timerFontSize,
+                                            fontWeight: FontWeight.w400,
+                                            height: .98,
+                                            letterSpacing: -3.2,
+                                            shadows: const <Shadow>[
+                                              Shadow(
+                                                color: Color(0x99E7D7AE),
+                                                blurRadius: 19,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(height: isTabletLayout ? 11 : 7),
+                                    _FocusProgressSegments(
+                                      width: viewportSize.width * .30,
+                                      focusProgress: focusProgress,
+                                      breakProgress: breakProgress,
+                                    ),
+                                    SizedBox(height: isTabletLayout ? 17 : 11),
+                                    _FocusDetailLine(
+                                      icon: Icons.access_time_rounded,
+                                      label: 'TODAY FOCUSED',
+                                      value: _formatHours(todayFocused),
+                                      fontSize: detailFontSize,
+                                    ),
+                                    SizedBox(height: isTabletLayout ? 9 : 6),
+                                    _FocusDetailLine(
+                                      icon: Icons.place_outlined,
+                                      label: 'CURRENT',
+                                      value: currentLandmark,
+                                      fontSize: detailFontSize,
+                                    ),
+                                    SizedBox(height: isTabletLayout ? 9 : 6),
+                                    _FocusDetailLine(
+                                      icon: Icons.terrain_rounded,
+                                      label: 'ALTITUDE',
+                                      value: '$altitudeMeters M',
+                                      fontSize: detailFontSize,
+                                    ),
+                                    SizedBox(height: isTabletLayout ? 9 : 6),
+                                    _FocusDetailLine(
+                                      icon: Icons.arrow_forward_rounded,
+                                      label: 'NEXT',
+                                      value: nextLandmark ?? '—',
+                                      fontSize: detailFontSize,
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  isSummit ? 'SUMMIT' : (isBreak ? 'BREAK' : 'FOCUS'),
-                                  key: const ValueKey<String>('focus-session-phase-label'),
-                                  style: const TextStyle(
-                                    color: Color(0xFFE2C78D),
-                                    fontFamily: 'monospace',
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 3,
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            top: 0,
+                            right: topActionSize + topActionGap,
+                            child: _SessionTopIconButton(
+                              key: const ValueKey<String>('focus-session-history-button'),
+                              icon: Icons.history_rounded,
+                              tooltip: 'Focus history',
+                              onPressed: () => context.go('/history'),
+                              size: topActionSize,
+                            ),
+                          ),
+                          Positioned(
+                            top: 0,
+                            right: 0,
+                            child: _SessionTopIconButton(
+                              key: const ValueKey<String>('focus-session-note-button'),
+                              icon: Icons.sticky_note_2_outlined,
+                              tooltip: 'Session note',
+                              onPressed: _showSessionNote,
+                              size: topActionSize,
+                            ),
+                          ),
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            height: 56,
+                            child: Row(
+                              key: const ValueKey<String>('focus-session-bottom-controls'),
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: <Widget>[
+                                for (var index = 0; index < actionSpecs.length; index++) ...<Widget>[
+                                  if (index > 0) SizedBox(width: isTabletLayout ? 13 : 9),
+                                  _SessionActionButton(
+                                    action: actionSpecs[index],
+                                    isTabletLayout: isTabletLayout,
+                                    enabled: !_busy,
                                   ),
-                                ),
-                                SizedBox(
-                                  key: const ValueKey<String>('focus-session-timer-layout'),
-                                  width: safeWidth * .31,
-                                  child: FocusOraDigitalTimer(
-                                    value: _formatTime(timerSeconds),
-                                    fontSize: timerSize,
-                                    label: isBreak ? 'Break timer' : 'Focus timer',
+                                ],
+                                SizedBox(width: isTabletLayout ? 22 : 14),
+                                Expanded(
+                                  child: Text(
+                                    'Neither the future nor the past weighs upon you, but always the present.',
+                                    key: const ValueKey<String>('focus-session-quote'),
+                                    textAlign: TextAlign.left,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: const Color(0xFFF0DFC0),
+                                      fontFamily: 'serif',
+                                      fontSize: isTabletLayout ? 16 : 12,
+                                      fontStyle: FontStyle.italic,
+                                      height: 1.3,
+                                      shadows: const <Shadow>[
+                                        Shadow(
+                                          color: Color(0x99000000),
+                                          blurRadius: 7,
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 7),
-                                _JourneyBars(
-                                  key: const ValueKey<String>('focus-session-progress-bars'),
-                                  focusBars: _focusBars(journey, now),
-                                  breakBars: _breakBars(journey, now),
-                                  label: isBreak ? 'BREAK' : 'FOCUS',
-                                ),
-                                const SizedBox(height: 8),
-                                _JourneyInfoLine(
-                                  key: const ValueKey<String>('focus-session-today-focused'),
-                                  icon: Icons.access_time_rounded,
-                                  label: 'TODAY FOCUSED',
-                                  value: _formatHours(todayFocused),
-                                  fontSize: detailSize,
-                                ),
-                                const SizedBox(height: 5),
-                                _JourneyInfoLine(
-                                  key: const ValueKey<String>('focus-session-current'),
-                                  icon: Icons.place_outlined,
-                                  label: 'CURRENT',
-                                  value: current,
-                                  fontSize: detailSize,
-                                ),
-                                const SizedBox(height: 5),
-                                _JourneyInfoLine(
-                                  key: const ValueKey<String>('focus-session-altitude'),
-                                  icon: Icons.terrain_rounded,
-                                  label: 'ALTITUDE',
-                                  value: '$altitude M',
-                                  fontSize: detailSize,
-                                ),
-                                const SizedBox(height: 5),
-                                _JourneyInfoLine(
-                                  key: const ValueKey<String>('focus-session-next'),
-                                  icon: Icons.arrow_forward_rounded,
-                                  label: 'NEXT',
-                                  value: next ?? '—',
-                                  fontSize: detailSize,
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: topInset,
-                      right: rightInset,
-                      child: Row(
-                        children: <Widget>[
-                          _TopIconButton(
-                            key: const ValueKey<String>('focus-session-history-button'),
-                            icon: Icons.history_rounded,
-                            tooltip: 'Focus history',
-                            onPressed: () => context.go('/history'),
-                          ),
-                          const SizedBox(width: 6),
-                          _TopIconButton(
-                            key: const ValueKey<String>('focus-session-note-button'),
-                            icon: Icons.sticky_note_2_outlined,
-                            tooltip: 'Session note',
-                            onPressed: _showSessionNote,
-                          ),
-                          const SizedBox(width: 6),
-                          _TopIconButton(
-                            key: const ValueKey<String>('focus-session-close-button'),
-                            icon: Icons.close_rounded,
-                            tooltip: 'End session',
-                            onPressed: _endSession,
-                          ),
+                          if (storageWarning != null ||
+                              journey.persistenceError != null ||
+                              ref.watch(focusSessionProvider).persistenceError != null)
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              top: localLeftPanelHeight + 4,
+                              child: Text(
+                                journey.persistenceError ??
+                                    ref.read(focusSessionProvider).persistenceError ??
+                                    storageWarning!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Color(0xFFFFD08A),
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
-                    ),
-                    Positioned(
-                      left: sideInset,
-                      right: rightInset,
-                      bottom: bottomInset,
-                      child: SizedBox(
-                        key: const ValueKey<String>('focus-session-actions'),
-                        height: controlsHeight,
-                        child: _buildActions(journey),
-                      ),
-                    ),
-                    if (storageWarning != null ||
-                        journey.persistenceError != null ||
-                        ref.watch(focusSessionProvider).persistenceError != null)
-                      Positioned(
-                        left: sideInset + panelWidth + 10,
-                        right: rightInset,
-                        top: topInset + 46,
-                        child: Text(
-                          journey.persistenceError ??
-                              ref.read(focusSessionProvider).persistenceError ??
-                              storageWarning!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFFFFD08A),
-                            fontSize: 10,
-                          ),
-                        ),
-                      ),
-                    const Positioned(
-                      right: 18,
-                      bottom: 9,
-                      child: Text(
-                        'RISE  •  FOCUS  •  ELEVATE',
-                        style: TextStyle(
-                          color: Color(0xAACFC6B6),
-                          fontFamily: 'monospace',
-                          fontSize: 8,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                    ),
-                  ],
+                    );
+                  },
                 ),
+              ),
+              Positioned.fromRect(
+                rect: valleyLabelRect,
+                child: FocusMountainRouteLabel(
+                  key: const ValueKey<String>('focus-session-valley-label'),
+                  title: 'THE VALLEY',
+                  altitude: '1180 M',
+                  isCurrent: progress < (checkpoints.isEmpty ? 1 : checkpoints.first.progress),
+                ),
+              ),
+              for (final placement in checkpointLabelPlacements)
+                Positioned.fromRect(
+                  rect: placement.rect,
+                  child: FocusMountainCheckpointNameLabel(
+                    key: ValueKey<String>(
+                      'focus-session-checkpoint-label-${placement.checkpointIndex}',
+                    ),
+                    name: placement.checkpoint.name,
+                    isCompleted: progress >= placement.checkpoint.progress,
+                    isNext: placement.checkpointIndex == nextCheckpointIndex,
+                  ),
+                ),
+              Positioned(
+                key: const ValueKey<String>('focus-session-moving-dot-position'),
+                left: routeGeometry.pointAtProgress(progress).dx - 5,
+                top: routeGeometry.pointAtProgress(progress).dy - 5,
+                child: const SizedBox(
+                  key: ValueKey<String>('focus-session-moving-dot'),
+                  width: 10,
+                  height: 10,
+                ),
+              ),
+              Positioned(
+                left: peakInDestination.dx - dotSize / 2,
+                top: peakInDestination.dy - dotSize / 2,
+                child: const _SummitPeakDot(),
+              ),
+              Positioned(
+                left: peakInDestination.dx + dotSize / 2,
+                top: peakInDestination.dy + dotSize / 2,
+                width: math.max(
+                  0.0,
+                  summitLabelLeft - (peakInDestination.dx + dotSize / 2),
+                ),
+                height: math.max(
+                  1.3,
+                  summitLabelTop + summitLabelHeight / 2 -
+                      (peakInDestination.dy + dotSize / 2),
+                ),
+                child: const CustomPaint(
+                  key: ValueKey<String>('focus-session-summit-connector'),
+                  painter: _SummitConnectorPainter(),
+                ),
+              ),
+              Positioned(
+                left: summitLabelLeft,
+                top: summitLabelTop,
+                width: summitLabelWidth,
+                height: summitLabelHeight,
+                child: const _SummitLabel(),
               ),
             ],
           );
@@ -861,280 +1263,7 @@ class _FocusMountainSessionPageState
     );
   }
 
-  List<double> _focusBars(FocusJourneyState journey, DateTime now) {
-    final count = journey.config.isStopwatch ? 4 : journey.config.rounds;
-    final bars = <double>[];
-    if (journey.config.isStopwatch) {
-      final elapsed = journey.focusSecondsAt(now);
-      const segment = FocusJourneyEngine.stopwatchCheckpointSeconds;
-      for (var index = 0; index < count; index++) {
-        bars.add(
-          ((elapsed - index * segment) / segment).clamp(0.0, 1.0).toDouble(),
-        );
-      }
-      return bars;
-    }
-    final isFocus = journey.phase == FocusJourneyPhase.focusRunning ||
-        journey.phase == FocusJourneyPhase.focusPaused;
-    final active = isFocus
-        ? (journey.phaseElapsedAt(now) / journey.config.focusSeconds)
-            .clamp(0.0, 1.0)
-            .toDouble()
-        : 0.0;
-    for (var index = 0; index < count; index++) {
-      if (index < journey.completedFocusBlocks) {
-        bars.add(1);
-      } else if (index == journey.completedFocusBlocks && isFocus) {
-        bars.add(active);
-      } else {
-        bars.add(0);
-      }
-    }
-    return bars;
-  }
-
-  List<double> _breakBars(FocusJourneyState journey, DateTime now) {
-    final bars = <double>[];
-    for (final status in journey.breakStatuses) {
-      if (status == FocusJourneyBarState.completed ||
-          status == FocusJourneyBarState.skipped) {
-        bars.add(1);
-      } else if (status == FocusJourneyBarState.active &&
-          (journey.phase == FocusJourneyPhase.breakRunning ||
-              journey.phase == FocusJourneyPhase.breakPaused)) {
-        // Stopwatch breaks have no fixed target duration. Their small bar
-        // stays empty until the user explicitly resumes focus.
-        bars.add(
-          journey.config.isStopwatch
-              ? 0
-              : (journey.phaseElapsedAt(now) /
-                      math.max(1, journey.currentBreakDurationSeconds))
-                  .clamp(0.0, 1.0)
-                  .toDouble(),
-        );
-      } else {
-        bars.add(0);
-      }
-    }
-    return bars;
-  }
-
-  Widget _buildActions(FocusJourneyState journey) {
-    final actions = <Widget>[];
-    switch (journey.phase) {
-      case FocusJourneyPhase.focusRunning:
-        actions.add(_action(
-          key: const ValueKey<String>('focus-session-pause'),
-          label: 'Pause',
-          icon: Icons.pause_rounded,
-          primary: true,
-          onPressed: _busy ? null : _pausePhase,
-        ));
-        if (journey.config.isStopwatch) {
-          actions.add(_action(
-            key: const ValueKey<String>('focus-session-start-break'),
-            label: 'Start Break',
-            icon: Icons.coffee_rounded,
-            onPressed: _busy ? null : _startStopwatchBreak,
-          ));
-        }
-        actions.add(_endButton());
-        break;
-      case FocusJourneyPhase.focusPaused:
-        actions.add(_action(
-          key: const ValueKey<String>('focus-session-resume'),
-          label: 'Resume',
-          icon: Icons.play_arrow_rounded,
-          primary: true,
-          onPressed: _busy ? null : _resumePhase,
-        ));
-        if (journey.config.isStopwatch) {
-          actions.add(_action(
-            key: const ValueKey<String>('focus-session-start-break'),
-            label: 'Start Break',
-            icon: Icons.coffee_rounded,
-            onPressed: _busy ? null : _startStopwatchBreak,
-          ));
-        }
-        actions.add(_endButton());
-        break;
-      case FocusJourneyPhase.focusReady:
-        actions.add(_action(
-          key: const ValueKey<String>('focus-session-start-focus'),
-          label: 'Start Focus',
-          icon: Icons.play_arrow_rounded,
-          primary: true,
-          onPressed: _busy ? null : _startReadyPhase,
-        ));
-        if (journey.sessionStartedAtUtc != null) actions.add(_endButton());
-        break;
-      case FocusJourneyPhase.breakReady:
-        actions.add(_action(
-          key: const ValueKey<String>('focus-session-start-break'),
-          label: journey.isSummitBreak ? 'Start Long Break' : 'Start Break',
-          icon: Icons.play_arrow_rounded,
-          primary: true,
-          onPressed: _busy ? null : _startReadyPhase,
-        ));
-        if (!journey.isSummitBreak && journey.config.canSkipRegularBreak) {
-          actions.add(_action(
-            key: const ValueKey<String>('focus-session-skip-break'),
-            label: 'Skip',
-            icon: Icons.fast_forward_rounded,
-            onPressed: _busy ? null : _skipBreak,
-          ));
-        }
-        actions.add(_endButton());
-        break;
-      case FocusJourneyPhase.breakRunning:
-        actions.add(_action(
-          key: const ValueKey<String>('focus-session-pause'),
-          label: 'Pause',
-          icon: Icons.pause_rounded,
-          primary: true,
-          onPressed: _busy ? null : _pausePhase,
-        ));
-        if (journey.config.isStopwatch && !journey.isSummitBreak) {
-          actions.add(_action(
-            key: const ValueKey<String>('focus-session-resume-focus'),
-            label: 'Resume Focus',
-            icon: Icons.play_arrow_rounded,
-            onPressed: _busy ? null : () => _resumePhase(resumeFocus: true),
-          ));
-        }
-        actions.add(_endButton());
-        break;
-      case FocusJourneyPhase.breakPaused:
-        actions.add(_action(
-          key: const ValueKey<String>('focus-session-resume'),
-          label: 'Resume',
-          icon: Icons.play_arrow_rounded,
-          primary: true,
-          onPressed: _busy ? null : _resumePhase,
-        ));
-        if (journey.config.isStopwatch && !journey.isSummitBreak) {
-          actions.add(_action(
-            key: const ValueKey<String>('focus-session-resume-focus'),
-            label: 'Resume Focus',
-            icon: Icons.play_arrow_rounded,
-            onPressed: _busy ? null : () => _resumePhase(resumeFocus: true),
-          ));
-        }
-        actions.add(_endButton());
-        break;
-      case FocusJourneyPhase.summitReady:
-        if (_summitBreakAvailable(journey)) {
-          actions.add(_action(
-            key: const ValueKey<String>('focus-session-start-summit-break'),
-            label: 'Start ${journey.config.summitBreakMinutes}m Break',
-            icon: Icons.coffee_rounded,
-            onPressed: _busy ? null : _startReadyPhase,
-          ));
-        }
-        actions.add(_action(
-          key: const ValueKey<String>('focus-session-repeat'),
-          label: 'Repeat',
-          icon: Icons.replay_rounded,
-          onPressed: _busy ? null : _repeat,
-        ));
-        actions.add(_action(
-          key: const ValueKey<String>('focus-session-done'),
-          label: 'Done',
-          icon: Icons.check_rounded,
-          primary: true,
-          onPressed: _busy ? null : _done,
-        ));
-        break;
-      case FocusJourneyPhase.ended:
-        actions.add(_action(
-          key: const ValueKey<String>('focus-session-repeat'),
-          label: 'Repeat',
-          icon: Icons.replay_rounded,
-          onPressed: _busy ? null : _repeat,
-        ));
-        actions.add(_action(
-          key: const ValueKey<String>('focus-session-done'),
-          label: 'Done',
-          icon: Icons.check_rounded,
-          primary: true,
-          onPressed: _busy ? null : _done,
-        ));
-        break;
-    }
-    if (actions.isEmpty) return const SizedBox.shrink();
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        for (var index = 0; index < actions.length; index++) ...<Widget>[
-          if (index > 0) const SizedBox(width: 8),
-          Expanded(child: actions[index]),
-        ],
-      ],
-    );
-  }
-
-  Widget _endButton() => _action(
-        key: const ValueKey<String>('focus-session-end'),
-        label: 'End Session',
-        icon: Icons.stop_rounded,
-        danger: true,
-        onPressed: _busy ? null : _endSession,
-      );
-
-  Widget _action({
-    required Key key,
-    required String label,
-    required IconData icon,
-    required VoidCallback? onPressed,
-    bool primary = false,
-    bool danger = false,
-  }) {
-    final foreground = danger
-        ? const Color(0xFFF0B9BE)
-        : const Color(0xFFF5F0E7);
-    final background = primary
-        ? const Color(0xFF7B56C9)
-        : danger
-            ? const Color(0x883E1E2E)
-            : const Color(0xA71B2737);
-    return SizedBox(
-      height: 52,
-      child: FilledButton.icon(
-        key: key,
-        onPressed: onPressed,
-        icon: Icon(icon, size: 19),
-        label: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            maxLines: 1,
-            style: const TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        style: FilledButton.styleFrom(
-          foregroundColor: foreground,
-          backgroundColor: background,
-          disabledBackgroundColor: background.withAlpha(90),
-          disabledForegroundColor: foreground.withAlpha(120),
-          padding: const EdgeInsets.symmetric(horizontal: 9),
-          shape: const StadiumBorder(),
-          side: BorderSide(
-            color: danger
-                ? const Color(0x88D78C98)
-                : primary
-                    ? const Color(0xAAC9A8FF)
-                    : const Color(0x88C7B994),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _syncLegacyTransition(
+  Future<void> _syncLegacySessionTransition(
     FocusSessionState previous,
     FocusSessionState next,
   ) async {
@@ -1163,173 +1292,110 @@ class _FocusMountainSessionPageState
   }
 }
 
-class _JourneyInfoLine extends StatelessWidget {
-  const _JourneyInfoLine({
-    super.key,
+class _SessionAction {
+  const _SessionAction({
+    required this.key,
+    required this.label,
     required this.icon,
-    required this.label,
-    required this.value,
-    required this.fontSize,
+    required this.onPressed,
+    this.danger = false,
   });
 
+  final Key key;
+  final String label;
   final IconData icon;
-  final String label;
-  final String value;
-  final double fontSize;
-
-  @override
-  Widget build(BuildContext context) => Row(
-        children: <Widget>[
-          Icon(icon, size: fontSize + 1, color: const Color(0xFFE3C98F)),
-          const SizedBox(width: 7),
-          Text(
-            '$label:',
-            style: TextStyle(
-              color: const Color(0xFFD4D9E2),
-              fontFamily: 'monospace',
-              fontSize: fontSize,
-              letterSpacing: .3,
-            ),
-          ),
-          const SizedBox(width: 7),
-          Expanded(
-            child: Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: const Color(0xFFF5F0E7),
-                fontFamily: 'monospace',
-                fontSize: fontSize,
-                fontWeight: FontWeight.w700,
-                letterSpacing: .25,
-              ),
-            ),
-          ),
-        ],
-      );
+  final VoidCallback onPressed;
+  final bool danger;
 }
 
-class _JourneyBars extends StatelessWidget {
-  const _JourneyBars({
-    super.key,
-    required this.focusBars,
-    required this.breakBars,
-    required this.label,
+class _SessionActionButton extends StatelessWidget {
+  const _SessionActionButton({
+    required this.action,
+    required this.isTabletLayout,
+    required this.enabled,
   });
 
-  final List<double> focusBars;
-  final List<double> breakBars;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Text(
-                label,
-                style: const TextStyle(
-                  color: Color(0xFFE5D2A3),
-                  fontFamily: 'monospace',
-                  fontSize: 8,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
-                ),
-              ),
-              const Spacer(),
-              const Text(
-                'FOCUS  •  BREAK',
-                style: TextStyle(
-                  color: Color(0xFFB9C2D0),
-                  fontFamily: 'monospace',
-                  fontSize: 7,
-                  letterSpacing: .6,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: <Widget>[
-              for (var index = 0; index < focusBars.length; index++) ...<Widget>[
-                if (index > 0) const SizedBox(width: 4),
-                Expanded(
-                  child: _JourneySegmentBar(
-                    key: ValueKey<String>('focus-session-focus-bar-$index'),
-                    value: focusBars[index],
-                    height: 6,
-                    isFocus: true,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          if (breakBars.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 4),
-            Row(
-              children: <Widget>[
-                for (var index = 0; index < breakBars.length; index++) ...<Widget>[
-                  if (index > 0) const SizedBox(width: 4),
-                  Expanded(
-                    child: _JourneySegmentBar(
-                      key: ValueKey<String>('focus-session-break-bar-$index'),
-                      value: breakBars[index],
-                      height: 3,
-                      isFocus: false,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ],
-      );
-}
-
-class _JourneySegmentBar extends StatelessWidget {
-  const _JourneySegmentBar({
-    super.key,
-    required this.value,
-    required this.height,
-    required this.isFocus,
-  });
-
-  final double value;
-  final double height;
-  final bool isFocus;
+  final _SessionAction action;
+  final bool isTabletLayout;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
-    final amount = value.clamp(0.0, 1.0).toDouble();
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(99),
-      child: SizedBox(
-        height: height,
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            ColoredBox(
-              color: isFocus
-                  ? const Color(0x485B6878)
-                  : const Color(0x3C93A7BC),
-            ),
-            FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: amount,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: isFocus
-                      ? const Color(0xFFE5C989)
-                      : const Color(0xFF9DBAD2),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-            ),
-          ],
+    final foreground = action.danger
+        ? const Color(0xFFE7B9BC)
+        : const Color(0xFFF7F1E3);
+    final side = action.danger
+        ? const Color(0xB9BD858B)
+        : const Color(0xD9E7D9BD);
+    final background = action.danger
+        ? const Color(0x44311B28)
+        : const Color(0x33131D2D);
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.all(Radius.circular(32)),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: action.danger
+                ? const Color(0x55B67D8A)
+                : const Color(0x55DCCBA6),
+            blurRadius: 14,
+            spreadRadius: 0,
+          ),
+        ],
+      ),
+      child: OutlinedButton.icon(
+        key: action.key,
+        onPressed: enabled ? action.onPressed : null,
+        icon: Icon(action.icon, size: isTabletLayout ? 20 : 17),
+        label: Text(action.label),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: foreground,
+          backgroundColor: background,
+          disabledForegroundColor: foreground.withAlpha(110),
+          side: BorderSide(color: side),
+          minimumSize: Size(0, isTabletLayout ? 52 : 46),
+          padding: EdgeInsets.symmetric(
+            horizontal: isTabletLayout ? 21 : 15,
+          ),
+          textStyle: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: isTabletLayout ? 16 : 14,
+            fontWeight: FontWeight.w600,
+          ),
+          shape: const StadiumBorder(),
         ),
       ),
+    );
+  }
+}
+
+class _SessionTopIconButton extends StatelessWidget {
+  const _SessionTopIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    required this.size,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        foregroundColor: const Color(0xFFF4EAD5),
+        backgroundColor: const Color(0x66071120),
+        minimumSize: Size(size, size),
+        maximumSize: Size(size, size),
+        padding: EdgeInsets.zero,
+      ),
+      icon: Icon(icon, size: 21),
     );
   }
 }
@@ -1390,30 +1456,396 @@ class _FocusMountainSessionNoteDialogState
     );
   }
 }
+/// Builds the horizontal lockup from the original transparent PNG.
+/// Source pixels remain unchanged; each crop contains the complete visible
+/// artwork with transparent margins so no glyph is cut off.
+class _FocusOraHorizontalLockup extends StatelessWidget {
+  const _FocusOraHorizontalLockup({required this.overallWidth});
 
-class _TopIconButton extends StatelessWidget {
-  const _TopIconButton({
+  final double overallWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final gap = (overallWidth * .035).clamp(7.0, 12.0).toDouble();
+    final wordmarkWidth = (overallWidth - gap) / 1.24;
+    final symbolWidth = wordmarkWidth * .24;
+
+    return SizedBox(
+      key: const ValueKey<String>('focus-session-logo-lockup'),
+      width: overallWidth,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          _LogoImageCrop(
+            key: const ValueKey<String>('focus-session-logo-symbol'),
+            width: symbolWidth,
+            crop: const Rect.fromLTRB(.20, .02, .80, .60),
+          ),
+          SizedBox(width: gap),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              _LogoImageCrop(
+                key: const ValueKey<String>('focus-session-logo-wordmark'),
+                width: wordmarkWidth,
+                crop: const Rect.fromLTRB(.02, .64, .98, .88),
+              ),
+              const SizedBox(height: 2),
+              _LogoImageCrop(
+                key: const ValueKey<String>('focus-session-logo-tagline'),
+                width: wordmarkWidth * .98,
+                crop: const Rect.fromLTRB(.14, .905, .86, .985),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LogoImageCrop extends StatelessWidget {
+  const _LogoImageCrop({
     super.key,
+    required this.width,
+    required this.crop,
+  });
+
+  final double width;
+  final Rect crop;
+
+  @override
+  Widget build(BuildContext context) {
+    const sourceWidth = 1026.0;
+    const sourceHeight = 864.0;
+    final fullImageWidth = width / crop.width;
+    final fullImageHeight = fullImageWidth * sourceHeight / sourceWidth;
+    final cropHeight = fullImageHeight * crop.height;
+
+    return ClipRect(
+      child: SizedBox(
+        width: width,
+        height: cropHeight,
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: <Widget>[
+            Positioned(
+              left: -fullImageWidth * crop.left,
+              top: -fullImageHeight * crop.top,
+              width: fullImageWidth,
+              height: fullImageHeight,
+              child: Image.asset(
+                'assets/branding/focusora-logo.png',
+                fit: BoxFit.fill,
+                filterQuality: FilterQuality.high,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FocusProgressSegments extends StatelessWidget {
+  const _FocusProgressSegments({
+    required this.width,
+    required this.focusProgress,
+    required this.breakProgress,
+  });
+
+  final double width;
+  final List<double> focusProgress;
+  final List<double> breakProgress;
+
+  @override
+  Widget build(BuildContext context) {
+    final children = <Widget>[];
+    for (var index = 0; index < focusProgress.length; index++) {
+      if (index > 0 && index - 1 < breakProgress.length) {
+        children.add(
+          Expanded(
+            flex: 2,
+            child: _BreakSegment(
+              key: ValueKey<String>('focus-session-progress-break-@@{index - 1}'),
+              progress: breakProgress[index - 1],
+            ),
+          ),
+        );
+      }
+      children.add(
+        Expanded(
+          flex: 10,
+          child: _FocusSegment(
+            key: ValueKey<String>('focus-session-progress-focus-@@{index}'),
+            progress: focusProgress[index],
+          ),
+        ),
+      );
+    }
+    for (var index = focusProgress.length - 1;
+        index < breakProgress.length;
+        index++) {
+      if (index >= 0) {
+        children.add(
+          Expanded(
+            flex: 2,
+            child: _BreakSegment(
+              key: ValueKey<String>('focus-session-progress-break-@@{index}'),
+              progress: breakProgress[index],
+            ),
+          ),
+        );
+      }
+    }
+    return SizedBox(
+      key: const ValueKey<String>('focus-session-progress-bar'),
+      width: width,
+      height: 8,
+      child: Row(
+        key: const ValueKey<String>('focus-session-progress-row'),
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: children,
+      ),
+    );
+  }
+}
+
+class _FocusSegment extends StatelessWidget {
+  const _FocusSegment({super.key, required this.progress});
+
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 7,
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      decoration: BoxDecoration(
+        color: const Color(0x805D6877),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: FractionallySizedBox(
+          widthFactor: progress,
+          child: Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFFE4C17D),
+              borderRadius: BorderRadius.circular(5),
+              boxShadow: const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x668D7445),
+                  blurRadius: 7,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BreakSegment extends StatelessWidget {
+  const _BreakSegment({super.key, required this.progress});
+
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 5,
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xA0A7ADBA),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: FractionallySizedBox(
+          widthFactor: progress.clamp(0.0, 1.0).toDouble(),
+          child: Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFFD7BC83),
+              borderRadius: BorderRadius.circular(5),
+              boxShadow: const <BoxShadow>[
+                BoxShadow(color: Color(0x66907A4F), blurRadius: 5),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FocusDetailLine extends StatelessWidget {
+  const _FocusDetailLine({
     required this.icon,
-    required this.tooltip,
-    required this.onPressed,
+    required this.label,
+    required this.value,
+    required this.fontSize,
   });
 
   final IconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
+  final String label;
+  final String value;
+  final double fontSize;
 
   @override
-  Widget build(BuildContext context) => IconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        style: IconButton.styleFrom(
-          foregroundColor: const Color(0xFFF4EBDD),
-          backgroundColor: const Color(0x66414B5C),
-          minimumSize: const Size(40, 40),
-          maximumSize: const Size(40, 40),
-          padding: EdgeInsets.zero,
+  Widget build(BuildContext context) {
+    final textStyle = TextStyle(
+      color: const Color(0xFFE3E4E8),
+      fontFamily: 'monospace',
+      fontSize: fontSize,
+      fontWeight: FontWeight.w500,
+      letterSpacing: 1.0,
+      height: 1.2,
+    );
+
+    return Row(
+      key: ValueKey<String>('focus-session-info-$label'),
+      children: <Widget>[
+        Icon(
+          icon,
+          color: const Color(0xFFD7BC83),
+          size: fontSize + 2,
         ),
-        icon: Icon(icon, size: 21),
-      );
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: <InlineSpan>[
+                TextSpan(
+                  text: '$label: ',
+                  style: textStyle.copyWith(
+                    color: const Color(0xFFCCD0D8),
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                TextSpan(
+                  text: value,
+                  style: textStyle.copyWith(
+                    color: const Color(0xFFF8F5ED),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SummitPeakDot extends StatelessWidget {
+  const _SummitPeakDot();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey<String>('focus-session-summit-peak-dot'),
+      width: 10,
+      height: 10,
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFE7B2),
+        shape: BoxShape.circle,
+        border: Border.all(color: const Color(0xFFFFF8E8), width: 1.2),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: Color(0xCCF4C879),
+            blurRadius: 10,
+            spreadRadius: 2,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummitConnectorPainter extends CustomPainter {
+  const _SummitConnectorPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xD5E8D5B0)
+      ..strokeWidth = 1.3
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, .3);
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, size.height);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SummitConnectorPainter oldDelegate) => false;
+}
+
+class _SummitLabel extends StatelessWidget {
+  const _SummitLabel();
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(7),
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+        child: Container(
+          key: const ValueKey<String>('focus-session-summit-label'),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+          decoration: BoxDecoration(
+            color: const Color(0x88414B5C),
+            borderRadius: BorderRadius.circular(7),
+            border: Border.all(color: const Color(0x8899A8BD)),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                color: Color(0x55000000),
+                blurRadius: 9,
+              ),
+            ],
+          ),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                'THE SUMMIT',
+                maxLines: 1,
+                style: TextStyle(
+                  color: Color(0xFFF3EADB),
+                  fontFamily: 'monospace',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: .25,
+                  height: 1.05,
+                ),
+              ),
+              SizedBox(height: 2),
+              Text(
+                '3400 M',
+                maxLines: 1,
+                style: TextStyle(
+                  color: Color(0xFFE0DFDA),
+                  fontFamily: 'monospace',
+                  fontSize: 12,
+                  letterSpacing: .25,
+                  height: 1.05,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
