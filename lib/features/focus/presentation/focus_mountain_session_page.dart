@@ -360,7 +360,7 @@ class _FocusMountainSessionPageState
     final hours = minutes ~/ 60;
     final remainingMinutes = minutes % 60;
     return hours > 0
-        ? '$hoursH $remainingMinutesM'
+        ? '$hours' + 'H ' + '$remainingMinutes' + 'M'
         : '$minutes MINUTES';
   }
 
@@ -723,7 +723,7 @@ class _FocusMountainSessionPageState
                                   key: const ValueKey<String>('focus-session-altitude'),
                                   icon: Icons.terrain_rounded,
                                   label: 'ALTITUDE',
-                                  value: '${altitude} M',
+                                  value: '$altitude M',
                                   fontSize: detailSize,
                                 ),
                                 const SizedBox(height: 5),
