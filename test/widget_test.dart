@@ -452,10 +452,11 @@ void main() {
     expect(find.byKey(const ValueKey<String>('active-focus-mode-pill')), findsOneWidget);
     expect(find.byType(FocusSessionWallpaper), findsOneWidget);
     expect(
-      tester.widget<Text>(
-        find.byKey(const ValueKey<String>('active-focus-mode-label')),
-      ).data,
-      'Deep Focus',
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('active-focus-mode-pill')),
+        matching: find.text('Deep Focus'),
+      ),
+      findsOneWidget,
     );
     expect(tester.takeException(), isNull);
   });
