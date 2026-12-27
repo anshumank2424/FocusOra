@@ -287,11 +287,26 @@ void main() {
         expect(checkpointLabelRects[index].overlaps(checkpointLabelRects[other]), isFalse);
       }
     }
+    final routePainterForValley = tester.widget<CustomPaint>(
+      find.byKey(const ValueKey<String>('focus-preview-route-painter')),
+    ).painter! as FocusMountainRoutePainter;
+    final panelReservation = routePainterForValley.blockedRects.firstWhere(
+      (rect) =>
+          rect.width > size.width * .4 &&
+          rect.height > size.height * .5 &&
+          rect.left < size.width * .2,
+    );
+    final bottomReservation = routePainterForValley.blockedRects.firstWhere(
+      (rect) =>
+          rect.width > size.width * .8 &&
+          rect.height < size.height * .2 &&
+          rect.top > size.height * .6,
+    );
     final routeGeometryForValley = FocusMountainRouteGeometry(size);
     final visibleValleyAnchor = routeGeometryForValley.points.firstWhere(
       (point) =>
-          point.dy - valleyLabelRect.height / 2 > leftPanelRect.bottom + 1 &&
-          point.dy + valleyLabelRect.height / 2 < bottomControlsRect.top - 1,
+          point.dy - valleyLabelRect.height / 2 > panelReservation.bottom + 1 &&
+          point.dy + valleyLabelRect.height / 2 < bottomReservation.top - 1,
     );
     expect(valleyLabelRect.center.dy, closeTo(visibleValleyAnchor.dy, 1.0));
 
