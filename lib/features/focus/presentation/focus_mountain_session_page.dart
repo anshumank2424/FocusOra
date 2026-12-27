@@ -10,7 +10,6 @@ import 'package:go_router/go_router.dart';
 import '../application/focus_journey_controller.dart';
 import '../application/focus_journey_engine.dart';
 import '../application/focus_session_controller.dart';
-import '../application/focus_session_state.dart';
 import '../application/focus_session_notification_service.dart';
 import '../domain/focus_journey_models.dart';
 import '../domain/focus_session_models.dart';
