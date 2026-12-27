@@ -27,12 +27,31 @@ class FocusJourneyConfig {
     required this.rounds,
   });
 
-  factory FocusJourneyConfig.pomodoro() => const FocusJourneyConfig._(
-        mode: FocusJourneyMode.pomodoro,
-        focusMinutes: 25,
-        breakMinutes: 5,
-        rounds: 4,
+  factory FocusJourneyConfig.pomodoro({
+    int focusMinutes = 25,
+    int breakMinutes = 5,
+  }) {
+    if (focusMinutes < 1 || focusMinutes > 180) {
+      throw ArgumentError.value(
+        focusMinutes,
+        'focusMinutes',
+        'Must be between 1 and 180.',
       );
+    }
+    if (breakMinutes < 0 || breakMinutes > 60) {
+      throw ArgumentError.value(
+        breakMinutes,
+        'breakMinutes',
+        'Must be between 0 and 60.',
+      );
+    }
+    return FocusJourneyConfig._(
+      mode: FocusJourneyMode.pomodoro,
+      focusMinutes: focusMinutes,
+      breakMinutes: breakMinutes,
+      rounds: 4,
+    );
+  }
 
   factory FocusJourneyConfig.deepFocus({int rounds = 1}) {
     if (rounds < 1 || rounds > 4) {
@@ -89,7 +108,10 @@ class FocusJourneyConfig {
     final breakMinutes = json['breakMinutes'] as int;
     final rounds = json['rounds'] as int;
     return switch (mode) {
-      FocusJourneyMode.pomodoro => FocusJourneyConfig.pomodoro(),
+      FocusJourneyMode.pomodoro => FocusJourneyConfig.pomodoro(
+          focusMinutes: focusMinutes,
+          breakMinutes: breakMinutes,
+        ),
       FocusJourneyMode.deepFocus =>
         FocusJourneyConfig.deepFocus(rounds: rounds),
       FocusJourneyMode.custom => FocusJourneyConfig.custom(

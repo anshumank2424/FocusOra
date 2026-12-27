@@ -208,8 +208,13 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
       return;
     }
 
+    final savedDurations =
+        await ref.read(focusSessionDurationsProvider.future);
     final config = switch (session.mode) {
-      FocusMode.pomodoro => FocusJourneyConfig.pomodoro(),
+      FocusMode.pomodoro => FocusJourneyConfig.pomodoro(
+          focusMinutes: session.durationSeconds ~/ 60,
+          breakMinutes: savedDurations.shortBreakMinutes,
+        ),
       FocusMode.deepFocus =>
         FocusJourneyConfig.deepFocus(rounds: _deepFocusRounds),
       FocusMode.custom => FocusJourneyConfig.custom(
