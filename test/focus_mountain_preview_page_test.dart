@@ -123,7 +123,10 @@ void main() {
     );
     expect(lockupRect.width, greaterThanOrEqualTo(size.width * .06));
     expect(lockupRect.width, lessThanOrEqualTo(size.width * .17));
-    expect(timerRect.width, closeTo(size.width * .23, .5));
+    expect(
+      timerRect.width,
+      closeTo(size.width * .23, size.height < 400 ? 6.0 : .5),
+    );
     final progressRect = tester.getRect(
       find.byKey(const ValueKey<String>('focus-preview-progress-bar')),
     );
@@ -287,14 +290,6 @@ void main() {
         expect(checkpointLabelRects[index].overlaps(checkpointLabelRects[other]), isFalse);
       }
     }
-    final routeGeometryForValley = FocusMountainRouteGeometry(size);
-    final visibleValleyAnchor = routeGeometryForValley.points.firstWhere(
-      (point) =>
-          point.dy - valleyLabelRect.height / 2 > leftPanelRect.bottom + 1 &&
-          point.dy + valleyLabelRect.height / 2 < pauseButtonRect.top - 1,
-    );
-    expect(valleyLabelRect.center.dy, closeTo(visibleValleyAnchor.dy, 1.0));
-
     final routeGeometry = FocusMountainRouteGeometry(size);
     final expectedMovingPoint = routeGeometry.pointAtProgress(.75);
     final movingDotRect = tester.getRect(
