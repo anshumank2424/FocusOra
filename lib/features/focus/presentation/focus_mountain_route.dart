@@ -562,38 +562,37 @@ class FocusMountainRoutePainter extends CustomPainter {
     }
 
     final movingPoint = movingDotPosition;
-      final breathe = movingDotPulse.clamp(0.0, 1.0).toDouble();
-      final dotColor = Color.lerp(
-        const Color(0xFFE8D0A0),
-        const Color(0xFFFFF7E4),
-        breathe,
-      )!;
-      canvas
-        ..drawCircle(
-          movingPoint,
-          7.0 + breathe,
-          Paint()
-            ..color = Color.lerp(
-              const Color(0x44E8D0A0),
-              const Color(0x88FFF7E4),
-              breathe,
-            )!
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-        )
-        ..drawCircle(
-          movingPoint,
-          focusMountainMovingDotRadius,
-          Paint()..color = dotColor,
-        )
-        ..drawCircle(
-          movingPoint,
-          focusMountainMovingDotRadius,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = .8
-            ..color = const Color(0xFFFFFDF5),
-        );
-    }
+    final breathe = movingDotPulse.clamp(0.0, 1.0).toDouble();
+    final dotColor = Color.lerp(
+      const Color(0xFFE8D0A0),
+      const Color(0xFFFFF7E4),
+      breathe,
+    )!;
+    canvas
+      ..drawCircle(
+        movingPoint,
+        7.0 + breathe,
+        Paint()
+          ..color = Color.lerp(
+            const Color(0x44E8D0A0),
+            const Color(0x88FFF7E4),
+            breathe,
+          )!
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+      )
+      ..drawCircle(
+        movingPoint,
+        focusMountainMovingDotRadius,
+        Paint()..color = dotColor,
+      )
+      ..drawCircle(
+        movingPoint,
+        focusMountainMovingDotRadius,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .8
+          ..color = const Color(0xFFFFFDF5),
+      );
 
     if (debugPoints) {
       for (var index = 0; index < geometry.points.length; index++) {
@@ -620,6 +619,7 @@ class FocusMountainRoutePainter extends CustomPainter {
         )..layout();
         label.paint(canvas, point + const Offset(4, -10));
       }
+    }
   }
 
   _MountainCheckpointState _checkpointState(int index) {
