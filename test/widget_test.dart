@@ -165,6 +165,10 @@ void main() {
       find.byKey(const ValueKey<String>('focus-mode-option-deepFocus')),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Deep Focus rounds'), findsOneWidget);
+    await _chooseSetupDropdown(tester, 'deep-focus-round-count', '2');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
     expect(find.text('Deep Focus'), findsOneWidget);
     expect(find.text('50 min'), findsOneWidget);
 
@@ -444,10 +448,15 @@ void main() {
     await tester.tap(deepFocus);
     await tester.pumpAndSettle();
     expect(find.text('READY TO FOCUS'), findsOneWidget);
-    expect(find.text('Deep Focus'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('active-focus-countdown')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('active-focus-mode-pill')), findsOneWidget);
     expect(find.byType(FocusSessionWallpaper), findsOneWidget);
+    expect(
+      tester.widget<Text>(
+        find.byKey(const ValueKey<String>('active-focus-mode-label')),
+      ).data,
+      'Deep Focus',
+    );
     expect(tester.takeException(), isNull);
   });
 
