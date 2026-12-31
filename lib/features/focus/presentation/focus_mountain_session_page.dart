@@ -1280,7 +1280,13 @@ class _FocusMountainSessionPageState
     final controller = ref.read(focusJourneyProvider.notifier);
     if (!previous.isComplete && next.isComplete) {
       await controller.refresh();
-      if (ref.read(focusJourneyProvider).isRunning) {
+      final journey = ref.read(focusJourneyProvider);
+      // The journey deadline is authoritative for timed phases. A legacy
+      // countdown can complete earlier because of a stale/mismatched mirror;
+      // that natural expiry must only refresh the journey, not end it.
+      final endedEarly = !next.mode.isCountdown ||
+          next.elapsedSeconds < next.durationSeconds;
+      if (endedEarly && journey.isRunning) {
         await controller.endSession();
       }
       return;
