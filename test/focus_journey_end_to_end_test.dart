@@ -244,6 +244,7 @@ void main() {
       );
       expect(container.read(focusJourneyProvider).isRunning, isFalse);
       expect(tester.takeException(), isNull);
+      await _cleanupJourneyTest(tester, container);
     },
   );
 
@@ -290,6 +291,7 @@ void main() {
       );
       expect(container.read(focusSessionProvider).mode, FocusMode.shortBreak);
       expect(tester.takeException(), isNull);
+      await _cleanupJourneyTest(tester, container);
     },
   );
 }
