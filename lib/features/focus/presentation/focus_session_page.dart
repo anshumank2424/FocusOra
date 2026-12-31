@@ -518,6 +518,10 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
       return;
     }
 
+    // Deep Focus is deliberately fixed at 50 minutes. Its round count is
+    // selected during setup; the duration pill is not an editable picker.
+    if (session.mode != FocusMode.pomodoro) return;
+
     const presets = <int>[15, 20, 25, 30, 45, 50, 60, 90];
     final selected = await showModalBottomSheet<int>(
       context: context,
@@ -603,12 +607,16 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     );
 
     if (!mounted || selected == null) return;
-    final minutes = selected == -1
-        ? await _showCustomDurationDialog(session.durationSeconds ~/ 60)
-        : selected;
-    if (!mounted || minutes == null) return;
-    _customFocusMinutes = minutes;
-    await ref.read(focusSessionProvider.notifier).setCustomDuration(minutes);
+    if (selected == -1) {
+      final minutes =
+          await _showCustomDurationDialog(session.durationSeconds ~/ 60);
+      if (!mounted || minutes == null) return;
+      _customFocusMinutes = minutes;
+      await ref.read(focusSessionProvider.notifier).setCustomDuration(minutes);
+      return;
+    }
+
+    await ref.read(focusSessionProvider.notifier).setPomodoroDuration(selected);
   }
 
   Future<void> _openMoreOptions(
