@@ -176,18 +176,14 @@ void main() {
       find.byKey(const ValueKey<String>('active-focus-duration-pill')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Choose duration'), findsOneWidget);
-    await tester.tap(
-      find.byKey(const ValueKey<String>('focus-duration-preset-45')),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Custom Focus'), findsWidgets);
-    expect(find.text('45 min'), findsOneWidget);
+    expect(find.text('Choose duration'), findsNothing);
+    expect(find.text('Deep Focus'), findsOneWidget);
+    expect(find.text('50 min'), findsOneWidget);
     expect(
       tester.widget<Semantics>(
         find.byKey(const ValueKey<String>('active-focus-countdown')),
       ).properties.value,
-      '45:00',
+      '50:00',
     );
     expect(tester.takeException(), isNull);
   });
