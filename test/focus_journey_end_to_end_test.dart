@@ -45,7 +45,6 @@ Future<ProviderContainer> _pumpJourneySetup(
       ),
     ],
   );
-  addTearDown(container.dispose);
 
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -92,6 +91,20 @@ Future<void> _startBreak(WidgetTester tester) async {
   await _pumpAsync(tester);
 }
 
+Future<void> _cleanupJourneyTest(
+  WidgetTester tester,
+  ProviderContainer container,
+) async {
+  // Start creates real periodic ticker timers in both controllers. Explicitly
+  // pause/reset them before the widget-test binding checks for leaked timers.
+  await container.read(focusJourneyProvider.notifier).pause();
+  await container.read(focusSessionProvider.notifier).reset();
+  await tester.pump();
+  await tester.pumpWidget(const SizedBox.shrink());
+  container.dispose();
+  _testClocks.remove(container);
+}
+
 void main() {
   testWidgets(
     'Pomodoro setup, Start, expiry and explicit Start Break stay in Pomodoro',
@@ -101,7 +114,6 @@ void main() {
         breakMinutes: 1,
       );
       final container = await _pumpJourneySetup(tester, config: config);
-      addTearDown(() => _testClocks.remove(container));
       final startedAt = DateTime.utc(2026, 12, 31, 10);
 
       expect(
@@ -155,6 +167,7 @@ void main() {
       expect(container.read(focusJourneyProvider).isRunning, isTrue);
       expect(container.read(focusSessionProvider).mode, FocusMode.shortBreak);
       expect(tester.takeException(), isNull);
+      await _cleanupJourneyTest(tester, container);
     },
   );
 
