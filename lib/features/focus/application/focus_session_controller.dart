@@ -102,6 +102,25 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     await _clearPersistedActiveSnapshot();
   }
 
+  /// Updates a Pomodoro preset without changing the selected session mode.
+  Future<void> setPomodoroDuration(int minutes) async {
+    if (state.isRunning ||
+        state.mode != FocusMode.pomodoro ||
+        minutes < 1 ||
+        minutes > 180) {
+      return;
+    }
+
+    _cancelTicker();
+    _clearTimeAnchors();
+    final seconds = minutes * 60;
+    state = FocusSessionState.forMode(FocusMode.pomodoro).copyWith(
+      durationSeconds: seconds,
+      remainingSeconds: seconds,
+    );
+    await _clearPersistedActiveSnapshot();
+  }
+
   /// Configures the legacy notification/history session for one phase of a
   /// mountain journey. Journey state remains authoritative for transitions.
   Future<void> configureJourneyPhase({
