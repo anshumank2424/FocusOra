@@ -53,7 +53,6 @@ void main() {
           focusClockProvider.overrideWith((ref) => () => now),
         ],
       );
-      addTearDown(container.dispose);
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_nativeSystemUi, (call) async => null);
@@ -97,6 +96,13 @@ void main() {
         DateTime.utc(2026, 12, 31, 8).add(const Duration(minutes: 2)),
       );
       expect(tester.takeException(), isNull);
+
+      // Stop both timestamp-driven tickers before Flutter checks for leaked
+      // periodic timers at the end of this widget test.
+      await container.read(focusJourneyProvider.notifier).pause();
+      await container.read(focusSessionProvider.notifier).reset();
+      await tester.pumpWidget(const SizedBox.shrink());
+      container.dispose();
     },
   );
 }
