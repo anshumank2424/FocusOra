@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:focusora/features/focus/application/focus_journey_controller.dart';
 import 'package:focusora/features/focus/application/focus_session_controller.dart';
-import 'package:focusora/features/focus/domain/focus_session_models.dart';
 import 'package:focusora/features/focus/domain/focus_session_repository.dart';
 import 'package:focusora/features/focus/presentation/focus_session_page.dart';
 
