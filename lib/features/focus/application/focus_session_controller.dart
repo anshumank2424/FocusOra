@@ -656,7 +656,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
           expectedSnapshot,
         );
       }
-      if (completedSessionSaved) _pendingCompletion = null;
+      _pendingCompletion = null;
       ref.invalidate(recentFocusSessionsProvider);
       var journeyActive = false;
       if (repository is FocusJourneyRepository) {
