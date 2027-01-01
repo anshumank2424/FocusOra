@@ -9,6 +9,7 @@ import 'package:focusora/features/focus/domain/focus_session_models.dart';
 import 'package:focusora/features/focus/domain/focus_session_repository.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final start = DateTime.utc(2026, 12, 1, 9);
 
   test('completion actions use the journey phase and its duration', () async {
@@ -92,6 +93,7 @@ void main() {
     expect(container.read(focusSessionProvider).remainingSeconds, lessThanOrEqualTo(1));
     now = start.add(const Duration(minutes: 25, seconds: 1));
     await session.pause();
+    await Future<void>.delayed(Duration.zero);
     expect(await repo.getRecentSessions(), hasLength(1));
   });
 }
