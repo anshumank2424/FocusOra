@@ -75,7 +75,7 @@ class FocusSessionState {
         );
       }
 
-      final remaining = endAt.difference(nowUtc).inSeconds;
+      final remaining = (endAt.difference(nowUtc).inMicroseconds + 999999) ~/ 1000000;
       if (remaining <= 0) {
         return FocusSessionState(
           mode: snapshot.mode,

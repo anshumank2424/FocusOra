@@ -11,6 +11,7 @@ import '../features/tasks/presentation/focus_tasks_page.dart';
 import '../features/settings/presentation/focusora_settings_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/focus/application/focus_session_controller.dart';
+import '../features/focus/application/focus_journey_controller.dart';
 import '../features/focus/application/focus_session_notification_service.dart';
 import '../features/focus/presentation/focus_history_page.dart';
 import '../features/focus/presentation/focus_session_page.dart';
@@ -105,6 +106,18 @@ class _FocusOraAppState extends ConsumerState<FocusOraApp> {
     unawaited(() async {
       final controller = ref.read(focusSessionProvider.notifier);
       try {
+        if (actionId == focusSessionNewSessionActionId ||
+            actionId == focusSessionStartBreakActionId ||
+            actionId == focusSessionStartFocusActionId) {
+          final journey = ref.read(focusJourneyProvider);
+          if (journey.sessionStartedAtUtc != null) {
+            await ref.read(focusJourneyProvider.notifier).startNotificationPhase(
+              breakRequested: actionId == focusSessionNewSessionActionId
+                  ? null : actionId == focusSessionStartBreakActionId,
+            );
+            return;
+          }
+        }
         switch (actionId) {
           case focusSessionPauseActionId:
             await controller.pause();

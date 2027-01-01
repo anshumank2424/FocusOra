@@ -6,6 +6,8 @@ import '../domain/focus_journey_models.dart';
 import '../domain/focus_journey_repository.dart';
 import '../domain/focus_session_repository.dart';
 import 'focus_journey_engine.dart';
+import 'focus_session_controller.dart';
+import '../domain/focus_session_models.dart';
 
 final focusJourneyClockProvider =
     Provider<DateTime Function()>((ref) => DateTime.now);
@@ -31,6 +33,48 @@ final focusJourneyProvider =
 
 class FocusJourneyController extends Notifier<FocusJourneyState> {
   Timer? _ticker;
+
+  /// Explicit completion notification actions start the selected journey phase.
+  Future<void> startNotificationPhase({bool? breakRequested}) async {
+    await refresh();
+    if (state.phase == FocusJourneyPhase.ended) await startNewSession();
+    if (state.phase == FocusJourneyPhase.summitReady) {
+      if (breakRequested == true) {
+        await prepareSummitBreak();
+      } else {
+        await repeat();
+      }
+    }
+    if (breakRequested == false && state.phase == FocusJourneyPhase.breakReady) {
+      await skipBreak();
+    }
+    if (state.phase != FocusJourneyPhase.focusReady &&
+        state.phase != FocusJourneyPhase.breakReady) return;
+    final isBreak = state.phase == FocusJourneyPhase.breakReady;
+    final mode = isBreak
+        ? (state.isSummitBreak ? FocusMode.longBreak : FocusMode.shortBreak)
+        : switch (state.config.mode) {
+            FocusJourneyMode.pomodoro => FocusMode.pomodoro,
+            FocusJourneyMode.deepFocus => FocusMode.deepFocus,
+            FocusJourneyMode.custom => FocusMode.custom,
+            FocusJourneyMode.stopwatch => FocusMode.stopwatch,
+          };
+    final seconds = isBreak ? state.currentBreakDurationSeconds : state.config.focusSeconds;
+    final legacy = ref.read(focusSessionProvider.notifier);
+    await legacy.configureJourneyPhase(mode: mode, durationSeconds: seconds);
+    await legacy.start();
+    await start();
+  }
+
+  Future<void> syncFromRepository() async {
+    final json = await ref.read(focusJourneyRepositoryProvider).getActiveJourneySnapshotJson();
+    if (json == null) return;
+    final saved = FocusJourneyState.fromJsonString(json);
+    if (saved.toJsonString() == state.toJsonString()) return;
+    _cancelTicker();
+    state = FocusJourneyEngine.refresh(saved, _now());
+    if (state.isRunning) _startTicker();
+  }
 
   @override
   FocusJourneyState build() {

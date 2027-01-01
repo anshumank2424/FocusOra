@@ -34,6 +34,19 @@ class FocusSessionController extends Notifier<FocusSessionState> {
   DateTime? _countdownEndsAtUtc;
   int _runBaseElapsedSeconds = 0;
   bool _completionWriteInProgress = false;
+  FocusSessionState? _pendingCompletion;
+  DateTime? _pendingCompletionTime;
+  bool _pendingEndedEarly = false;
+
+  Future<void> _ensureCompletionSaved() async {
+    final pending = _pendingCompletion;
+    if (pending == null) return;
+    await _persistCompletedSession(pending,
+        endedEarly: _pendingEndedEarly, completedAtUtc: _pendingCompletionTime);
+    if (_pendingCompletion != null) {
+      throw StateError('The completed session could not be saved. Please retry.');
+    }
+  }
 
   @override
   FocusSessionState build() {
@@ -127,6 +140,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     required FocusMode mode,
     required int durationSeconds,
   }) async {
+    await _ensureCompletionSaved();
     if (state.isRunning && state.mode.isCountdown) {
       await completeJourneyCountdownPhase();
     }
@@ -180,6 +194,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
   /// Discards an unbounded mirrored phase, used for a stopwatch break so its
   /// time does not get counted as focused time in legacy history.
   Future<void> discardJourneyPhase() async {
+    await _ensureCompletionSaved();
     _cancelTicker();
     _clearTimeAnchors();
     state = FocusSessionState.forMode(state.mode).copyWith(
@@ -192,6 +207,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
   }
 
   Future<void> start() async {
+    await _ensureCompletionSaved();
     if (state.isRunning) return;
 
     var current = state;
@@ -291,6 +307,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
   }
 
   Future<void> reset() async {
+    await _ensureCompletionSaved();
     _cancelTicker();
     final mode = state.mode;
     final duration = state.durationSeconds;
@@ -339,7 +356,11 @@ class FocusSessionController extends Notifier<FocusSessionState> {
   /// Shared foreground End Session behavior. Notification Stop calls this
   /// same policy through SessionActionHandler in the background isolate.
   Future<void> endSession() async {
-    if (state.isComplete || state.sessionStartedAtUtc == null) return;
+    if (state.isComplete) {
+      await _ensureCompletionSaved();
+      return;
+    }
+    if (state.sessionStartedAtUtc == null) return;
 
     if (state.isRunning) {
       _tick();
@@ -517,7 +538,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     final endAt = _countdownEndsAtUtc;
     if (endAt == null) return;
 
-    final remaining = endAt.difference(now).inSeconds;
+    final remaining = (endAt.difference(now).inMicroseconds + 999999) ~/ 1000000;
     if (remaining <= 0) {
       _cancelTicker();
       _runStartedAtUtc = null;
@@ -600,6 +621,9 @@ class FocusSessionController extends Notifier<FocusSessionState> {
 
     _completionWriteInProgress = true;
     final completionTime = completedAtUtc?.toUtc() ?? _now().toUtc();
+    _pendingCompletion = completed;
+    _pendingCompletionTime = completionTime;
+    _pendingEndedEarly = endedEarly;
     final record = FocusSessionRecord(
       mode: completed.mode,
       startedAtUtc: completed.sessionStartedAtUtc!,
@@ -632,6 +656,7 @@ class FocusSessionController extends Notifier<FocusSessionState> {
           expectedSnapshot,
         );
       }
+      if (completedSessionSaved) _pendingCompletion = null;
       ref.invalidate(recentFocusSessionsProvider);
       var journeyActive = false;
       if (repository is FocusJourneyRepository) {

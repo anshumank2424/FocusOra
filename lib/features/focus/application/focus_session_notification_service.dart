@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'focus_session_controller.dart';
+import 'focus_journey_controller.dart';
 import 'focus_session_end_alert_style.dart';
 import 'focus_session_notification_style.dart';
 
@@ -570,6 +571,7 @@ class _FocusSessionNotificationCoordinatorState
                 AppLifecycleState.resumed) {
           return;
         }
+        unawaited(ref.read(focusJourneyProvider.notifier).syncFromRepository());
         final session = ref.read(focusSessionProvider);
         if (session.sessionStartedAtUtc == null || session.isComplete) return;
         unawaited(
@@ -585,6 +587,7 @@ class _FocusSessionNotificationCoordinatorState
 
   Future<void> _restoreSessionAfterResume() async {
     try {
+      await ref.read(focusJourneyProvider.notifier).syncFromRepository();
       await ref.read(focusSessionProvider.notifier).reloadFromRepository();
       await _scheduler.onLifecycleChanged(AppLifecycleState.resumed);
       await _scheduler.restore(ref.read(focusSessionProvider));

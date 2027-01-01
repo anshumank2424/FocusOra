@@ -3,6 +3,9 @@ import 'dart:developer' as developer;
 
 import 'focus_session_state.dart';
 import 'focus_session_end_policy.dart';
+import 'focus_journey_engine.dart';
+import '../domain/focus_journey_models.dart';
+import '../domain/focus_journey_repository.dart';
 import '../domain/focus_session_models.dart';
 import '../domain/focus_session_repository.dart';
 
@@ -89,6 +92,7 @@ class SessionActionHandler {
         clearRunStartedAtUtc: true,
         clearCountdownEndsAtUtc: true,
       );
+      await _updateJourney((journey, now) => FocusJourneyEngine.pause(journey, now), now);
       final saved = await _writeActiveSnapshotIfCurrent(
         _snapshotFor(paused),
         snapshot,
@@ -149,6 +153,7 @@ class SessionActionHandler {
             : null,
         clearCountdownEndsAtUtc: !current.mode.isCountdown,
       );
+      await _updateJourney((journey, now) => FocusJourneyEngine.start(journey, now), now);
 
       final saved = await _writeActiveSnapshotIfCurrent(
         _snapshotFor(resumed),
@@ -224,6 +229,7 @@ class SessionActionHandler {
         clearRunStartedAtUtc: true,
         clearCountdownEndsAtUtc: true,
       );
+      await _updateJourney((journey, now) => FocusJourneyEngine.endSession(journey, now), now);
       final record = FocusSessionRecord(
         mode: completed.mode,
         startedAtUtc: completed.sessionStartedAtUtc!,
@@ -253,6 +259,21 @@ class SessionActionHandler {
       await _cancelNotifications();
       return completed;
     });
+  }
+
+  Future<void> _updateJourney(
+    FocusJourneyState Function(FocusJourneyState, DateTime) transition,
+    DateTime now,
+  ) async {
+    final repo = repository;
+    if (repo is! FocusJourneyRepository) return;
+    final json = await (repo as FocusJourneyRepository).getActiveJourneySnapshotJson();
+    if (json == null) return;
+    final journey = FocusJourneyState.fromJsonString(json);
+    final next = transition(journey, now);
+    if (!identical(next, journey)) {
+      await (repo as FocusJourneyRepository).saveActiveJourneySnapshotJson(next.toJsonString());
+    }
   }
 
   /// Rebuilds the notification from SQLite on process start/app resume.
