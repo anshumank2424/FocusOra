@@ -7,7 +7,6 @@ import '../domain/focus_journey_repository.dart';
 import '../domain/focus_session_repository.dart';
 import 'focus_journey_engine.dart';
 import 'focus_session_controller.dart';
-import '../domain/focus_session_models.dart';
 
 final focusJourneyClockProvider =
     Provider<DateTime Function()>((ref) => DateTime.now);
@@ -49,7 +48,9 @@ class FocusJourneyController extends Notifier<FocusJourneyState> {
       await skipBreak();
     }
     if (state.phase != FocusJourneyPhase.focusReady &&
-        state.phase != FocusJourneyPhase.breakReady) return;
+        state.phase != FocusJourneyPhase.breakReady) {
+      return;
+    }
     final isBreak = state.phase == FocusJourneyPhase.breakReady;
     final mode = isBreak
         ? (state.isSummitBreak ? FocusMode.longBreak : FocusMode.shortBreak)
