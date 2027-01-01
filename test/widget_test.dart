@@ -602,6 +602,10 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey<String>('history-date-picker')));
     await tester.pumpAndSettle();
+    if (yesterday.month != today.month || yesterday.year != today.year) {
+      await tester.tap(find.byTooltip('Previous month'));
+      await tester.pumpAndSettle();
+    }
     await tester.tap(
       find.descendant(
         of: find.byType(CalendarDatePicker),
