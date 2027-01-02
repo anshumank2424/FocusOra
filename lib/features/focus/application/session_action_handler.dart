@@ -92,10 +92,11 @@ class SessionActionHandler {
         clearRunStartedAtUtc: true,
         clearCountdownEndsAtUtc: true,
       );
-      await _updateJourney((journey, now) => FocusJourneyEngine.pause(journey, now), now);
-      final saved = await _writeActiveSnapshotIfCurrent(
-        _snapshotFor(paused),
-        snapshot,
+      final saved = await _commitAction(
+        expected: snapshot,
+        next: _snapshotFor(paused),
+        transition: FocusJourneyEngine.pause,
+        now: now,
       );
       if (!saved) {
         return _repairForStaleAction(
@@ -153,11 +154,11 @@ class SessionActionHandler {
             : null,
         clearCountdownEndsAtUtc: !current.mode.isCountdown,
       );
-      await _updateJourney((journey, now) => FocusJourneyEngine.start(journey, now), now);
-
-      final saved = await _writeActiveSnapshotIfCurrent(
-        _snapshotFor(resumed),
-        snapshot,
+      final saved = await _commitAction(
+        expected: snapshot,
+        next: _snapshotFor(resumed),
+        transition: FocusJourneyEngine.start,
+        now: now,
       );
       if (!saved) {
         return _repairForStaleAction(
@@ -201,7 +202,11 @@ class SessionActionHandler {
       );
       if (disposition ==
           FocusSessionEndDisposition.discardEmptyCountdown) {
-        final cleared = await _clearActiveSnapshotIfCurrent(snapshot);
+        final cleared = await _commitAction(
+          expected: snapshot,
+          transition: FocusJourneyEngine.endSession,
+          now: now,
+        );
         if (!cleared) {
           return _repairForStaleAction(
             snapshot.sessionStartedAtUtc,
@@ -229,7 +234,6 @@ class SessionActionHandler {
         clearRunStartedAtUtc: true,
         clearCountdownEndsAtUtc: true,
       );
-      await _updateJourney((journey, now) => FocusJourneyEngine.endSession(journey, now), now);
       final record = FocusSessionRecord(
         mode: completed.mode,
         startedAtUtc: completed.sessionStartedAtUtc!,
@@ -243,9 +247,11 @@ class SessionActionHandler {
         note: completed.note,
       );
 
-      final saved = await _completeActiveSessionIfCurrent(
-        record,
-        snapshot,
+      final saved = await _commitAction(
+        expected: snapshot,
+        completed: record,
+        transition: FocusJourneyEngine.endSession,
+        now: now,
       );
       if (!saved) {
         return _repairForStaleAction(
@@ -259,6 +265,36 @@ class SessionActionHandler {
       await _cancelNotifications();
       return completed;
     });
+  }
+
+  Future<bool> _commitAction({
+    required FocusSessionSnapshot expected,
+    FocusSessionSnapshot? next,
+    FocusSessionRecord? completed,
+    required FocusJourneyState Function(FocusJourneyState, DateTime) transition,
+    required DateTime now,
+  }) async {
+    final repo = repository;
+    if (repo is NotificationActionTransactionRepository) {
+      return _retryDatabaseOperation('commit notification action', () =>
+        repo.commitNotificationAction(
+          expected: expected,
+          next: next,
+          completed: completed,
+          updateJourney: (json) {
+            final current = FocusJourneyState.fromJsonString(json);
+            final updated = transition(current, now);
+            return identical(current, updated) ? json : updated.toJsonString();
+          },
+        ));
+    }
+    final saved = completed != null
+        ? await _completeActiveSessionIfCurrent(completed, expected)
+        : next != null
+            ? await _writeActiveSnapshotIfCurrent(next, expected)
+            : await _clearActiveSnapshotIfCurrent(expected);
+    if (saved) await _updateJourney(transition, now);
+    return saved;
   }
 
   Future<void> _updateJourney(

@@ -37,6 +37,11 @@ class FocusSessionController extends Notifier<FocusSessionState> {
   FocusSessionState? _pendingCompletion;
   DateTime? _pendingCompletionTime;
   bool _pendingEndedEarly = false;
+  bool _adoptingRepositoryState = false;
+
+  /// Repository changes already came from the notification action handler.
+  /// Listeners must not replay them as new foreground journey commands.
+  bool get isAdoptingRepositoryState => _adoptingRepositoryState;
 
   Future<void> _ensureCompletionSaved() async {
     final pending = _pendingCompletion;
@@ -435,6 +440,12 @@ class FocusSessionController extends Notifier<FocusSessionState> {
           current.isComplete != persisted.isComplete ||
           current.mode != persisted.mode ||
           current.durationSeconds != persisted.durationSeconds ||
+          (!persisted.isRunning &&
+              current.elapsedSeconds != persisted.elapsedSeconds) ||
+          current.taskId != persisted.taskId ||
+          current.taskTitle != persisted.taskTitle ||
+          current.taskCategory != persisted.taskCategory ||
+          current.note != persisted.note ||
           current.countdownEndsAtUtc != persisted.countdownEndsAtUtc;
       if (changed) await reloadFromRepository();
     } catch (error, stackTrace) {
@@ -510,7 +521,12 @@ class FocusSessionController extends Notifier<FocusSessionState> {
     _runStartedAtUtc = next.runStartedAtUtc;
     _countdownEndsAtUtc = next.countdownEndsAtUtc;
     _runBaseElapsedSeconds = next.elapsedSeconds;
-    state = next.copyWith(clearPersistenceError: true);
+    _adoptingRepositoryState = true;
+    try {
+      state = next.copyWith(clearPersistenceError: true);
+    } finally {
+      _adoptingRepositoryState = false;
+    }
     if (state.isRunning) _startTicker();
   }
 

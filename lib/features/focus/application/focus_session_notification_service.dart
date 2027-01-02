@@ -544,6 +544,7 @@ class _FocusSessionNotificationCoordinatorState
     with WidgetsBindingObserver {
   late final FocusSessionNotificationScheduler _scheduler;
   Timer? _foregroundSessionSyncTimer;
+  Future<void>? _syncInProgress;
 
   @override
   void initState() {
@@ -571,12 +572,7 @@ class _FocusSessionNotificationCoordinatorState
                 AppLifecycleState.resumed) {
           return;
         }
-        unawaited(ref.read(focusJourneyProvider.notifier).syncFromRepository());
-        final session = ref.read(focusSessionProvider);
-        if (session.sessionStartedAtUtc == null || session.isComplete) return;
-        unawaited(
-          ref.read(focusSessionProvider.notifier).syncFromRepository(),
-        );
+        unawaited(_syncPersistedState());
       },
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -585,10 +581,29 @@ class _FocusSessionNotificationCoordinatorState
     });
   }
 
+  Future<void> _syncPersistedState() {
+    return _syncInProgress ??= _readPersistedState().whenComplete(() {
+      _syncInProgress = null;
+    });
+  }
+
+  Future<void> _readPersistedState() async {
+    try {
+      // Adopt the journey first so a notification action is never replayed
+      // against an older journey by a foreground session listener.
+      await ref.read(focusJourneyProvider.notifier).syncFromRepository();
+      if (!mounted) return;
+      await ref.read(focusSessionProvider.notifier).syncFromRepository();
+    } catch (error, stackTrace) {
+      debugPrint('FocusOra could not sync its saved session: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
   Future<void> _restoreSessionAfterResume() async {
     try {
-      await ref.read(focusJourneyProvider.notifier).syncFromRepository();
-      await ref.read(focusSessionProvider.notifier).reloadFromRepository();
+      await _syncPersistedState();
+      if (!mounted) return;
       await _scheduler.onLifecycleChanged(AppLifecycleState.resumed);
       await _scheduler.restore(ref.read(focusSessionProvider));
     } catch (error, stackTrace) {

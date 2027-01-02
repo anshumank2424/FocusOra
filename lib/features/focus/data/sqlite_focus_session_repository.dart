@@ -9,7 +9,8 @@ import '../domain/focus_journey_repository.dart';
 import 'focus_journey_schema.dart';
 
 class SqliteFocusSessionRepository
-    implements FocusSessionRepository, FocusTaskRepository, FocusJourneyRepository {
+    implements FocusSessionRepository, FocusTaskRepository, FocusJourneyRepository,
+        NotificationActionTransactionRepository {
   SqliteFocusSessionRepository._(this._database);
 
   final Database _database;
@@ -161,6 +162,47 @@ class SqliteFocusSessionRepository
       where: 'id = ?',
       whereArgs: <Object>[1],
     );
+  }
+
+  @override
+  Future<bool> commitNotificationAction({
+    required FocusSessionSnapshot expected,
+    FocusSessionSnapshot? next,
+    FocusSessionRecord? completed,
+    required String Function(String) updateJourney,
+  }) {
+    return _database.transaction<bool>((transaction) async {
+      final rows = await transaction.query('active_focus_session',
+          where: 'id = ?', whereArgs: <Object>[1], limit: 1);
+      if (rows.isEmpty ||
+          !_sameFocusSessionSnapshot(
+              FocusSessionSnapshot.fromDatabaseMap(rows.single), expected)) {
+        return false;
+      }
+      if (completed != null) {
+        await transaction.insert('completed_focus_sessions', completed.toDatabaseMap());
+      }
+      if (next == null) {
+        await transaction.delete('active_focus_session', where: 'id = ?', whereArgs: <Object>[1]);
+      } else {
+        await transaction.insert('active_focus_session',
+            <String, Object?>{'id': 1, ...next.toDatabaseMap()},
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      final journeys = await transaction.query('focus_journey_state',
+          columns: <String>['snapshot_json'], where: 'id = ?', whereArgs: <Object>[1]);
+      if (journeys.isNotEmpty) {
+        final json = journeys.single['snapshot_json'] as String;
+        final updated = updateJourney(json);
+        if (updated != json) {
+          await transaction.update('focus_journey_state', <String, Object?>{
+            'snapshot_json': updated,
+            'updated_at_ms': DateTime.now().toUtc().millisecondsSinceEpoch,
+          }, where: 'id = ?', whereArgs: <Object>[1]);
+        }
+      }
+      return true;
+    });
   }
 
   @override

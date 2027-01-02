@@ -42,6 +42,17 @@ abstract interface class FocusSessionRepository {
   });
 }
 
+/// Atomically updates the active session and its journey for a notification
+/// action. A null next snapshot removes the active row.
+abstract interface class NotificationActionTransactionRepository {
+  Future<bool> commitNotificationAction({
+    required FocusSessionSnapshot expected,
+    FocusSessionSnapshot? next,
+    FocusSessionRecord? completed,
+    required String Function(String) updateJourney,
+  });
+}
+
 class InMemoryFocusSessionRepository
     implements FocusSessionRepository, FocusTaskRepository, FocusJourneyRepository {
   FocusSessionSnapshot? _activeSnapshot;

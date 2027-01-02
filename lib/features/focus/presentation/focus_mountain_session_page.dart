@@ -741,6 +741,9 @@ class _FocusMountainSessionPageState
     });
     ref.listen<FocusSessionState>(focusSessionProvider, (previous, next) {
       if (previous == null || next.sessionStartedAtUtc == null) return;
+      if (ref.read(focusSessionProvider.notifier).isAdoptingRepositoryState) {
+        return;
+      }
       unawaited(_syncLegacySessionTransition(previous, next));
     });
 

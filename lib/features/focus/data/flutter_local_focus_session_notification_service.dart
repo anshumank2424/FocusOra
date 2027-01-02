@@ -14,6 +14,7 @@ import '../application/focus_session_notification_content.dart';
 import '../application/focus_session_notification_decoration.dart';
 import '../application/focus_session_notification_service.dart';
 import '../application/session_action_handler.dart';
+import '../domain/focus_session_repository.dart';
 import 'sqlite_focus_session_repository.dart';
 
 class FlutterLocalFocusSessionNotificationService
@@ -742,31 +743,43 @@ void focusOraNotificationActionBackground(
   NotificationResponse response,
 ) {
   DartPluginRegistrant.ensureInitialized();
-  unawaited(_handleFocusOraNotificationActionInBackground(response));
+  unawaited(handleFocusOraNotificationActionInBackground(
+    actionId: response.actionId,
+    payload: response.payload,
+  ));
 }
 
-Future<void> _handleFocusOraNotificationActionInBackground(
-  NotificationResponse response,
-) async {
-  final actionId = response.actionId;
+@visibleForTesting
+Future<void> handleFocusOraNotificationActionInBackground({
+  required String? actionId,
+  required String? payload,
+  Future<FocusSessionRepository> Function()? openRepository,
+  FlutterLocalFocusSessionNotificationService Function()? createNotifications,
+  SessionActionClock? clock,
+}) async {
   if (actionId != focusSessionPauseActionId &&
       actionId != focusSessionResumeActionId &&
       actionId != focusSessionStopActionId) {
     return;
   }
 
-  SqliteFocusSessionRepository? repository;
   try {
-    repository = await SqliteFocusSessionRepository.open();
-    final notificationService = FlutterLocalFocusSessionNotificationService();
+    // sqflite shares its native handle by path across Flutter engines. This
+    // callback borrows the process-wide handle and must never close it.
+    final repository = openRepository == null
+        ? await SqliteFocusSessionRepository.open()
+        : await openRepository();
+    final notificationService =
+        (createNotifications ?? FlutterLocalFocusSessionNotificationService.new)();
     await notificationService.initialize();
     final handler = SessionActionHandler(
       repository: repository,
       notifications: notificationService,
+      clock: clock,
     );
     final expectedStart =
         FlutterLocalFocusSessionNotificationService
-            ._expectedSessionStartFromPayload(response.payload);
+            ._expectedSessionStartFromPayload(payload);
 
     if (expectedStart == null) {
       // An old notification without a session token cannot safely mutate
@@ -789,12 +802,5 @@ Future<void> _handleFocusOraNotificationActionInBackground(
   } catch (error, stackTrace) {
     debugPrint('FocusOra background notification action failed: $error');
     debugPrintStack(stackTrace: stackTrace);
-  } finally {
-    try {
-      await repository?.close();
-    } catch (error, stackTrace) {
-      debugPrint('FocusOra background database close failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
-    }
   }
 }

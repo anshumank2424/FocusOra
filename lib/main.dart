@@ -43,11 +43,8 @@ Future<void> main() async {
   } catch (error, stackTrace) {
     debugPrint('FocusOra local database could not be opened: $error');
     debugPrintStack(stackTrace: stackTrace);
-    try {
-      await sqliteRepository?.close();
-    } catch (_) {
-      // The database may not have finished opening.
-    }
+    // An opened sqflite handle may also be in use by a notification engine.
+    // Never close a process-shared handle on this startup fallback path.
     repository = memoryRepository;
     taskRepository = memoryRepository;
     activeSnapshot = null;
