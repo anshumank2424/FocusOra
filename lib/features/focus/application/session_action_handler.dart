@@ -277,7 +277,7 @@ class SessionActionHandler {
     final repo = repository;
     if (repo is NotificationActionTransactionRepository) {
       return _retryDatabaseOperation('commit notification action', () =>
-        repo.commitNotificationAction(
+        (repo as NotificationActionTransactionRepository).commitNotificationAction(
           expected: expected,
           next: next,
           completed: completed,
